@@ -1,4 +1,4 @@
 (sym_lib_table
   (version 7)
-  (lib (name "carnival")(type "KiCad")(uri "${KIPRJMOD}/carnival_bench.kicad_sym")(options "")(descr "Giga R1, TMC2209 and buck module symbols for the bench rig"))
+  (lib (name "carnival")(type "KiCad")(uri "${KIPRJMOD}/carnival_bench.kicad_sym")(options "")(descr "GIGA R1, TMC2209, buck, LCD and MP3 player"))
 )
