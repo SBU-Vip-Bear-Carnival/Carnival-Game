@@ -35,7 +35,7 @@ class Diagram:
         s.occ={}      # (gx,gy) -> [net or None, kind]   kind: B body, N node, H, V, X crossing
         s.parts=[]    # (ref,unit,x,y,lid)
         s.pinpos={}   # (ref,pinnum) -> (gx,gy,outdx,outdy)
-        s.nets={}; s.paths={}; s.color={}; s.stublen={}; s.leads=[]
+        s.nets={}; s.paths={}; s.color={}; s.stublen={}; s.leads=[]; s.symnets=set()
     def block(s,x0,y0,x1,y1):
         for gx in range(gc(min(x0,x1)),gc(max(x0,x1))+1):
             for gy in range(gc(min(y0,y1)),gc(max(y0,y1))+1): s.occ[(gx,gy)]=[None,'B']
@@ -49,7 +49,7 @@ class Diagram:
         s.sh.place(lid,ref,value,x,y,{},unit=unit,lab=lab)
         s.block(x+bx0,y-by1,x+bx1,y-by0)
         if textpad: s.block(x-len(value)*0.6,ty,x+len(value)*0.6,ty+5.08)
-        s.stublen[ref if not isinstance(ref,tuple) else ref[0]]=stub
+        for num,*_ in ps: s.stublen[(ref if not isinstance(ref,tuple) else ref[0],num)]=stub
         for num,nm,px,py,a in ps:
             ex,ey=x+px,y-py
             bdx,bdy=round(math.cos(math.radians(a))),-round(math.sin(math.radians(a)))
@@ -78,7 +78,7 @@ class Diagram:
         for (ref,num),(gx,gy,dx,dy) in s.pinpos.items():
             n=s.pinnet.get((ref,num))
             if not n: continue
-            k=s.stublen.get(ref,stub)
+            k=s.stublen.get((ref,num),stub)
             while k>0 and any(s.occ.get((gx+dx*i,gy+dy*i),[0,''])[1]=='B' for i in range(1,k+1)): k-=1
             cells=[(gx+dx*i,gy+dy*i) for i in range(0,k+1)]
             for c in cells[1:]:
@@ -143,18 +143,46 @@ class Diagram:
                 elif cur and cur[0]==net: s.occ[(x,y)]=[net,'N']
                 else: s.occ[(x,y)]=[net,kind]
         s.paths.setdefault(net,[]).append(corners)
+    def place_symbols(s):
+        # nets drawn as a symbol at every pin (ground): no wire runs round the sheet
+        for net in s.symnets:
+            groups={}
+            for p in s.nets[net]:
+                if p not in s.stubend: continue
+                (ex,ey),_=s.stubend[p]; _,_,dx,dy=s.pinpos[p]
+                key=(p[0],dx,dy,ex if dx else ey)
+                groups.setdefault(key,[]).append((ey,ex) if dx else (ex,ey))
+            for (ref,dx,dy,fixed),mem in groups.items():
+                mem.sort(); runs=[[mem[0]]]
+                for m in mem[1:]:
+                    (runs[-1].append(m) if m[0]==runs[-1][-1][0]+1 else runs.append([m]))
+                for run in runs:
+                    pts=[(m[1],m[0]) if dx else (m[0],m[1]) for m in run]   # back to (x,y)
+                    if len(pts)>1:
+                        s.paths.setdefault(net,[]).append([pts[0],pts[-1]])
+                        for q in [(x,y) for x in range(min(pts[0][0],pts[-1][0]),max(pts[0][0],pts[-1][0])+1)
+                                        for y in range(min(pts[0][1],pts[-1][1]),max(pts[0][1],pts[-1][1])+1)]:
+                            s.occ[q]=[net,'N']
+                        mid=pts[len(pts)//2]; ext=(mid[0]+dx*2,mid[1]+dy*2)
+                        s.paths[net].append([mid,ext]); s.occ[(mid[0]+dx,mid[1]+dy)]=[net,'N']; at=ext
+                    else: at=pts[0]
+                    s.occ[at]=[net,'N']
+                    s.sh.power(net,at[0]*G,at[1]*G,(dx,dy),hidev=True)
+                    for k in (1,2):                                           # the symbol's own footprint, its column only
+                        c=(at[0]+dx*k,at[1]+dy*k)
+                        if c not in s.occ: s.occ[c]=[None,'B']
     def run(s,order=None):
-        s.finish_pins(); fails=[]
-        for net in (order or list(s.nets)):
+        s.finish_pins(); s.place_symbols(); fails=[]
+        for net in (order or [n for n in s.nets if n not in s.symnets]):
             pins_=[p for p in s.nets[net] if p in s.stubend]
-            first=pins_[0]; tree=set(s.stubend[first][1])
+            first=pins_[0]; tree={s.stubend[first][0]}
             rest=pins_[1:]
             while rest:
                 rest.sort(key=lambda p:min(abs(s.stubend[p][0][0]-t[0])+abs(s.stubend[p][0][1]-t[1]) for t in tree))
                 p=rest.pop(0); (ex,ey),cells=s.stubend[p]; _,_,dx,dy=s.pinpos[p]
                 path=s.route(net,(ex,ey,dx,dy),tree)
                 if path is None: fails.append((net,p)); continue
-                s.commit(net,path); tree|=set(path)|cells
+                s.commit(net,path); tree|=set(path)|{cells and s.stubend[p][0]}
         return fails
     def trim(s):
         # cut each pin lead back to the last point where a wire actually joins it
@@ -163,7 +191,7 @@ class Diagram:
             for c in plist:
                 for p in (c[0],c[-1]): ends[p]=ends.get(p,0)+1
             for c in plist:
-                if not any(c is l for l in s.leads): continue
+                if not any(c is l for l in s.leads) or net in s.symnets: continue
                 a,b=c
                 if ends.get(b,0)>1: continue
                 dx=(b[0]>a[0])-(b[0]<a[0]); dy=(b[1]>a[1])-(b[1]<a[1])
@@ -213,3 +241,16 @@ class Diagram:
             if best and len(best[0])>=3:
                 x=best[0][len(best[0])//2]*G; y=best[1]*G
                 s.sh.items.append(f'(label "{net}" (at {x:.2f} {y:.2f} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid {U()}))')
+
+    def pinlabels(s,refs,skip=()):
+        # print the signal name on the lead of each used pin of the given parts, right where it leaves the pin
+        for (ref,num),(gx,gy,dx,dy) in s.pinpos.items():
+            if ref not in refs: continue
+            net=s.pinnet.get((ref,num))
+            if not net or net in skip: continue
+            for i in (1,2,3):
+                c=(gx+dx*i,gy+dy*i)
+                if s.occ.get(c)==[net,'H' if dy==0 else 'V']:
+                    ang,just={(1,0):(0,"left"),(-1,0):(180,"right"),(0,-1):(90,"left"),(0,1):(270,"right")}[(dx,dy)]
+                    s.sh.items.append(f'(label "{net}" (at {c[0]*G:.2f} {c[1]*G:.2f} {ang}) (effects (font (size 1.27 1.27) (bold yes)) (justify {just} bottom)) (uuid {U()}))')
+                    break

@@ -112,8 +112,8 @@ ng=[rect(-10.16,10.16,10.16,-10.16,"grey",0.3), circ(5.08,0,3.6), circ(5.08,0,1.
 np_=[pin("1","A1/black",-12.7,3.81,0),pin("2","A2/green",-12.7,1.27,0),pin("3","B1/red",-12.7,-1.27,0),pin("4","B2/blue",-12.7,-3.81,0)]
 CUSTOM["carnival:Stepper_NEMA17"]=phys("Stepper_NEMA17","Bipolar stepper: coil A = black + green, coil B = red + blue",[(ng,np_)],"M")
 wg=[rect(-8.89,5.08,8.89,-5.08,"bg",0.3), poly([(-7.62,5.08),(6.35,8.89)],0.35), circ(6.35,8.89,1.0)]
-wp=[pin("1","C",-5.08,-7.62,90),pin("2","NO",0,-7.62,90),pin("3","NC",5.08,-7.62,90)]
-CUSTOM["carnival:Microswitch"]=phys("Microswitch","Lever microswitch: C = common, NO = normally open, NC = normally closed",[(wg,wp)],"SW")
+wp=[pin("1","C",-5.08,-7.62,90),pin("2","NC",0,-7.62,90),pin("3","NO",5.08,-7.62,90)]
+CUSTOM["carnival:Microswitch"]=phys("Microswitch","Lever microswitch, pins in order C (common), NC (middle, unused), NO",[(wg,wp)],"SW")
 sg=[rect(-2.54,3.81,45.72,-3.81,"bg",0.3)]+[rect(5.08+i*10.16,1.9,10.16+i*10.16,-1.9,"none") for i in range(4)]+[circ(7.62+i*10.16,0,1.2) for i in range(4)]+[txt("WS2812B x 74  ->",25.4,-5.3,1.0)]
 sp=[pin("1","+5V",-5.08,2.54,0),pin("2","DIN",-5.08,0,0),pin("3","GND",-5.08,-2.54,0)]
 CUSTOM["carnival:WS2812B_Strip"]=phys("WS2812B_Strip","WS2812B strip, input end: +5V, DIN, GND pads",[(sg,sp)],"J")

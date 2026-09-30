@@ -74,6 +74,9 @@ def wcolor(net):
     if n.startswith("pwr:"): n=n[4:]
     for k in ("A1","A2","B1","B2"):
         if n.endswith("_"+k) or n==k: return COLORS[k]
+    for pre,c in (("BTN_",(0,140,140)),("LCD_",(150,90,0)),("LIM_",(220,0,150)),("STEP",(190,150,0)),("DIR",(190,150,0)),
+                  ("UART",(0,0,130)),("MP3_",(0,0,130)),("STRIP",(0,170,220)),("SPK_",(110,110,110))):
+        if n.startswith(pre): return c
     return COLORS.get(n)
 class Sheet:
     def __init__(s,path): s.items=[]; s.libs={}; s.paths=[path]; s.ties={}

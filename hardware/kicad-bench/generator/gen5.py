@@ -17,21 +17,21 @@ CUSTOM["carnival:POT_V"]=phys("POT_V","Potentiometer",[([rect(-1.02,2.54,1.02,-2
                          [pin("1","~",0,5.08,270),pin("3","~",0,-5.08,90),pin("2","~",5.08,0,180,2.54)])],"RV",hidename=True)
 ng=[rect(-10.16,10.16,10.16,-10.16,"grey",0.3), circ(5.08,0,3.6), circ(5.08,0,1.0,"black")]+[circ(x,y,0.9) for x in (-7.62,7.62) for y in (7.62,-7.62)]+[txt("NEMA17",0,-8.6,0.9)]
 CUSTOM["carnival:Stepper_NEMA17"]=phys("Stepper_NEMA17","Bipolar stepper: coil A = black + green, coil B = red + blue",
-    [(ng,[pin("1","A1/black",-12.7,5.08,0),pin("2","A2/green",-12.7,2.54,0),pin("3","B1/red",-12.7,0,0),pin("4","B2/blue",-12.7,-2.54,0)])],"M")
+    [(ng,[pin("2","A2/green",-12.7,5.08,0),pin("1","A1/black",-12.7,2.54,0),pin("3","B1/red",-12.7,0,0),pin("4","B2/blue",-12.7,-2.54,0)])],"M")
 
 def finish(OUT,proj):
     open(os.path.join(OUT,"carnival.kicad_sym"),"w").write('(kicad_symbol_lib (version 20251024) (generator "gen5.py") '+" ".join(CUSTOM.values())+')')
     open(os.path.join(OUT,"sym-lib-table"),"w").write('(sym_lib_table\n  (version 7)\n  (lib (name "carnival")(type "KiCad")(uri "${KIPRJMOD}/carnival.kicad_sym")(options "")(descr "Carnival Game parts"))\n)\n')
     open(os.path.join(OUT,f"{proj}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{proj}.kicad_pro","version":1}},indent=2))
 
-def build(OUT):
+def build(OUT,order=None):
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ="carnival_full"; K.ROOT=str(uuid.uuid4())
     sh=Sheet("/"+K.ROOT); sh.uuid=K.ROOT; sh.tail='(sheet_instances (path "/" (page "1")))'; sh.paper="A1"
     D=Diagram(sh,841,594)
     P=D.part
     # --- the GIGA: board (edge headers) + detail drawings of every other header -----------
-    P("carnival:GIGA_R1_WiFi","A1","Arduino GIGA R1 WiFi",254.0,279.4,unit=1)
-    P("carnival:GIGA_R1_WiFi","A1","D22-D53 header",381.0,279.4,unit=2,stub=4)
+    P("carnival:GIGA_R1_WiFi","A1","Arduino GIGA R1 WiFi",254.0,279.4,unit=1,stub=6)
+    P("carnival:GIGA_R1_WiFi","A1","D22-D53 header",381.0,279.4,unit=2,stub=10)
     for u,(x,y) in {3:(502.92,462.28),4:(591.82,462.28),5:(680.72,447.04),6:(680.72,482.6)}.items():
         P("carnival:GIGA_R1_WiFi","A1","GIGA header",x,y,unit=u)
     # --- controls, drivers, motors, limit switches ----------------------------------------
@@ -41,8 +41,8 @@ def build(OUT):
         P("carnival:TMC2209_StepStick",u,f"TMC2209 driver {t}",574.04,y,stub=3)
         P("carnival:Stepper_NEMA17",m,f"Track {t} motor",678.18,y+2.54,stub=3)
         P("carnival:CP_V",c,"100uF 25V",538.48,y-33.02)
-        P("carnival:Microswitch",sa,f"Track {t} HOME limit",764.54,y-12.7,stub=3)
-        P("carnival:Microswitch",sb,f"Track {t} END limit",764.54,y+25.4,stub=3)
+        P("carnival:Microswitch",sa,f"Track {t} HOME limit",764.54,y-20.32,stub=3)
+        P("carnival:Microswitch",sb,f"Track {t} END limit",764.54,y+30.48,stub=3)
     # --- screen, audio, LED strip -------------------------------------------------------------
     P("carnival:LCD1602_Module","DS1","16x2 LCD",149.86,165.1)
     P("carnival:POT_V","RV1","10k contrast",78.74,114.3)
@@ -68,7 +68,7 @@ def build(OUT):
     N=D.net
     for d,sw in (("D43","SW1"),("D41","SW2"),("D39","SW3"),("D37","SW4"),("D35","SW5")): N("BTN_"+{"SW1":"FORWARD","SW2":"STOP","SW3":"SLOWER","SW4":"FASTER","SW5":"REVERSE"}[sw],A(d),(sw,"1"))
     N("STEP1",A("D53"),("U1","2")); N("DIR1",A("D51"),("U1","1")); N("STEP2",A("D49"),("U4","2")); N("DIR2",A("D47"),("U4","1"))
-    N("LIM_HOME1",A("D25"),("SW6","2")); N("LIM_END1",A("D23"),("SW7","2")); N("LIM_HOME2",A("D29"),("SW8","2")); N("LIM_END2",A("D27"),("SW9","2"))
+    N("LIM_HOME1",A("D25"),("SW6","3")); N("LIM_END1",A("D23"),("SW7","3")); N("LIM_HOME2",A("D29"),("SW8","3")); N("LIM_END2",A("D27"),("SW9","3"))
     for d,p in (("D22","4"),("D24","6"),("D26","11"),("D28","12"),("D30","13"),("D32","14")): N({"4":"LCD_RS","6":"LCD_E","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7"}[p],A(d),("DS1",p))
     N("LCD_V0",("RV1","2"),("DS1","3")); N("LCD_LED_A",("R2","2"),("DS1","15"))
     N("UART1_TX",A("D1/TX0"),("R3","1")); N("MP3_RX",("R3","2"),("U5","2")); N("UART1_RX",("U5","3"),A("D0/RX0"))
@@ -85,14 +85,18 @@ def build(OUT):
       *[(u,p) for u in ("U1","U4") for p in ("8","7","6","10","16")],("C1","2"),("C5","2"),
       *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"))
     sig=[n for n in D.nets if n not in ("+12V","+5V","+3V3","GND")]
-    fails=D.run(sig+["GND","+12V","+3V3","+5V"])
-    D.emit(); D.labels(sig)
+    D.symnets={"GND"}
+    fails=D.run(order or sig+["+12V","+3V3","+5V"])
+    build.order=order or sig+["+12V","+3V3","+5V"]
+    D.emit(); D.labels(sig); D.pinlabels({"A1"},skip=())
     L=ns["LEG"] if "LEG" in ns else ""
     sh.text("CARNIVAL GAME - FULL WIRING DIAGRAM (every part, every pin, every connection)",12.7,12.7,3.0,True)
     sh.text("Every line is a real wire between two pins. A dot is a joint; lines that cross without a dot do not touch.\n"
+            "GROUND is drawn as the ground symbol at each pin (no ground wire runs round the sheet): every ground symbol is the same connection.\n"
             "Parts are drawn to look like the real hardware: the GIGA board (top view, USB up) with every header pin, the TMC2209 StepSticks, NEMA17 motors,\n"
             "lever microswitches, the 16x2 LCD module, the MP3-TF-16P module, the WS2812B strip, the buck module and the 12 V PSU. X = pin not used.\n"
-            "WIRE COLOURS  motor coil A: A1 black, A2 green   coil B: B1 red, B2 blue   |   +12V orange   +5V red   +3V3 purple   GND black   signals green\n"
+            "WIRE COLOURS  motor coil A: A1 black, A2 green / coil B: B1 red, B2 blue  |  +12V orange  +5V red  +3V3 purple  GND black  |  buttons teal  LCD brown  limit switches pink\n"
+            "              STEP/DIR gold  MP3 serial navy  LED data cyan  speaker grey.  Every used GIGA pin has its signal name printed on its lead.\n"
             "Not yet confirmed on hardware: Track 1 limits 25/23 (guessed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.",12.7,20.32)
     sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E",c1="Carnival Game - FULL wiring diagram (every pin, every wire)")
     finish(OUT,"carnival_full")
@@ -100,4 +104,11 @@ def build(OUT):
     return fails
 
 if __name__=="__main__":
-    f=build(sys.argv[1]); print("route failures:",f or "none")
+    # rip-up and reroute: nets that failed go first on the next pass
+    order=None
+    for attempt in range(8):
+        f=build(sys.argv[1],order)
+        if not f: break
+        failed=list(dict.fromkeys(n for n,_ in f)); order=failed+[n for n in build.order if n not in failed]
+        print(f"pass {attempt+1}: {len(failed)} nets failed, rerouting them first:",failed)
+    print("route failures:",f or "none")
