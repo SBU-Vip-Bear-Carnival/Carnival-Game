@@ -4,7 +4,7 @@ Two versions of the same wiring:
 
 | Folder | What it is |
 |---|---|
-| `full/` | 11 pages. Page 1 is the master: buttons / screen / audio -> GIGA -> motor driver -> motor, with limit switches reporting back. Every other page is one subsystem. The GIGA is drawn as the real board with **every header pin** (from Arduino's ABX00063 full pinout). The StepStick, LCD, MP3 module, buck, stepper and microswitches are drawn to look like the real parts. Driver 1/2 and Track 1/2 are one page each, used twice. |
+| `full/` | **One A1 wiring diagram.** Every part drawn like the real hardware (the GIGA board with **every header pin** from Arduino's ABX00063 full pinout, TMC2209 StepSticks, NEMA17s, lever microswitches, 16x2 LCD module, MP3-TF-16P, WS2812B strip, buck, PSU) and **every connection drawn as a real wire**, power and ground included. A dot is a joint; lines that cross without a dot do not touch. |
 | `simplified/` | One page, only the pins in use. Same connections as `full/`. |
 
 Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in KiCad 10. PDFs sit next to them.
@@ -14,6 +14,15 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 **Pins not yet confirmed on hardware:** Track 1 limits 25/23 (guessed), Track 2 STEP 49 / DIR 47 / limits 29/27, LCD 22-32 (even), MP3 on Serial1 D0/D1. Confirmed on the bench 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.
 
 ## generator/
+
+`python3 gen5.py <outdir>/full` rebuilds the wiring diagram: it places the parts, then routes every net pin to pin on a 2.54 mm grid (`wiring.py`), so wires of different nets never share a segment and only cross at right angles. `expected_full.json` is the intended connection list; check a build with
+
+```bash
+kicad-cli sch export netlist --format kicadxml -o full.xml full/carnival_full.kicad_sch
+python3 generator/checkflat.py full.xml generator/expected_full.json   # every net exact, no shorts
+```
+
+(The previous 11-page hierarchical version is in git history, commit 2c3b86f.)
 
 The schematics are generated. `python3 gen4.py <outdir>` rebuilds both versions. `checknets.py` compares an exported netlist against the intended connection list:
 
