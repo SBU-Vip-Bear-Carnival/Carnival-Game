@@ -4,12 +4,14 @@ Two versions of the same wiring:
 
 | Folder | What it is |
 |---|---|
-| `full/` | **One A1 wiring diagram.** Every part drawn like the real hardware (the GIGA board with **every header pin** from Arduino's ABX00063 full pinout, TMC2209 StepSticks, NEMA17s, lever microswitches, 16x2 LCD module, MP3-TF-16P, WS2812B strip, buck, PSU) and **every connection drawn as a real wire**; ground is the ground symbol at each pin. A dot is a joint; lines that cross without a dot do not touch. Every used GIGA pin has its signal name on its lead, and signal groups are colour-coded. |
+| `full/` | **One A1 wiring diagram.** Every part drawn like the real hardware (the GIGA board with **every header pin** from Arduino's ABX00063 full pinout, TMC2209 StepSticks, NEMA17s, lever microswitches, 16x2 LCD module, MP3-TF-16P, WS2812B strip, buck, PSU, two pressure plates) and **every connection drawn as a real wire**; ground is the ground symbol at each pin. A dot is a joint; lines that cross without a dot do not touch. Every used GIGA pin has its signal name on its lead, and signal groups are colour-coded. |
 | `simplified/` | One page, only the pins in use. Same connections as `full/`. |
 
 Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in KiCad 10. PDFs sit next to them.
 
 **Wire colours:** motor coil A = black (A1) + green (A2), coil B = red (B1) + blue (B2), from the team's wiring table. +12V orange, +5V red, +3V3 purple. Buttons teal, LCD brown, limit switches pink, STEP/DIR gold, MP3 serial navy, LED data cyan.
+
+**Pressure plates:** each plate is the bottom half of a voltage divider: +3V3 → 10k → A0 (plate 1) / A1 (plate 2) → plate → GND, with 100nF from the pin to GND. Stepping on the Velostat lowers its resistance, so the reading drops, which is what the firmware expects (press = below `PRESSURE_THRESHOLD`). The divider runs from **3.3 V, not 5 V**: GIGA analog pins are 3.3 V max. 10k is a starting value; if a light press barely moves the reading, try a value close to the plate's pressed resistance. `simplified/` does not show the plates yet.
 
 **Limit microswitches:** pins in order C, NC, NO. The middle pin (NC) is unused; C goes to ground, NO to the GIGA.
 

@@ -75,7 +75,7 @@ def wcolor(net):
     for k in ("A1","A2","B1","B2"):
         if n.endswith("_"+k) or n==k: return COLORS[k]
     for pre,c in (("BTN_",(0,140,140)),("LCD_",(150,90,0)),("LIM_",(220,0,150)),("STEP",(190,150,0)),("DIR",(190,150,0)),
-                  ("UART",(0,0,130)),("MP3_",(0,0,130)),("STRIP",(0,170,220)),("SPK_",(110,110,110))):
+                  ("UART",(0,0,130)),("MP3_",(0,0,130)),("STRIP",(0,170,220)),("SPK_",(110,110,110)),("PLATE",(40,160,40))):
         if n.startswith(pre): return c
     return COLORS.get(n)
 class Sheet:

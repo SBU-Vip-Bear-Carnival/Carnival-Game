@@ -19,6 +19,10 @@ ng=[rect(-10.16,10.16,10.16,-10.16,"grey",0.3), circ(5.08,0,3.6), circ(5.08,0,1.
 CUSTOM["carnival:Stepper_NEMA17"]=phys("Stepper_NEMA17","Bipolar stepper: coil A = black + green, coil B = red + blue",
     [(ng,[pin("2","A2/green",-12.7,5.08,0),pin("1","A1/black",-12.7,2.54,0),pin("3","B1/red",-12.7,0,0),pin("4","B2/blue",-12.7,-2.54,0)])],"M")
 
+pg_=[rect(-10.16,10.16,10.16,-10.16,"grey",0.3), rect(-7.62,7.62,7.62,-7.62,"none"), txt("VELOSTAT",0,-6.0,0.9)]
+CUSTOM["carnival:Pressure_Plate"]=phys("Pressure_Plate","Printed pressure plate: Velostat between two foil electrodes. Resistance falls when stepped on",
+    [(pg_,[pin("1","FOIL_TOP",12.7,2.54,180),pin("2","FOIL_BOT",12.7,-2.54,180)])],"PP")
+
 def finish(OUT,proj):
     open(os.path.join(OUT,"carnival.kicad_sym"),"w").write('(kicad_symbol_lib (version 20251024) (generator "gen5.py") '+" ".join(CUSTOM.values())+')')
     open(os.path.join(OUT,"sym-lib-table"),"w").write('(sym_lib_table\n  (version 7)\n  (lib (name "carnival")(type "KiCad")(uri "${KIPRJMOD}/carnival.kicad_sym")(options "")(descr "Carnival Game parts"))\n)\n')
@@ -53,6 +57,11 @@ def build(OUT,order=None):
     P("carnival:R_H","R1","330R",561.34,99.06)
     P("carnival:WS2812B_Strip","J1","WS2812B strip x74",604.52,99.06)
     P("carnival:CP_V","C4","1000uF 10V",584.2,68.58)
+    # --- pressure plates: each is the bottom half of a divider, read on A0 / A1 --------------
+    for i,(y,pp,r,c) in enumerate(((271.78,"PP1","R4","C6"),(317.5,"PP2","R5","C7")),1):
+        P("carnival:Pressure_Plate",pp,f"Pressure plate {i}",127.0,y)
+        P("carnival:R_V",r,"10k",172.72,y-15.24)
+        P("carnival:C_V",c,"100nF",190.5,y+12.7)
     # --- power ----------------------------------------------------------------------------------
     P("carnival:PSU_12V","PS1","12 V 5 A",55.88,480.06)
     P("power:PWR_FLAG","#FLG01","PWR_FLAG",96.52,462.28,textpad=False); P("power:PWR_FLAG","#FLG02","PWR_FLAG",96.52,500.38,textpad=False)
@@ -73,17 +82,18 @@ def build(OUT,order=None):
     N("LCD_V0",("RV1","2"),("DS1","3")); N("LCD_LED_A",("R2","2"),("DS1","15"))
     N("UART1_TX",A("D1/TX0"),("R3","1")); N("MP3_RX",("R3","2"),("U5","2")); N("UART1_RX",("U5","3"),A("D0/RX0"))
     N("SPK_P",("U5","6"),("LS1","1")); N("SPK_N",("U5","8"),("LS1","2"))
+    N("PLATE1",A("A0/D76"),("R4","2"),("PP1","1"),("C6","1")); N("PLATE2",A("A1/D77"),("R5","2"),("PP2","1"),("C7","1"))
     N("STRIP_DIN",A("~D13"),("R1","1")); N("STRIP_R",("R1","2"),("J1","2"))
     for t,u,m in ((1,"U1","M1"),(2,"U4","M2")):
         for dp,mp,c in (("12","1","A1"),("11","2","A2"),("13","3","B1"),("14","4","B2")): N(f"M{t}_{c}",(u,dp),(m,mp))
     N("+12V",("PS1","1"),("#FLG01","1"),("U2","1"),("A1","L11"),("C1","1"),("U1","9"),("C5","1"),("U4","9"))
     N("+5V",("U2","3"),("#FLG03","1"),("U3","3"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"))
-    N("+3V3",("U3","2"),("C3","1"),("J4","1"),("U1","15"),("U4","15"))
+    N("+3V3",("U3","2"),("C3","1"),("J4","1"),("U1","15"),("U4","15"),("R4","1"),("R5","1"))
     N("GND",("PS1","2"),("#FLG02","1"),("U2","2"),("U2","4"),("U3","1"),("C2","2"),("C3","2"),("J3","2"),("J4","2"),("A1","L9"),
       ("RV1","3"),("DS1","1"),("DS1","5"),("DS1","16"),("U5","7"),("U5","10"),
       *[(sw,"2") for sw in ("SW1","SW2","SW3","SW4","SW5")],
       *[(u,p) for u in ("U1","U4") for p in ("8","7","6","10","16")],("C1","2"),("C5","2"),
-      *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"))
+      *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"))
     sig=[n for n in D.nets if n not in ("+12V","+5V","+3V3","GND")]
     D.symnets={"GND"}
     fails=D.run(order or sig+["+12V","+3V3","+5V"])
@@ -94,8 +104,10 @@ def build(OUT,order=None):
     sh.text("Every line is a real wire between two pins. A dot is a joint; lines that cross without a dot do not touch.\n"
             "GROUND is drawn as the ground symbol at each pin (no ground wire runs round the sheet): every ground symbol is the same connection.\n"
             "Parts are drawn to look like the real hardware: the GIGA board (top view, USB up) with every header pin, the TMC2209 StepSticks, NEMA17 motors,\n"
-            "lever microswitches, the 16x2 LCD module, the MP3-TF-16P module, the WS2812B strip, the buck module and the 12 V PSU. X = pin not used.\n"
-            "WIRE COLOURS  motor coil A: A1 black, A2 green / coil B: B1 red, B2 blue  |  +12V orange  +5V red  +3V3 purple  GND black  |  buttons teal  LCD brown  limit switches pink\n"
+            "lever microswitches, the 16x2 LCD module, the MP3-TF-16P module, the WS2812B strip, the buck module, the 12 V PSU and the two pressure plates. X = pin not used.\n"
+            "PRESSURE PLATES: +3V3 -> 10k -> A0/A1 -> plate -> GND. Stepping on the plate lowers its resistance, so the reading DROPS (firmware: press = below PRESSURE_THRESHOLD).\n"
+            "The top of the divider is 3.3 V, never 5 V: GIGA analog pins are 3.3 V max. The 100nF cap at each pin steadies the jumpy Velostat reading.\n"
+            "WIRE COLOURS  motor coil A: A1 black, A2 green / coil B: B1 red, B2 blue  |  +12V orange  +5V red  +3V3 purple  GND black  |  buttons teal  LCD brown  limit switches pink  plates green\n"
             "              STEP/DIR gold  MP3 serial navy  LED data cyan  speaker grey.  Every used GIGA pin has its signal name printed on its lead.\n"
             "Not yet confirmed on hardware: Track 1 limits 25/23 (guessed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.",12.7,20.32)
     sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E",c1="Carnival Game - FULL wiring diagram (every pin, every wire)")
