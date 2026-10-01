@@ -13,6 +13,8 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 
 **Pressure plates:** each plate is the bottom half of a voltage divider: +3V3 → 10k → A0 (plate 1) / A1 (plate 2) → plate → GND, with 100nF from the pin to GND. Stepping on the Velostat lowers its resistance, so the reading drops, which is what the firmware expects (press = below `PRESSURE_THRESHOLD`). The divider runs from **3.3 V, not 5 V**: GIGA analog pins are 3.3 V max. 10k is a starting value; if a light press barely moves the reading, try a value close to the plate's pressed resistance. `simplified/` does not show the plates yet.
 
+**Safety (rev E.3, `full/` only):** one plug feeds everything. PSU → rocker power switch → resettable PTC fuse (~4 A, resets itself after power-off) → 1N5822 diode (a wrong-polarity brick is blocked) → +12V, with a P6KE15A TVS clamping spikes. A 100k/10k divider puts +12V ÷ 11 on **A2**, so the firmware can see a weak brick (`tests/test_safety_bringup`). Driver **EN is on D31/D33** instead of GND, so the motors can be powered down when idle. **1k in series** on the four limit-switch lines and the MP3 TX → GIGA RX line. **+3V3 now comes from the GIGA's own 3V3 pin** (driver logic and plates, under 10 mA); the AMS1117 and its J4 breakout are gone. Plug and unplug motor leads only with the power off.
+
 **Limit microswitches:** pins in order C, NC, NO. The middle pin (NC) is unused; C goes to ground, NO to the GIGA.
 
 **Pins not yet confirmed on hardware:** Track 1 limits 25/23 (guessed), Track 2 STEP 49 / DIR 47 / limits 29/27, LCD 22-32 (even), MP3 on Serial1 D0/D1. Confirmed on the bench 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.
