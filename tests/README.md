@@ -19,3 +19,6 @@ nobody is checking.
 
 Worth having: pressure plate, limit switch, single stepper, LED strip, DFPlayer,
 LCD, button panel.
+
+`test_game_basics` (GIGA) is the full-system bench sketch: homing, menu and game on
+one track, with a host-side simulation in `sim/`.

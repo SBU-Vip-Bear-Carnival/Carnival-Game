@@ -1,0 +1,116 @@
+# test_game_basics — full-system bench sketch (GIGA R1)
+
+One sketch that boots, self-tests, homes track 1, shows a menu on the 16x2 LCD and plays
+the game. Every setting lives in `config.h`. Work down this page in order at the bench.
+
+## 1. Wiring (from config.h)
+
+| What | Pin | Status |
+|---|---|---|
+| T1 STEP / DIR | 53 / 51 | CONFIRMED 2026-09-30 |
+| T1 EN | not driven (`T1_EN_PIN -1`), EN tied to GND | proposed D31 |
+| T1 HOME / END switch | 25 / 23 | GUESSED |
+| T2 STEP / DIR / HOME / END | 49 / 47 / 29 / 27 | proposed |
+| T2 EN | not driven (`T2_EN_PIN -1`) | proposed D33 |
+| Buttons FORWARD, STOP, SLOWER, FASTER, REVERSE | 43, 41, 39, 37, 35 | GUESSED order |
+| LCD RS, E, D4, D5, D6, D7 (RW to GND) | 22, 24, 26, 28, 30, 32 | proposed |
+| LED strip data | 13 (74 px) | proposed |
+| Plates P1 / P2 | A0 / A1 | proposed |
+| 12 V monitor | off (`SUPPLY_PIN -1`), A2 when built | proposed |
+| DFPlayer | Serial1 D0/D1, off (`AUDIO_ENABLED false`) | proposed |
+
+## 2. Build and flash
+
+```
+arduino-cli compile --fqbn arduino:mbed_giga:giga tests/test_game_basics
+arduino-cli upload --fqbn arduino:mbed_giga:giga -p /dev/cu.usbmodem101 tests/test_game_basics
+```
+Open a serial monitor (115200; the sketch never waits for it) and type `h`.
+
+## 3. What startup looks like
+
+1. LCD: 32 blocks (`#`) for half a second — both rows lit means the LCD works.
+2. `VIP BEAR  game` / `starting...`.
+3. Strip: red, green, blue, 300 ms each, then off.
+4. Any button held: `Button held?` / `pin NN (JOB)` for 1 s (see Serial for all of them).
+5. `Plates ok` / the two idle readings (or `Plates: check!` for 1 s; Serial says why).
+6. `Homing T1` / `seek home`, strip blue.
+7. `back off`, then `measuring N` counting up, `back off`, `return home`.
+8. `Ready. Pick game` / `> 1P Easy`, strip green. Serial prints `T1: track = N steps` and `READY`.
+
+## 4. Faults (strip red; FORWARD or `r` homes again)
+
+| LCD | What to change |
+|---|---|
+| `FAULT: LIMITS` / `both pressed` | Switch wired on NC: C to GND, NO to the GIGA; or a shorted pull-up line |
+| `FAULT: HOME DIR` / `flip T1_HOME_DIR` | Flip `T1_HOME_DIR` (LOW<->HIGH); or HOME/END pins swapped |
+| `FAULT: NO HOME` / `switch not hit` | 90 s without HOME: check 12 V, EN, driver, switch wiring (`i`) |
+| `FAULT: HOME HELD` / `raise BACKOFF` | Raise `BACKOFF_STEPS`, or flip `T1_HOME_DIR` |
+| `FAULT: END STAYS` / `flip T1_HOME_DIR` | Parked on END and END never released: flip `T1_HOME_DIR`, or END is stuck |
+| `FAULT: MEASURE` / `hit HOME again` | Swap `T1_HOME_PIN` and `T1_END_PIN` |
+| `FAULT: NO END` / `switch not hit` | 120 s without END: wiring, and does the carriage reach it |
+| `FAULT: END HELD` / `raise BACKOFF` | Raise `BACKOFF_STEPS` |
+| `FAULT: SHORT TRK` / `only N steps` | Switch triggered early or wired to the wrong pin |
+| `STOPPED by user` / `FWD = re-home` | STOP pressed during homing |
+| `FAULT: 12V x.xV` | Supply missing, too weak or too high |
+
+## 5. Remap the buttons
+
+Menu > `Buttons` (FASTER to scroll, FORWARD to open). Press each button and read
+`pin NN = JOB`. Put the pins in `BTN_PINS` in job order FORWARD, STOP, SLOWER, FASTER,
+REVERSE and reflash. STOP leaves the screen, so find STOP with `i` on Serial instead.
+
+## 6. Flip T1_HOME_DIR
+
+If the carriage heads away from home, it touches END once and stops with `FAULT: HOME DIR`.
+Change `T1_HOME_DIR` in config.h and reflash.
+
+## 7. Calibrate the plates
+
+Type `p` to stream `P1 3650 thr 2190`. Read idle, then press lightly. The press must drop
+below `thr`. Adjust `PLATE_PRESS_PERCENT` (the threshold is that percentage of the idle reading
+taken at boot). Adjust `PLATE_FALLBACK_THRESHOLD` if the plate is unplugged or pressed at boot.
+Type `c` in the menu to re-take the idle reading.
+
+## 8. EN pin
+
+The default is `T1_EN_PIN -1` because EN is tied to GND today, and driving D31 would short the
+pin. Once EN is rewired to D31 **and the GND tie is removed**, set `#define T1_EN_PIN 31`. Never
+do both. With EN driven, the motor powers off 2 s after the last step outside a game.
+
+## 9. Buttons in the menu and games
+
+| Button | Menu / games | Manual drive |
+|---|---|---|
+| FORWARD | select / start / retry | drive toward END |
+| STOP | back / abort, everywhere | stop; again = exit |
+| SLOWER / FASTER | previous / next item | speed 1-10 |
+| REVERSE | unused | drive toward HOME |
+
+Menu: 1P Easy, 1P Hard (drifts back after 1 s idle), 2P Race (only with `TRACK_COUNT 2`),
+Manual drive, Buttons, Re-home.
+
+## 10. Serial commands
+
+`h` help + banner · `s` supply · `p` plate stream · `i` watch buttons + limit switches ·
+`c` recalibrate plates (menu) · `r` re-home (menu/fault) · `1`/`2` fake plate press ·
+`d` dump state · `w` SLOWER · `e` FASTER · `f` FORWARD · `v` REVERSE · `x` STOP
+
+## 11. Run the simulation
+
+```
+make -C tests/test_game_basics/sim test
+```
+It runs the real sketch against a fake track: boot, faults, games, STOP and menu scenarios.
+(On this Mac the CLT 27 SDK breaks linking; prefix
+`SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` if `ld` reports a tapi error.)
+
+## If this happens
+
+- **Wrong HOME_DIR:** the carriage touches END once, then `FAULT: HOME DIR`. That is expected.
+- **Wrong limit pin:** you get `NO HOME` after 90 s. Use `i` first and press each switch by hand.
+- **Microstepping unknown:** step counts and timeouts may be off by 8x.
+- **Plate idle unknown:** check the boot `Plate 1: idle ...` line before trusting presses.
+- **LCD blank but backlit:** turn the contrast pot.
+- **Motor rough while the LEDs animate:** raise `LED_MIN_INTERVAL_MS`.
+- **EN unwired:** the driver's EN must be tied to GND, or the motor never energises.
