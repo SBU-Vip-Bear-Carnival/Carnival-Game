@@ -1,8 +1,8 @@
 // Track 1 ping-pong (Arduino GIGA R1), homed version.
 //   1. Home: creep toward switch 23 until it clicks, back off -> position 0.
-//   2. Learn the length: creep the other way until switch 25 clicks, OR type x / press STOP
-//      where you want the far turnaround (switch 25 does not trip reliably yet).
-//   3. Ping-pong between the two ends by step count, with a short speed ramp.
+//   2. Full-length ping-pong: far end by count (FAR_END_STEPS), switch 25 as backup;
+//      home end drives into switch 23 every lap and re-zeroes.
+//   Speed ramps at both ends.
 // Serial Monitor (any baud): x = stop (or set the far end while learning), g = home and start
 // over, f = faster, s = slower. The switches stay live as a backup in every phase.
 
@@ -22,6 +22,9 @@ const long RAMP_STEPS = 300;                    // steps to ramp between START_U
 const int BACKOFF_STEPS = 200;                  // step off switch 23 after touching it
 const long END_MARGIN = 100;                    // turn this many steps short of each end
 const unsigned long PAUSE_MS = 300;             // stop -> pause -> flip DIR (no hard reversals)
+// Far turnaround by count, because switch 25 does not trip yet. Homing measured 25684 steps from the
+// far hard end to switch 23 (2026-10-02); minus the 200-step back-off that is ~25484, minus ~300 margin.
+const long FAR_END_STEPS = 25150;
 const long MAX_STEPS = 200000;                  // a homing/learning leg longer than this = stop
 
 enum Phase { HOMING, LEARNING, PONG, STOPPED };
@@ -140,9 +143,9 @@ void loop() {
       if (limitHit(HOME_SWITCH)) { stopWith("switch 23 still pressed after backing off"); return; }
       pos = 0;
       legSteps = 0;
-      Serial.println("Home = 0. Learning the length: creeping toward the far end.");
-      Serial.println("It stops at switch 25 - or type x / press STOP where you want it to turn around.");
-      phase = LEARNING;
+      length = FAR_END_STEPS;
+      Serial.println("Home = 0. Full-length ping-pong: switch 23 every lap, far end by count.");
+      beginPong();
       return;
     }
     if (limitHit(FAR_SWITCH)) { stopWith("hit switch 25 while homing - flip HOME_DIR"); return; }
@@ -159,22 +162,30 @@ void loop() {
     return;
   }
 
-  // PONG: drive to the target by count; the switches are the backup.
+  // PONG: full length. Far end by count (switch 25 backup); home end = drive into switch 23 every
+  // lap, back off and re-zero, so the count can never drift.
   bool towardHome = legTarget < legStart;
   if (towardHome && limitHit(HOME_SWITCH)) {
-    Serial.print("Switch 23 hit early at "); Serial.print(pos); Serial.println(" - count drifted, re-synced");
-    pos = -BACKOFF_STEPS;                       // the switch sits BACKOFF_STEPS behind home
-    legTarget = pos;
-  }
-  if (!towardHome && limitHit(FAR_SWITCH)) {
-    Serial.print("Switch 25 hit at "); Serial.print(pos); Serial.println(" - turning here, length shortened");
-    length = pos - END_MARGIN;
-    legTarget = pos;
-  }
-  if (pos == legTarget) {
-    if (towardHome) { laps++; Serial.print("Lap "); Serial.print(laps); Serial.print("  speed "); Serial.print(runUs); Serial.println(" us/step"); }
-    startPongLeg(towardHome ? length : END_MARGIN);
+    long drift = pos + BACKOFF_STEPS;           // 0 = the count was exact
+    setDir(!HOME_DIR);
+    for (int i = 0; i < BACKOFF_STEPS; i++) stepOnce(CREEP_US);
+    if (limitHit(HOME_SWITCH)) { stopWith("switch 23 still pressed after backing off"); return; }
+    pos = 0;
+    laps++;
+    Serial.print("Lap "); Serial.print(laps); Serial.print("  speed "); Serial.print(runUs);
+    Serial.print(" us/step  drift "); Serial.print(drift); Serial.println(" steps");
+    startPongLeg(length);
     return;
   }
+  if (towardHome && pos <= legTarget) {         // past 0: creep on until switch 23 clicks
+    if (pos < -(BACKOFF_STEPS + 600)) { stopWith("switch 23 not reached at the home end"); return; }
+    stepOnce(START_US);
+    return;
+  }
+  if (!towardHome && limitHit(FAR_SWITCH)) {
+    Serial.print("Switch 25 hit at "); Serial.print(pos); Serial.println(" - turning here");
+    legTarget = pos;
+  }
+  if (!towardHome && pos >= legTarget) { startPongLeg(0); return; }
   stepOnce(pongDelay());
 }
