@@ -1,4 +1,5 @@
-// Track 1 ping-pong (Arduino GIGA R1), homed version.
+// Track 1 ping-pong (Arduino GIGA R1), homed version, with the LED strip following the carriage.
+#include <Adafruit_NeoPixel.h>
 //   1. Home: creep toward switch 23 until it clicks, back off -> position 0.
 //   2. Full-length ping-pong, switch to switch: the far end is wherever switch 25 clicks (learned on lap 1);
 //      home end drives into switch 23 every lap and re-zeroes.
@@ -16,12 +17,15 @@ const int STOP_BUTTON = 41;                     // guessed; serial 'x' always wo
 
 const unsigned long CREEP_US = 1500;            // homing and learning speed
 const unsigned long START_US = 1500;            // every pong leg starts here and ramps to runUs
-unsigned long runUs = 800;                      // pong cruise speed; f / s change it
-const unsigned long FASTEST_US = 200, SLOWEST_US = 3000;
-const long RAMP_STEPS = 300;                    // steps to ramp between START_US and runUs
+unsigned long runUs = 125;                      // ~200 mm/s if the drive is ~40 steps/mm (GT2 20T, 1/8 step) - unmeasured; f / s change it
+const unsigned long FASTEST_US = 100, SLOWEST_US = 3000;
+const long RAMP_STEPS = 2000;                   // steps to ramp between START_US and runUs (long, for high speed)
 const int BACKOFF_STEPS = 200;                  // step off switch 23 after touching it
 const long END_MARGIN = 100;                    // turn this many steps short of each end
 const unsigned long PAUSE_MS = 300;             // stop -> pause -> flip DIR (no hard reversals)
+// LED strip: LEDs 0-28 span switch to switch; a rainbow comet follows the carriage.
+const int LED_PIN = 13, LED_FIRST = 0, LED_LAST = 28, LED_BRIGHTNESS = 120;
+const long FAR_SWITCH_GUESS = 33523;            // where switch 25 clicked on 2026-10-02; relearned every lap
 const long MAX_STEPS = 200000;                  // any leg longer than this = a switch never clicked, stop
 
 enum Phase { HOMING, LEARNING, PONG, STOPPED };
@@ -29,12 +33,58 @@ Phase phase = STOPPED;
 long pos = 0;                                   // steps from home (0 = just off switch 23)
 long length = 0;                                // where switch 25 clicked last lap, minus BACKOFF_STEPS
 bool farKnown = false;                          // first lap creeps until switch 25 clicks
+long farSwitchPos = FAR_SWITCH_GUESS;           // position where switch 25 clicks
+Adafruit_NeoPixel strip(LED_LAST + 1, LED_PIN, NEO_GRB + NEO_KHZ800);
+int shownLed = -1;
 int dirLevel = HOME_DIR;
 long legStart = 0, legTarget = 0, legSteps = 0;
 int laps = 0;
 
 bool pressed(int pin) { return digitalRead(pin) == LOW; }                 // buttons: pressed = LOW
 bool limitHit(int pin) { return digitalRead(pin) == LIMIT_PRESSED; }
+
+// LED under the carriage. The strip runs the other way from the step count: LED 0 is at the
+// start end (switch 25), LED 28 at switch 23 (bench, 2026-10-02). Flip LED_REVERSED if that changes.
+const bool LED_REVERSED = true;
+const int TRAIL = 3;                            // fading LEDs behind the carriage
+
+int carriageLed() {
+  long span = farSwitchPos + BACKOFF_STEPS;
+  long at = pos + BACKOFF_STEPS;
+  if (at < 0) at = 0;
+  if (at > span) at = span;
+  int led = (int)((at * (LED_LAST - LED_FIRST) + span / 2) / span);
+  return LED_REVERSED ? LED_LAST - led : LED_FIRST + led;
+}
+
+// mode: 0 = running (rainbow comet), 1 = homing (blue), 2 = stopped (red)
+int shownMode = -1;
+void showCarriage(int mode) {
+  int led = carriageLed();
+  if (led == shownLed && mode == shownMode) return;     // only redraw on a change
+  int back = (shownLed < 0 || led == shownLed) ? 0 : (led > shownLed ? -1 : 1);   // tail points back
+  strip.clear();
+  for (int k = TRAIL; k >= 0; k--) {
+    int i = led + back * k;
+    if (i < LED_FIRST || i > LED_LAST || (k > 0 && back == 0)) continue;
+    uint8_t val = 255 >> (2 * k);               // 255, 63, 15, 3
+    uint16_t hue = mode == 0 ? (uint16_t)((long)i * 65535 / (LED_LAST + 1)) : (mode == 1 ? 43690 : 0);
+    strip.setPixelColor(i, strip.gamma32(strip.ColorHSV(hue, 255, val)));
+  }
+  strip.show();
+  shownLed = led;
+  shownMode = mode;
+}
+
+// Whole strip flashes white when a switch clicks (the motor is pausing anyway).
+void flashStrip() {
+  strip.fill(strip.Color(255, 255, 255), LED_FIRST, LED_LAST - LED_FIRST + 1);
+  strip.show();
+  delay(60);
+  strip.clear();
+  strip.show();
+  shownLed = -1;                                // force a redraw
+}
 
 void setDir(int level) {
   if (level == dirLevel) return;
@@ -55,6 +105,7 @@ void stepOnce(unsigned long us) {
 
 void stopWith(const char *why) {
   phase = STOPPED;
+  showCarriage(2);                              // red = stopped
   Serial.print("STOPPED: ");
   Serial.println(why);
   Serial.print("Position "); Serial.print(pos); Serial.print(", length "); Serial.println(length);
@@ -118,15 +169,30 @@ void setup() {
   pinMode(HOME_SWITCH, INPUT_PULLUP);
   pinMode(FAR_SWITCH, INPUT_PULLUP);
   pinMode(STOP_BUTTON, INPUT_PULLUP);
+  strip.begin();
+  strip.setBrightness(LED_BRIGHTNESS);
+  for (int i = LED_FIRST; i <= LED_LAST; i++) {  // self-test: sweep 0 -> 28 in blue
+    strip.clear(); strip.setPixelColor(i, strip.Color(0, 0, 80)); strip.show(); delay(30);
+  }
+  strip.clear(); strip.show();
   delay(2000);                                  // time to open the Serial Monitor
   Serial.println("TRACK 1 PING-PONG (homed)  x = stop/set far end, g = start over, f/s = speed");
   if (pressed(STOP_BUTTON)) { stopWith("STOP button reads held at boot"); return; }
   startHoming();
 }
 
+unsigned long lastStatusMs = 0;
+long lastStatusPos = 0;
 void loop() {
   handleSerial();
   if (phase == STOPPED) return;
+  if (millis() - lastStatusMs >= 2000) {        // status every 2 s: position and speed
+    Serial.print("pos "); Serial.print(pos); Serial.print("  "); Serial.print((pos - lastStatusPos) / 2);
+    Serial.println(" steps/s");
+    lastStatusMs = millis();
+    lastStatusPos = pos;
+  }
+  showCarriage(phase == PONG ? 0 : 1);          // rainbow comet running, blue homing
   if (pressed(STOP_BUTTON)) {
     if (phase == LEARNING) setFarEndHere("STOP button");
     else stopWith("STOP button");
@@ -168,6 +234,7 @@ void loop() {
   bool towardHome = legTarget < legStart;
   if (towardHome && limitHit(HOME_SWITCH)) {
     long drift = pos + BACKOFF_STEPS;           // 0 = the count was exact
+    flashStrip();
     setDir(!HOME_DIR);
     for (int i = 0; i < BACKOFF_STEPS; i++) stepOnce(CREEP_US);
     if (limitHit(HOME_SWITCH)) { stopWith("switch 23 still pressed after backing off"); return; }
@@ -184,10 +251,12 @@ void loop() {
     return;
   }
   if (!towardHome && limitHit(FAR_SWITCH)) {    // the far end of every lap: switch 25 clicked, turn
+    flashStrip();
     Serial.print("Switch 25 at "); Serial.print(pos);
     if (farKnown) { Serial.print("  (expected "); Serial.print(length + BACKOFF_STEPS); Serial.print(")"); }
     Serial.println();
     length = pos - BACKOFF_STEPS;               // next lap ramps down before it, then creeps in
+    farSwitchPos = pos;
     farKnown = true;
     startPongLeg(0);
     return;
