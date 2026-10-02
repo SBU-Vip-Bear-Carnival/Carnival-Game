@@ -1,6 +1,6 @@
 // Track 1 ping-pong (Arduino GIGA R1), homed version.
 //   1. Home: creep toward switch 23 until it clicks, back off -> position 0.
-//   2. Full-length ping-pong: far end by count (FAR_END_STEPS), switch 25 as backup;
+//   2. Full-length ping-pong, switch to switch: the far end is wherever switch 25 clicks (learned on lap 1);
 //      home end drives into switch 23 every lap and re-zeroes.
 //   Speed ramps at both ends.
 // Serial Monitor (any baud): x = stop (or set the far end while learning), g = home and start
@@ -22,15 +22,13 @@ const long RAMP_STEPS = 300;                    // steps to ramp between START_U
 const int BACKOFF_STEPS = 200;                  // step off switch 23 after touching it
 const long END_MARGIN = 100;                    // turn this many steps short of each end
 const unsigned long PAUSE_MS = 300;             // stop -> pause -> flip DIR (no hard reversals)
-// Far turnaround by count, because switch 25 does not trip yet. Homing measured 25684 steps from the
-// far hard end to switch 23 (2026-10-02); minus the 200-step back-off that is ~25484, minus ~300 margin.
-const long FAR_END_STEPS = 25150;
-const long MAX_STEPS = 200000;                  // a homing/learning leg longer than this = stop
+const long MAX_STEPS = 200000;                  // any leg longer than this = a switch never clicked, stop
 
 enum Phase { HOMING, LEARNING, PONG, STOPPED };
 Phase phase = STOPPED;
 long pos = 0;                                   // steps from home (0 = just off switch 23)
-long length = 0;                                // learned far end
+long length = 0;                                // where switch 25 clicked last lap, minus BACKOFF_STEPS
+bool farKnown = false;                          // first lap creeps until switch 25 clicks
 int dirLevel = HOME_DIR;
 long legStart = 0, legTarget = 0, legSteps = 0;
 int laps = 0;
@@ -143,9 +141,12 @@ void loop() {
       if (limitHit(HOME_SWITCH)) { stopWith("switch 23 still pressed after backing off"); return; }
       pos = 0;
       legSteps = 0;
-      length = FAR_END_STEPS;
-      Serial.println("Home = 0. Full-length ping-pong: switch 23 every lap, far end by count.");
-      beginPong();
+      farKnown = false;
+      length = MAX_STEPS;
+      Serial.println("Home = 0. Creeping out to find switch 25...");
+      phase = PONG;
+      laps = 0;
+      startPongLeg(length);
       return;
     }
     if (limitHit(FAR_SWITCH)) { stopWith("hit switch 25 while homing - flip HOME_DIR"); return; }
@@ -182,10 +183,19 @@ void loop() {
     stepOnce(START_US);
     return;
   }
-  if (!towardHome && limitHit(FAR_SWITCH)) {
-    Serial.print("Switch 25 hit at "); Serial.print(pos); Serial.println(" - turning here");
-    legTarget = pos;
+  if (!towardHome && limitHit(FAR_SWITCH)) {    // the far end of every lap: switch 25 clicked, turn
+    Serial.print("Switch 25 at "); Serial.print(pos);
+    if (farKnown) { Serial.print("  (expected "); Serial.print(length + BACKOFF_STEPS); Serial.print(")"); }
+    Serial.println();
+    length = pos - BACKOFF_STEPS;               // next lap ramps down before it, then creeps in
+    farKnown = true;
+    startPongLeg(0);
+    return;
   }
-  if (!towardHome && pos >= legTarget) { startPongLeg(0); return; }
+  if (!towardHome && (!farKnown || pos >= legTarget)) {   // creep until switch 25 clicks
+    if (legSteps > MAX_STEPS) { stopWith("switch 25 never clicked"); return; }
+    stepOnce(START_US);
+    return;
+  }
   stepOnce(pongDelay());
 }
