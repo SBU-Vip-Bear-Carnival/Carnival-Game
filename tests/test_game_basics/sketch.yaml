@@ -1,0 +1,10 @@
+profiles:
+  giga:
+    notes: Arduino GIGA R1 WiFi — the bench board
+    fqbn: arduino:mbed_giga:giga
+    platforms:
+      - platform: arduino:mbed_giga (4.6.0)
+    libraries:
+      - LiquidCrystal (1.0.7)
+      - Adafruit NeoPixel (1.15.5)
+default_profile: giga
