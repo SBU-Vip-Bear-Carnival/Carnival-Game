@@ -59,7 +59,6 @@ bool platesBegin() {
   for (int i = 0; i < 2; i++) {
     Plate &p = plates[i];
     p.pin = PLATE_PINS[i];
-    pinMode(p.pin, INPUT);
     long sum = 0;
     for (int n = 0; n < 16; n++) sum += analogRead(p.pin);
     p.idle = (int)(sum / 16);

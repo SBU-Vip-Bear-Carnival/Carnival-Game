@@ -27,6 +27,12 @@ arduino-cli upload --fqbn arduino:mbed_giga:giga -p /dev/cu.usbmodem101 tests/te
 ```
 Open a serial monitor (115200; the sketch never waits for it) and type `h`.
 
+> **First power-up.** The STOP pin is guessed. For the first boot, keep the serial monitor open
+> (`x` = STOP) and keep your hand on the 12 V switch. Better still, map the buttons first with 12 V
+> OFF: use `i` or menu > `Buttons` (section 5). With no 12 V the motor can't turn, so homing just
+> stops with `NO HOME` after 90 s, or you can stop it sooner with `x`. If STOP reads pressed at
+> boot, the sketch stops with `FAULT: STOP HELD` and does not home.
+
 ## 3. What startup looks like
 
 1. LCD: 32 blocks (`#`) for half a second — both rows lit means the LCD works.
@@ -38,20 +44,26 @@ Open a serial monitor (115200; the sketch never waits for it) and type `h`.
 7. `back off`, then `measuring N` counting up, `back off`, `return home`.
 8. `Ready. Pick game` / `> 1P Easy`, strip green. Serial prints `T1: track = N steps` and `READY`.
 
-## 4. Faults (strip red; FORWARD or `r` homes again)
+## 4. Faults (strip red; nothing moves)
+
+Only `STOPPED by user` and `FAULT: LIMITS` can be retried, with FORWARD or `r`.
+`FAULT: STOP HELD` retries with `r` once STOP reads released. Every other fault means the
+config or the wiring is wrong. Fix `config.h` and reflash, or fix the wiring and press RESET.
+FORWARD prints `Not moving.`, so a retry can't drive into a stop again.
 
 | LCD | What to change |
 |---|---|
 | `FAULT: LIMITS` / `both pressed` | Switch wired on NC: C to GND, NO to the GIGA; or a shorted pull-up line |
 | `FAULT: HOME DIR` / `flip T1_HOME_DIR` | Flip `T1_HOME_DIR` (LOW<->HIGH); or HOME/END pins swapped |
 | `FAULT: NO HOME` / `switch not hit` | 90 s without HOME: check 12 V, EN, driver, switch wiring (`i`) |
-| `FAULT: HOME HELD` / `raise BACKOFF` | Raise `BACKOFF_STEPS`, or flip `T1_HOME_DIR` |
+| `FAULT: HOME HELD` / `flip HOME_DIR?` | Usually parked on HOME with the wrong direction: flip `T1_HOME_DIR`. If the direction is right, raise `BACKOFF_STEPS` |
 | `FAULT: END STAYS` / `flip T1_HOME_DIR` | Parked on END and END never released: flip `T1_HOME_DIR`, or END is stuck |
 | `FAULT: MEASURE` / `hit HOME again` | Swap `T1_HOME_PIN` and `T1_END_PIN` |
 | `FAULT: NO END` / `switch not hit` | 120 s without END: wiring, and does the carriage reach it |
 | `FAULT: END HELD` / `raise BACKOFF` | Raise `BACKOFF_STEPS` |
 | `FAULT: SHORT TRK` / `only N steps` | Switch triggered early or wired to the wrong pin |
 | `STOPPED by user` / `FWD = re-home` | STOP pressed during homing |
+| `FAULT: STOP HELD` / `check STOP pin` | STOP reads pressed at boot: stuck, wired to GND, or wrong pin (remap `BTN_PINS`), then `r` |
 | `FAULT: 12V x.xV` | Supply missing, too weak or too high |
 
 ## 5. Remap the buttons
@@ -83,7 +95,7 @@ do both. With EN driven, the motor powers off 2 s after the last step outside a 
 | Button | Menu / games | Manual drive |
 |---|---|---|
 | FORWARD | select / start / retry | drive toward END |
-| STOP | back / abort, everywhere | stop; again = exit |
+| STOP | back / abort, everywhere; held = nothing moves | stop; again = exit |
 | SLOWER / FASTER | previous / next item | speed 1-10 |
 | REVERSE | unused | drive toward HOME |
 
@@ -101,9 +113,9 @@ Manual drive, Buttons, Re-home.
 ```
 make -C tests/test_game_basics/sim test
 ```
-It runs the real sketch against a fake track: boot, faults, games, STOP and menu scenarios.
-(On this Mac the CLT 27 SDK breaks linking; prefix
-`SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` if `ld` reports a tapi error.)
+It runs the real sketch against a fake track: boot, faults, games, STOP, manual drive and
+menu scenarios. There are three builds: one track with EN on D31, two tracks, and one track
+with the shipped EN default (-1).
 
 ## If this happens
 

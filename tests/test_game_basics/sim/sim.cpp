@@ -68,6 +68,21 @@ static void finish() {
   CHECK(g_delayInLoop == 0);
 }
 static bool toMenu() { return runUntil([] { return state == ST_MENU; }, 60000); }
+static void sendSerial(const char *s) { Serial.in += s; runMs(5); }
+static long maxCarriage = -999, minCarriage = 999999;
+static void track(unsigned long ms) {
+  unsigned long long end = g_us + (unsigned long long)ms * 1000;
+  while (g_us < end) {
+    g_inLoop = true; loop(); g_inLoop = false; g_us += 100;
+    if (g_world.carriage[0] > maxCarriage) maxCarriage = g_world.carriage[0];
+    if (g_world.carriage[0] < minCarriage) minCarriage = g_world.carriage[0];
+  }
+}
+static void selectMenu(const char *label) {
+  for (int i = 0; i < 10 && !starts(lcd.row[1], label); i++) pressButton(BTN_FASTER);
+  CHECK(starts(lcd.row[1], label));
+  pressButton(BTN_FORWARD);
+}
 
 static void boot_clean() {
   boot(World());
@@ -78,7 +93,7 @@ static void boot_clean() {
   CHECK(g_world.carriage[0] == 100);
   CHECK(Serial.out.find("READY") != std::string::npos);
   CHECK(has(Serial.out, "2800"));
-  CHECK(g_world.enLowSeen[0]);
+  if (T1_EN >= 0) CHECK(g_world.enLowSeen[0]);
   CHECK(historyHas("################"));
   CHECK(anyFrame(Adafruit_NeoPixel::Color(60, 0, 0)));
   CHECK(anyFrame(Adafruit_NeoPixel::Color(0, 60, 0)));
@@ -87,7 +102,7 @@ static void boot_clean() {
   CHECK(lcd.row[0] == "Ready. Pick game");
   CHECK(starts(lcd.row[1], "> 1P Easy"));
   CHECK(allColor(strip.frames.back(), Adafruit_NeoPixel::Color(0, 60, 0)));
-  CHECK(g_pin[T1_EN] == HIGH);
+  if (T1_EN >= 0) CHECK(g_pin[T1_EN] == HIGH);
 }
 static void home_dir_wrong() {
   World w; w.trueHomeDir[0] = HIGH; boot(w);
@@ -96,7 +111,7 @@ static void home_dir_wrong() {
   CHECK(lcd.row[0] == "FAULT: HOME DIR ");
   CHECK(lcd.row[1] == "flip T1_HOME_DIR");
   CHECK(has(Serial.out, "flip T1_HOME_DIR"));
-  CHECK(g_pin[T1_EN] == HIGH);
+  if (T1_EN >= 0) CHECK(g_pin[T1_EN] == HIGH);
   CHECK(g_world.carriage[0] <= 3001);
   long s = g_world.steps[0];
   runMs(1000);
@@ -203,6 +218,152 @@ static void race() {
   CHECK(tracks[1].pos == 0);
 }
 
+// --- review round 1 ---
+static void retry_after_home_dir_fault() {
+  World w; w.trueHomeDir[0] = HIGH; boot(w);
+  CHECK(runUntil([] { return state == ST_FAULT; }, 60000));
+  CHECK(faultCode == F_HOME_DIR);
+  long s = g_world.steps[0];
+  for (int i = 0; i < 3; i++) { pressButton(BTN_FORWARD); runMs(2000); }
+  sendSerial("r"); runMs(2000);
+  CHECK(g_world.steps[0] == s);
+  CHECK(state == ST_FAULT);
+  CHECK(has(Serial.out, "Not moving."));
+}
+static void parked_on_home_wrong_dir() {
+  World w; w.carriage[0] = 0; w.trueHomeDir[0] = HIGH; boot(w);
+  CHECK(runUntil([] { return state == ST_FAULT; }, 60000));
+  CHECK(faultCode == F_HOME_HELD);
+  CHECK(g_world.steps[0] <= BACKOFF_STEPS + 5);
+  CHECK(starts(lcd.row[1], "flip HOME_DIR?"));
+  long s = g_world.steps[0];
+  sendSerial("r"); pressButton(BTN_FORWARD); runMs(2000);
+  CHECK(g_world.steps[0] == s);
+}
+static void stop_held_at_boot() {
+  int sp = BTN_PINS[BTN_STOP];
+  g_pin[sp] = LOW; g_driven[sp] = true;
+  boot(World());
+  runMs(3000);
+  CHECK(state == ST_FAULT);
+  CHECK(faultCode == F_STOP_HELD);
+  CHECK(g_world.steps[0] == 0);
+  sendSerial("r"); runMs(500);
+  CHECK(g_world.steps[0] == 0);
+  CHECK(has(Serial.out, "STOP still reads held"));
+  g_pin[sp] = HIGH; g_driven[sp] = false; runMs(100);
+  sendSerial("r");
+  CHECK(toMenu());
+}
+static void stop_held_blocks_motion() {
+  boot(World()); CHECK(toMenu());
+  int sp = BTN_PINS[BTN_STOP];
+  g_pin[sp] = LOW; g_driven[sp] = true; runMs(60);
+  long s = g_world.steps[0];
+  sendSerial("f");
+  CHECK(state == ST_GAME);
+  platePress(0, 800, 400);
+  runMs(1000);
+  CHECK(g_world.steps[0] == s);
+}
+static void en_held_in_game() {
+  if (T1_EN < 0) return;
+  boot(World()); CHECK(toMenu());
+  runMs(2500);
+  CHECK(g_pin[T1_EN] == HIGH);
+  pressButton(BTN_FORWARD);
+  CHECK(state == ST_GAME);
+  runMs(EN_IDLE_OFF_MS + 1000);
+  CHECK(g_pin[T1_EN] == LOW);
+}
+// Reviewer's extra scenarios (rv/extra.cpp, rv/retry2.cpp), probes turned into checks.
+static void manual_limits() {
+  boot(World()); CHECK(toMenu());
+  selectMenu("> Manual drive");
+  CHECK(state == ST_MANUAL);
+  for (int i = 0; i < 6; i++) pressButton(BTN_FASTER);
+  pressButton(BTN_FORWARD);
+  track(10000);
+  CHECK(maxCarriage < 3000);
+  CHECK(tracks[0].pos == 2800);
+  pressButton(BTN_REVERSE);
+  track(10000);
+  CHECK(minCarriage > 0);
+  CHECK(tracks[0].pos == 0);
+  pressButton(BTN_STOP); CHECK(state == ST_MENU);
+}
+static void manual_stop() {
+  boot(World()); CHECK(toMenu());
+  selectMenu("> Manual drive");
+  pressButton(BTN_FORWARD);
+  runMs(300);
+  CHECK(tracks[0].running);
+  pressButton(BTN_STOP);
+  long s = g_world.steps[0]; runMs(300); CHECK(g_world.steps[0] == s);
+  CHECK(state == ST_MANUAL);
+  pressButton(BTN_STOP); CHECK(state == ST_MENU);
+}
+static void manual_stop_held_forward() {
+  boot(World()); CHECK(toMenu());
+  selectMenu("> Manual drive");
+  int sp = BTN_PINS[BTN_STOP];
+  g_pin[sp] = LOW; g_driven[sp] = true; runMs(60);
+  CHECK(state == ST_MENU);
+}
+static void stop_during_homing() {
+  boot(World());
+  CHECK(runUntil([] { return state == ST_MEASURE_SEEK && tracks[0].pos > 300; }, 60000));
+  sendSerial("x");
+  CHECK(state == ST_FAULT && faultCode == F_STOPPED);
+  long s = g_world.steps[0]; runMs(500); CHECK(g_world.steps[0] == s);
+  pressButton(BTN_FORWARD);
+  CHECK(toMenu());
+  CHECK(g_world.carriage[0] == 100);
+}
+static void serial_wrong_state() {
+  boot(World()); CHECK(toMenu());
+  pressButton(BTN_FORWARD); CHECK(state == ST_GAME);
+  sendSerial("r"); CHECK(state == ST_GAME);
+  sendSerial("c"); CHECK(has(Serial.out, "c works in the menu only"));
+  sendSerial("x"); CHECK(state == ST_MENU);
+  sendSerial("1"); runMs(600); CHECK(!tracks[0].running);
+  CHECK(state == ST_MENU);
+  sendSerial("r"); CHECK(state == ST_HOME_SEEK);
+  CHECK(toMenu());
+  sendSerial("d"); sendSerial("i"); sendSerial("p"); runMs(500);
+  CHECK(has(Serial.out, "state MENU"));
+}
+static void parked_on_home_ok() {
+  World w; w.carriage[0] = 0; boot(w);
+  CHECK(toMenu()); CHECK(tracks[0].maxPos == 2800);
+}
+static void hard_idle_at_zero() {
+  boot(World()); CHECK(toMenu());
+  selectMenu("> 1P Hard");
+  long s = g_world.steps[0]; runMs(5000);
+  CHECK(g_world.steps[0] == s);
+}
+static void press_during_forward() {
+  boot(World()); CHECK(toMenu());
+  pressButton(BTN_FORWARD);
+  platePress(0, 800, 400);
+  runMs(100);
+  platePress(0, 800, 400);
+  CHECK(runUntil([] { return !tracks[0].running; }, 10000));
+  CHECK(tracks[0].pos == 1120);
+}
+static void lost_steps_game() {
+  boot(World()); CHECK(toMenu());
+  pressButton(BTN_FORWARD);
+  g_world.carriage[0] += 2000;   // the belt slipped: carriage is far ahead of pos
+  for (int i = 0; i < 5 && state == ST_GAME; i++) {
+    platePress(0, 800, 400);
+    runUntil([] { return !tracks[0].running; }, 10000);
+  }
+  CHECK(g_world.carriage[0] <= 3001);
+  CHECK(state == ST_WIN);
+}
+
 struct Scenario { const char *name; int tracks; void (*fn)(); };
 static const Scenario SCENARIOS[] = {
   {"boot_clean", 1, boot_clean},
@@ -214,6 +375,20 @@ static const Scenario SCENARIOS[] = {
   {"one_track_menu", 1, one_track_menu},
   {"parked_on_end_ok", 1, parked_on_end_ok},
   {"parked_on_end_wrong_dir", 1, parked_on_end_wrong_dir},
+  {"retry_after_home_dir_fault", 1, retry_after_home_dir_fault},
+  {"parked_on_home_wrong_dir", 1, parked_on_home_wrong_dir},
+  {"stop_held_at_boot", 1, stop_held_at_boot},
+  {"stop_held_blocks_motion", 1, stop_held_blocks_motion},
+  {"en_held_in_game", 1, en_held_in_game},
+  {"manual_limits", 1, manual_limits},
+  {"manual_stop", 1, manual_stop},
+  {"manual_stop_held_forward", 1, manual_stop_held_forward},
+  {"stop_during_homing", 1, stop_during_homing},
+  {"serial_wrong_state", 1, serial_wrong_state},
+  {"parked_on_home_ok", 1, parked_on_home_ok},
+  {"hard_idle_at_zero", 1, hard_idle_at_zero},
+  {"press_during_forward", 1, press_during_forward},
+  {"lost_steps_game", 1, lost_steps_game},
   {"race", 2, race},
 };
 

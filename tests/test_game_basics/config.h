@@ -40,7 +40,7 @@ const int AUDIO_VOLUME = 20, AUDIO_TRACK_READY = 1, AUDIO_TRACK_WIN = 2;
 const unsigned long HOMING_STEP_US = 2000, MEASURE_STEP_US = 1500, GAME_STEP_US = 1500,
                     RETURN_STEP_US = 1500, DRIFT_STEP_US = 5000;
 const int BACKOFF_STEPS = 100;             // step off a switch after touching it
-const int UNPARK_STEPS = 300;              // if parked on END at boot, END must release within this
+const int UNPARK_STEPS = BACKOFF_STEPS;    // if parked on END at boot, END must release within this
 const long MIN_TRACK_STEPS = 500;          // a shorter measurement is a wiring fault
 const unsigned long HOMING_TIMEOUT_MS = 90000, MEASURE_TIMEOUT_MS = 120000;
 const unsigned long DIR_SETTLE_MS = 50;    // pause between a DIR change and the next step (no hard reversals)

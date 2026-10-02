@@ -5,7 +5,7 @@
 enum State { ST_HOME_SEEK, ST_HOME_BACKOFF, ST_MEASURE_SEEK, ST_MEASURE_BACKOFF, ST_RETURN, ST_MENU,
              ST_GAME, ST_WIN, ST_RESET, ST_MANUAL, ST_BUTTONS, ST_FAULT };
 enum Fault { F_NONE, F_LIMITS, F_HOME_DIR, F_HOME_TIMEOUT, F_HOME_HELD, F_END_STAYS, F_MEASURE_HOME,
-             F_MEASURE_TIMEOUT, F_END_HELD, F_SHORT_TRACK, F_STOPPED, F_SUPPLY };
+             F_MEASURE_TIMEOUT, F_END_HELD, F_SHORT_TRACK, F_STOPPED, F_SUPPLY, F_STOP_HELD };
 enum Mode { MODE_EASY, MODE_HARD, MODE_RACE };
 enum GameSub { GS_RETURN, GS_IDLE, GS_FORWARD, GS_DRIFT };
 enum MenuItem { MI_EASY, MI_HARD, MI_RACE, MI_MANUAL, MI_BUTTONS, MI_REHOME };
@@ -33,7 +33,7 @@ bool g_streamPlates = false;
 unsigned long lastStreamMs = 0;
 // Not in the plan's list, needed to carry state between loops:
 int playingCount = 1;               // tracks in the current game (2 for the race)
-long subStep = 1;                   // steps per press
+long subStep[2] = {1, 1};           // steps per press, per track
 bool manualWasRunning = false;      // to notice manual drive stopping by itself
 float supplyV = -1;                 // last 12 V reading, for the F_SUPPLY message
 int lastLimit[4] = {HIGH, HIGH, HIGH, HIGH};   // 'i' watch: raw limit levels
@@ -96,10 +96,10 @@ void showFault() {
                HOMING_TIMEOUT_MS / 1000, k.homePin);
       break;
     case F_HOME_HELD:
-      snprintf(l1, sizeof l1, "FAULT: HOME HELD"); snprintf(l2, sizeof l2, "raise BACKOFF");
-      snprintf(fix, sizeof fix, "Home switch still pressed after backing off %d steps: raise "
-               "BACKOFF_STEPS, or the carriage backed off the wrong way - flip T%d_HOME_DIR.",
-               BACKOFF_STEPS, n);
+      snprintf(l1, sizeof l1, "FAULT: HOME HELD"); snprintf(l2, sizeof l2, "flip HOME_DIR?");
+      snprintf(fix, sizeof fix, "Home switch still pressed after backing off %d steps: flip "
+               "T%d_HOME_DIR (the carriage probably backed off INTO the home stop), or if the "
+               "direction is right, raise BACKOFF_STEPS.", BACKOFF_STEPS, n);
       break;
     case F_END_STAYS:
       snprintf(l1, sizeof l1, "FAULT: END STAYS"); snprintf(l2, sizeof l2, "flip T%d_HOME_DIR", n);
@@ -141,13 +141,25 @@ void showFault() {
       snprintf(fix, sizeof fix, "Supply %d.%d V: %s", v10 / 10, v10 % 10, why);
       break;
     }
+    case F_STOP_HELD:
+      snprintf(l1, sizeof l1, "FAULT: STOP HELD"); snprintf(l2, sizeof l2, "check STOP pin");
+      snprintf(fix, sizeof fix, "STOP (pin %d) reads pressed at boot, so homing did not start. "
+               "The button is stuck, wired to GND, or STOP is on a different pin: find it with "
+               "'i' or menu > Buttons and reorder BTN_PINS. Type r once STOP reads released.",
+               BTN_PINS[BTN_STOP]);
+      break;
     default:
       snprintf(l1, sizeof l1, "FAULT"); snprintf(l2, sizeof l2, " "); fix[0] = 0;
   }
   lcdShow(l1, l2);
   sayf("FAULT T%d: %s / %s", n, l1, l2);
   Serial.println(fix);
-  Serial.println("Press FORWARD or type r to home again.");
+  if (faultCode == F_STOPPED || faultCode == F_LIMITS)
+    Serial.println("Press FORWARD or type r to home again.");
+  else if (faultCode == F_STOP_HELD)
+    Serial.println("Type r to home again once STOP is released.");
+  else
+    Serial.println("Fix config.h and reflash (or press RESET after fixing wiring). Not moving.");
 }
 
 void fault(Fault code, int t) {
@@ -294,13 +306,16 @@ void enterGame(Mode m) {
   mode = m;
   g_holdEn = true;
   playingCount = (m == MODE_RACE) ? 2 : 1;
-  subStep = (tracks[0].maxPos + TRACK_SUBDIVISIONS - 1) / TRACK_SUBDIVISIONS;
-  if (subStep < 1) subStep = 1;
   for (int t = 0; t < playingCount; t++) {
+    subStep[t] = (tracks[t].maxPos + TRACK_SUBDIVISIONS - 1) / TRACK_SUBDIVISIONS;
+    if (subStep[t] < 1) subStep[t] = 1;
     presses[t] = 0;
     fwdTarget[t] = 0;
     gs[t] = GS_RETURN;
     trackMoveTo(t, 0, RETURN_STEP_US);
+    // Power the motor for the whole game, even if it is already home and did not move.
+    pinWrite(tracks[t].enPin, LOW);
+    tracks[t].enOn = true;
   }
   state = ST_GAME;
   stateEnteredMs = millis();
@@ -314,7 +329,7 @@ void startForward(int t) {
   presses[t]++;
   // Only a move still running forward keeps its target ahead; after drift, count from here.
   long base = (gs[t] == GS_FORWARD && fwdTarget[t] > k.pos) ? fwdTarget[t] : k.pos;
-  fwdTarget[t] = base + subStep;
+  fwdTarget[t] = base + subStep[t];
   if (fwdTarget[t] > k.maxPos) fwdTarget[t] = k.maxPos;
   trackMoveTo(t, fwdTarget[t], GAME_STEP_US);
   gs[t] = GS_FORWARD;
@@ -342,7 +357,7 @@ void win(int t) {
   sayf("PLAYER %d WINS", winner);
 }
 
-long stepsOf(int t) { return (tracks[t].pos + subStep / 2) / subStep; }
+long stepsOf(int t) { return (tracks[t].pos + subStep[t] / 2) / subStep[t]; }
 
 void runGame(unsigned long now) {
   const char *idleMsg = playingCount == 2 ? "Step on plates!" : "Step on plate!";
@@ -384,9 +399,11 @@ void runGame(unsigned long now) {
   else
     snprintf(l1, sizeof l1, "%-8s %ld/%d", modeLabel(), stepsOf(0), TRACK_SUBDIVISIONS);
   lcdSet(0, l1);
-  long best = tracks[0].pos;
-  if (playingCount == 2 && tracks[1].pos > best) best = tracks[1].pos;
-  int lit = tracks[0].maxPos > 0 ? (int)(best * LED_COUNT / tracks[0].maxPos) : 0;
+  int lit = 0;   // the leader's progress, each track against its own length
+  for (int t = 0; t < playingCount; t++) {
+    int l = tracks[t].maxPos > 0 ? (int)(tracks[t].pos * LED_COUNT / tracks[t].maxPos) : 0;
+    if (l > lit) lit = l;
+  }
   if (drifting) ledSet(LED_BAR, ORANGE(), lit);
   else if (soon) ledSet(LED_BAR_BLINK, AMBER(), lit);
   else ledSet(LED_BAR, GREEN(), lit);
@@ -490,8 +507,19 @@ void runMenu(unsigned long now) {
   }
 }
 
+// Only a STOP or a both-limits fault may retry: every other fault would drive into a stop again.
+void retryFromFault(bool fromSerial) {
+  if (faultCode == F_STOPPED || faultCode == F_LIMITS) { reHome(); return; }
+  if (faultCode == F_STOP_HELD && fromSerial) {
+    if (pressed(BTN_PINS[BTN_STOP])) Serial.println("STOP still reads held. Not moving.");
+    else reHome();
+    return;
+  }
+  Serial.println("Fix config.h and reflash (or press RESET after fixing wiring). Not moving.");
+}
+
 void runFault(unsigned long now) {
-  if (takeButton(BTN_FORWARD)) reHome();
+  if (takeButton(BTN_FORWARD)) retryFromFault(false);
 }
 
 void onStop() {
@@ -563,7 +591,7 @@ void handleSerial(unsigned long now) {
       break;
     case 'i':
       g_watchInputs = !g_watchInputs;
-      for (int t = 0; t < 2; t++) {
+      for (int t = 0; t < NUM_TRACKS; t++) {
         lastLimit[t * 2] = digitalRead(t == 0 ? T1_HOME_PIN : T2_HOME_PIN);
         lastLimit[t * 2 + 1] = digitalRead(t == 0 ? T1_END_PIN : T2_END_PIN);
       }
@@ -574,7 +602,8 @@ void handleSerial(unsigned long now) {
       else Serial.println("c works in the menu only");
       break;
     case 'r':
-      if (state == ST_MENU || state == ST_FAULT) reHome();
+      if (state == ST_MENU) reHome();
+      else if (state == ST_FAULT) retryFromFault(true);
       else Serial.println("r works in the menu or a fault only");
       break;
     case '1': simulatePress(0, now); Serial.println("fake P1 press"); break;
@@ -601,7 +630,7 @@ void streamTick(unsigned long now) {
   }
   if (g_watchInputs) {
     const int pins[4] = {T1_HOME_PIN, T1_END_PIN, T2_HOME_PIN, T2_END_PIN};
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < NUM_TRACKS * 2; i++) {
       int v = digitalRead(pins[i]);
       if (v == lastLimit[i]) continue;
       lastLimit[i] = v;
@@ -671,6 +700,7 @@ void gameSetup() {
   menuItems[menuCount++] = MI_BUTTONS;
   menuItems[menuCount++] = MI_REHOME;
   menuIndex = 0;
+  if (state != ST_FAULT && pressed(BTN_PINS[BTN_STOP])) fault(F_STOP_HELD, 0);
   if (state == ST_FAULT) showFault();   // the self-test screens above overwrote it
   else reHome();
 }
@@ -699,6 +729,9 @@ void gameLoop() {
   for (int i = 0; i < 5; i++) btns[i].event = false;
   if (state != ST_GAME)
     for (int i = 0; i < 2; i++) plateEvent(i);
+  // Holding STOP down means nothing moves, whatever the screen asked for.
+  if (btns[BTN_STOP].stable == LOW)
+    for (int t = 0; t < NUM_TRACKS; t++) trackStop(t);
   for (int t = 0; t < NUM_TRACKS; t++) trackTick(t);
   ledTick(now);
   lcdTick(now);
