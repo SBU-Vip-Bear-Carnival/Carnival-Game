@@ -1,5 +1,6 @@
 // Track 1 ping-pong (Arduino GIGA R1), homed version, with the LED strip following the carriage.
 #include <Adafruit_NeoPixel.h>
+#include <LiquidCrystal.h>
 //   1. Home: creep toward switch 23 until it clicks, back off -> position 0.
 //   2. Full-length ping-pong, switch to switch: the far end is wherever switch 25 clicks (learned on lap 1);
 //      home end drives into switch 23 every lap and re-zeroes.
@@ -34,6 +35,14 @@ long pos = 0;                                   // steps from home (0 = just off
 long length = 0;                                // where switch 25 clicked last lap, minus BACKOFF_STEPS
 bool farKnown = false;                          // first lap creeps until switch 25 clicks
 long farSwitchPos = FAR_SWITCH_GUESS;           // position where switch 25 clicks
+// 16x2 LCD, 4-bit (wiring diagram rev E.3): RS 22, E 24, D4-D7 26/28/30/32, RW to GND.
+// Writes are slow, so it only updates while the motor is paused (switch hits) or creeping.
+LiquidCrystal lcd(22, 24, 26, 28, 30, 32);
+void lcdLines(const char *a, const char *b) {
+  char buf[17];
+  snprintf(buf, sizeof buf, "%-16s", a); lcd.setCursor(0, 0); lcd.print(buf);
+  snprintf(buf, sizeof buf, "%-16s", b); lcd.setCursor(0, 1); lcd.print(buf);
+}
 Adafruit_NeoPixel strip(LED_LAST + 1, LED_PIN, NEO_GRB + NEO_KHZ800);
 int shownLed = -1;
 int dirLevel = HOME_DIR;
@@ -106,6 +115,7 @@ void stepOnce(unsigned long us) {
 void stopWith(const char *why) {
   phase = STOPPED;
   showCarriage(2);                              // red = stopped
+  lcdLines("STOPPED", why);
   Serial.print("STOPPED: ");
   Serial.println(why);
   Serial.print("Position "); Serial.print(pos); Serial.print(", length "); Serial.println(length);
@@ -114,6 +124,7 @@ void stopWith(const char *why) {
 
 void startHoming() {
   Serial.println("Homing toward switch 23...");
+  lcdLines("TRACK 1 PONG", "homing...");
   if (limitHit(HOME_SWITCH) && limitHit(FAR_SWITCH)) { stopWith("both switches read pressed - check wiring"); return; }
   setDir(HOME_DIR);
   legSteps = 0;
@@ -169,6 +180,8 @@ void setup() {
   pinMode(HOME_SWITCH, INPUT_PULLUP);
   pinMode(FAR_SWITCH, INPUT_PULLUP);
   pinMode(STOP_BUTTON, INPUT_PULLUP);
+  lcd.begin(16, 2);
+  lcdLines("TRACK 1 PONG", "starting...");
   strip.begin();
   strip.setBrightness(LED_BRIGHTNESS);
   for (int i = LED_FIRST; i <= LED_LAST; i++) {  // self-test: sweep 0 -> 28 in blue
@@ -189,6 +202,11 @@ void loop() {
   if (millis() - lastStatusMs >= 2000) {        // status every 2 s: position and speed
     Serial.print("pos "); Serial.print(pos); Serial.print("  "); Serial.print((pos - lastStatusPos) / 2);
     Serial.println(" steps/s");
+    if (phase == HOMING || !farKnown) {         // motor is creeping: safe to spend time on the LCD
+      char b[17];
+      snprintf(b, sizeof b, "pos %ld", pos);
+      lcdLines(phase == HOMING ? "homing..." : "finding sw25...", b);
+    }
     lastStatusMs = millis();
     lastStatusPos = pos;
   }
@@ -242,6 +260,10 @@ void loop() {
     laps++;
     Serial.print("Lap "); Serial.print(laps); Serial.print("  speed "); Serial.print(runUs);
     Serial.print(" us/step  drift "); Serial.print(drift); Serial.println(" steps");
+    { char a[17], b[17];
+      snprintf(a, sizeof a, "Lap %d drift %ld", laps, drift);
+      snprintf(b, sizeof b, "sw25 %ld %luus", farSwitchPos, runUs);
+      lcdLines(a, b); }
     startPongLeg(length);
     return;
   }
@@ -255,6 +277,10 @@ void loop() {
     Serial.print("Switch 25 at "); Serial.print(pos);
     if (farKnown) { Serial.print("  (expected "); Serial.print(length + BACKOFF_STEPS); Serial.print(")"); }
     Serial.println();
+    { char a[17], b[17];
+      snprintf(a, sizeof a, "Lap %d  at sw25", laps + 1);
+      snprintf(b, sizeof b, "sw25 %ld %luus", pos, runUs);
+      lcdLines(a, b); }
     length = pos - BACKOFF_STEPS;               // next lap ramps down before it, then creeps in
     farSwitchPos = pos;
     farKnown = true;
