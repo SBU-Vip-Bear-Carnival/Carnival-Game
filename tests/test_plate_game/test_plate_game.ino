@@ -15,6 +15,9 @@ const int PLATE_PRESS_PERCENT = 88;               // pressed below 88% of the ro
                                                   // Bench 2026-10-02: idle drifts 2500-3080, presses 2240-2900
 const int PLATE_FALLBACK = 2000;                  // used if the boot reading looks wrong
 const unsigned long PLATE_MIN_PRESS_MS = 250, PLATE_RELEASE_MS = 50;
+const int PLATE_SPIKE = 3500;                     // ignore readings above this (bench idle never above 3080)
+const int PLATE_IDLE_MAX = 3400;                  // the rolling idle never follows above this
+const unsigned long PLATE_REARM_MS = 2000;        // a counted press held this long re-takes the idle
 const int PRESSES_TO_WIN = 5;
 
 // Positions in steps, 0 = 200 steps off switch 23 (same frame as the ping-pong sketch).
@@ -123,7 +126,10 @@ void calibratePlate() {
   Serial.print("Plate idle reading "); Serial.print(plateIdle);
   if (plateIdle > 4000) { plateThreshold = PLATE_FALLBACK; Serial.println(" - unplugged? using fallback threshold"); }
   else if (plateIdle < PLATE_FALLBACK) { plateThreshold = PLATE_FALLBACK; Serial.println(" - someone on the plate at boot? using fallback threshold"); }
-  else { plateThreshold = (long)plateIdle * PLATE_PRESS_PERCENT / 100; Serial.println(); }
+  else {
+    if (plateIdle > PLATE_IDLE_MAX) plateIdle = PLATE_IDLE_MAX;
+    plateThreshold = (long)plateIdle * PLATE_PRESS_PERCENT / 100; Serial.println();
+  }
   Serial.print("Press counts below "); Serial.println(plateThreshold);
 }
 
@@ -132,16 +138,22 @@ bool platePressed(unsigned long now) {
   if (now - lastPlateMs < 5) return false;        // read the plate every 5 ms, not every step
   lastPlateMs = now;
   int r = readPlate();
-  if (r > 4000) return false;                     // spike to full scale = loose wire, ignore it
+  if (r > PLATE_SPIKE) return false;              // spike = loose/flaky wire, ignore it
   bool down = r < plateThreshold;
   if (!down && !plateDown) {                      // Velostat idle drifts: follow it slowly while nobody is on it
-    plateIdle += (r - plateIdle) / 32;
+    // up fast, down 8x slower, so someone standing lightly does not become the new idle
+    plateIdle += r > plateIdle ? (r - plateIdle) / 32 : (r - plateIdle) / 256;
+    if (plateIdle > PLATE_IDLE_MAX) plateIdle = PLATE_IDLE_MAX;
     plateThreshold = (long)plateIdle * PLATE_PRESS_PERCENT / 100;
   }
   if (down) {
     if (!plateDown) { plateDown = true; plateDownMs = now; }
     plateUpMs = now;
     if (!plateUsed && now - plateDownMs >= PLATE_MIN_PRESS_MS) { plateUsed = true; return true; }
+    if (plateUsed && now - plateDownMs >= PLATE_REARM_MS) {   // idle settled lower after a press: re-arm
+      plateIdle = r;
+      plateThreshold = (long)r * PLATE_PRESS_PERCENT / 100;
+    }
   } else if (plateDown && now - plateUpMs >= PLATE_RELEASE_MS) {
     plateDown = false;
     plateUsed = false;
@@ -205,7 +217,12 @@ void onPress() {
   long t = base - stepSize;
   if (t < 0 || presses >= PRESSES_TO_WIN) t = 0;
   Serial.print("Press "); Serial.print(presses); Serial.print(" -> moving to "); Serial.println(t);
-  if (phase == MOVING && dirLevel == TO_FINISH) { target = t; return; }   // extend the current move
+  if (phase == MOVING && dirLevel == TO_FINISH) {  // extend the current move from its current speed
+    long left = pos - target;
+    if (left < legSteps) legSteps = left;          // a press while slowing down must not jump to cruise
+    target = t;
+    return;
+  }
   moveTo(t);
   phase = MOVING;
 }

@@ -46,7 +46,8 @@ Open a serial monitor (115200; the sketch never waits for it) and type `h`.
 4. Any button held: `Button held?` / `pin NN (JOB)` for 1 s (see Serial for all of them).
 5. `Plates ok` / the two idle readings (or `Plates: check!` for 1 s; Serial says why).
 6. `Homing T1` / `seek home`, a blue dot on the strip.
-7. `back off`, then `measuring N` counting up, `back off`, `return home`.
+7. `back off`, then `measuring...` (no live count: the LCD does not write while the motor is fast),
+   `back off`, then `track N` / `return home`.
 8. `Ready. Pick game` / `> 1P Easy`, strip an animated rainbow. Serial prints `T1: track = N steps`
    (about 33,349 on the bench) and `READY`.
 
@@ -88,8 +89,12 @@ Change `T1_HOME_DIR` in config.h and reflash.
 The Velostat idle drifts (bench 2026-10-02: 2,500-3,080 between boots and after presses; presses
 2,240-2,900), so a fixed boot threshold missed every press. The boot reading (16 reads) is only the
 starting idle: every 5 ms the plate is read (average of 4) and, while nobody is on it, the idle
-follows the reading by 1/32 of the gap. Pressed = below `PLATE_PRESS_PERCENT` (88%) of that rolling
-idle, held 250 ms. Readings above 4000 (loose-wire spikes, seen at 4,073) are ignored.
+follows the reading upward by 1/32 of the gap and downward by 1/256 (so someone standing lightly
+does not become the idle), capped at 3400. Pressed = below `PLATE_PRESS_PERCENT` (88%) of that
+rolling idle, held 250 ms. Readings above 3500 (loose-wire spikes seen at 4,073, or a flaky wire)
+are ignored. A press that has counted and is still "held" after 2 s re-takes the idle from the
+current reading (the Velostat can settle >12% lower after a press and would otherwise look held
+forever).
 
 Type `p` to stream `P1 2900 thr 2552`. Press lightly: the press must drop below `thr`. Adjust
 `PLATE_PRESS_PERCENT`. `PLATE_FALLBACK_THRESHOLD` is the starting threshold if the plate is
@@ -102,7 +107,16 @@ Every targeted move (game, return) starts and ends at `START_US` (1500) and ramp
 `RAMP_STEPS` (2000). Moves without a target (homing and measure seek, manual drive) only ramp up;
 homing and measuring cruise at 400 us; back-offs run at 1500 us; drift (5000 us) never ramps.
 800 us without a ramp vibrated badly. A press while the carriage is moving forward extends the
-move without restarting the ramp.
+move from its current speed (no restart of the ramp, and no jump back to cruise during the
+slow-down). Manual FASTER mid-move ramps on from the current speed; manual REVERSE while moving
+slows to 1500 us first, then flips.
+
+**The finish and the return (bench behaviour).** Reaching the end by count is not a win: the
+carriage creeps on at 1500 us until the END switch (23) clicks, and that click is the win. After
+the win animation it ramps back to 0 by count, creeps at 1500 us into the HOME switch (25), backs
+off `BACKOFF_STEPS` and sets the position to 0, so every game starts re-zeroed. A limit switch hit
+faster than 1500 us during play, or a creep longer than the track, means the count was wrong:
+Serial prints why and the sketch re-homes (and re-measures).
 
 ## 7c. LEDs
 
@@ -111,11 +125,11 @@ move without restarting the ramp.
 | When | Strip |
 |---|---|
 | Boot | red, green, blue fills, rainbow sweep 0 -> 28 |
-| Homing / measuring | blue dot at the carriage |
+| Homing / measuring | blue dot: sits at LED 0 while seeking home, then follows the carriage while measuring |
 | Menu (ready at the start) | animated rainbow, only while no motor runs |
 | In a game | dim white strip, bright white LED at the carriage (redrawn only when the LED changes) |
 | 1P Hard: drift soon / drifting | the carriage LED amber / orange over the dim white |
-| Win | rainbow chase ~1.8 s, 3 white flashes, then the white game strip while it drives back |
+| Win | rainbow chase ~1.8 s, 3 white flashes (`WIN_SHOW_MS` 2300), then the white game strip while it drives back |
 | Manual drive / Buttons / fault | purple / cyan / red |
 
 ## 8. EN pin
@@ -158,6 +172,8 @@ with the shipped EN default (-1).
 - **Microstepping:** fine as set on the bench (33,549 steps switch to switch).
 - **Plate idle unknown:** check the boot `Plate 1: idle ...` line before trusting presses.
 - **LCD blank but backlit:** turn the contrast pot.
-- **Motor rough while the LEDs change:** each strip update blocks ~1 ms. The rainbow only animates
-  with the motors stopped; in a game the strip redraws only when the carriage LED changes.
+- **Motor rough while the LCD or LEDs change:** an LCD row write blocks ~3.7 ms and a strip update
+  ~1 ms. The LCD writes nothing while a motor runs faster than 1500 us/step; the rainbow only
+  animates with the motors stopped; while moving the strip redraws only when the carriage LED
+  changes (29 times across the track).
 - **EN unwired:** the driver's EN must be tied to GND, or the motor never energises.

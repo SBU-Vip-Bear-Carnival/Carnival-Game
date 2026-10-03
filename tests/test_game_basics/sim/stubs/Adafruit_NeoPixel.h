@@ -37,6 +37,14 @@ struct Adafruit_NeoPixel {
     for (size_t i = first; i < end && i < px.size(); i++) px[i] = c;
   }
   void clear() { fill(0); }
-  void show() { frames.push_back(px); shows++; }
+  void show() {
+    frames.push_back(px); shows++;
+    if (g_fastMotion && g_fastMotion() && px.size() > 2) {   // only a one-LED change is allowed
+      uint32_t bg = px[0] == px[1] ? px[0] : px[2];
+      int odd = 0;
+      for (uint32_t c : px) if (c != bg) odd++;
+      if (odd > 1) g_showFastBad++;
+    }
+  }
   uint16_t numPixels() { return (uint16_t)px.size(); }
 };

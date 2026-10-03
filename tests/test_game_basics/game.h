@@ -7,7 +7,7 @@ enum State { ST_HOME_SEEK, ST_HOME_BACKOFF, ST_MEASURE_SEEK, ST_MEASURE_BACKOFF,
 enum Fault { F_NONE, F_LIMITS, F_HOME_DIR, F_HOME_TIMEOUT, F_HOME_HELD, F_END_STAYS, F_MEASURE_HOME,
              F_MEASURE_TIMEOUT, F_END_HELD, F_SHORT_TRACK, F_STOPPED, F_SUPPLY, F_STOP_HELD };
 enum Mode { MODE_EASY, MODE_HARD, MODE_RACE };
-enum GameSub { GS_RETURN, GS_IDLE, GS_FORWARD, GS_DRIFT };
+enum GameSub { GS_RETURN, GS_IDLE, GS_FORWARD, GS_DRIFT, GS_FINISH };
 enum MenuItem { MI_EASY, MI_HARD, MI_RACE, MI_MANUAL, MI_BUTTONS, MI_REHOME };
 
 const char *STATE_NAMES[] = {"HOME_SEEK", "HOME_BACKOFF", "MEASURE_SEEK", "MEASURE_BACKOFF",
@@ -35,6 +35,9 @@ unsigned long lastStreamMs = 0;
 int playingCount = 1;               // tracks in the current game (2 for the race)
 long subStep[2] = {1, 1};           // steps per press, per track
 bool manualWasRunning = false;      // to notice manual drive stopping by itself
+int manualPending = -1;             // manual REVERSE/FORWARD while moving the other way: 1 = toward home
+int rezero[2];                      // after a win: 0 ramp to 0, 1 creep into HOME, 2 back off
+char gameRow0[24];                  // last row-0 text, so it is only rebuilt when it changes
 float supplyV = -1;                 // last 12 V reading, for the F_SUPPLY message
 int lastLimit[4] = {HIGH, HIGH, HIGH, HIGH};   // 'i' watch: raw limit levels
 
@@ -260,9 +263,7 @@ void runMeasureSeek(unsigned long now) {
   if (k.hitLimit) { enterMeasureBackoff(t); return; }
   if (limitHit(k.homePin)) { fault(F_MEASURE_HOME, t); return; }
   if (now - stateEnteredMs >= MEASURE_TIMEOUT_MS) { fault(F_MEASURE_TIMEOUT, t); return; }
-  char l2[24];
-  snprintf(l2, sizeof l2, "measuring %ld", k.pos);
-  lcdSet(1, l2);
+  lcdSet(1, "measuring...");   // no live count: the LCD may not write while the motor is fast
 }
 
 void enterReturn(int t) {
@@ -281,7 +282,10 @@ void runMeasureBackoff(unsigned long now) {
   if (k.maxPos < MIN_TRACK_STEPS) { fault(F_SHORT_TRACK, t); return; }
   sayf("T%d: track = %ld steps (%d x %ld)", t + 1, k.maxPos, TRACK_SUBDIVISIONS,
        (k.maxPos + TRACK_SUBDIVISIONS - 1) / TRACK_SUBDIVISIONS);
+  char l1[24];
+  snprintf(l1, sizeof l1, "track %ld", k.maxPos);
   enterReturn(t);
+  lcdSet(0, l1);
 }
 
 void runReturn(unsigned long now) {
@@ -305,6 +309,7 @@ void enterGame(Mode m) {
   mode = m;
   g_holdEn = true;
   playingCount = (m == MODE_RACE) ? 2 : 1;
+  gameRow0[0] = 0;
   for (int t = 0; t < playingCount; t++) {
     subStep[t] = (tracks[t].maxPos + TRACK_SUBDIVISIONS - 1) / TRACK_SUBDIVISIONS;
     if (subStep[t] < 1) subStep[t] = 1;
@@ -365,6 +370,12 @@ int leaderLed() {
   return at;
 }
 
+// A switch where the count says it cannot be: the count is wrong, so measure again.
+void lostCount(int t, const char *why) {
+  sayf("T%d: %s - re-homing", t + 1, why);
+  reHome();
+}
+
 long stepsOf(int t) { return (tracks[t].pos + subStep[t] / 2) / subStep[t]; }
 
 void runGame(unsigned long now) {
@@ -389,9 +400,15 @@ void runGame(unsigned long now) {
       case GS_FORWARD:
         if (plateEvent(t)) startForward(t);
         else if (!k.running) {
-          if (k.pos >= k.maxPos) { win(t); return; }
+          // At the end by count: creep on until END clicks (the count alone is not a win).
+          if (k.pos >= k.maxPos) { trackCreep(t, false); gs[t] = GS_FINISH; break; }
           gs[t] = GS_IDLE; graceStartMs[t] = now; lcdSet(1, idleMsg);
         }
+        break;
+      case GS_FINISH:
+        if (k.hitLimit) { win(t); return; }
+        if (k.legSteps > k.maxPos) { lostCount(t, "END never clicked"); return; }
+        if (!k.running) trackCreep(t, false);   // STOP held paused it
         break;
       case GS_DRIFT:
         if (plateEvent(t)) startForward(t);
@@ -400,28 +417,44 @@ void runGame(unsigned long now) {
         break;
     }
   }
-  char l1[24];
-  if (playingCount == 2)
-    snprintf(l1, sizeof l1, "2P Race  %ld/%d %ld/%d", stepsOf(0), TRACK_SUBDIVISIONS, stepsOf(1),
-             TRACK_SUBDIVISIONS);
-  else
-    snprintf(l1, sizeof l1, "%-8s %ld/%d", modeLabel(), stepsOf(0), TRACK_SUBDIVISIONS);
-  lcdSet(0, l1);
+  static long shown0 = -1, shown1 = -1;
+  long s0 = stepsOf(0), s1 = playingCount == 2 ? stepsOf(1) : 0;
+  if (gameRow0[0] == 0 || s0 != shown0 || s1 != shown1) {
+    shown0 = s0; shown1 = s1;
+    if (playingCount == 2)
+      snprintf(gameRow0, sizeof gameRow0, "2P Race  %ld/%d %ld/%d", s0, TRACK_SUBDIVISIONS, s1,
+               TRACK_SUBDIVISIONS);
+    else
+      snprintf(gameRow0, sizeof gameRow0, "%-8s %ld/%d", modeLabel(), s0, TRACK_SUBDIVISIONS);
+    lcdSet(0, gameRow0);
+  }
   ledSet(LED_DOT_WHITE, drifting ? ORANGE() : soon ? AMBER() : WHITE(), leaderLed());
 }
 
 void runWin(unsigned long now) {
   if (now - stateEnteredMs < WIN_SHOW_MS) return;
-  for (int t = 0; t < playingCount; t++) trackMoveTo(t, 0, RETURN_STEP_US);
+  for (int t = 0; t < playingCount; t++) { trackMoveTo(t, 0, RETURN_STEP_US); rezero[t] = 0; }
   state = ST_RESET;
   stateEnteredMs = now;
 }
 
+// Back to the start like the bench: ramp to 0 by count, creep into HOME at START_US, back off,
+// pos = 0. Every game re-zeroes, so lost steps never carry into the next one.
 void runReset(unsigned long now) {
   ledSet(LED_DOT_WHITE, WHITE(), leaderLed());
-  for (int t = 0; t < playingCount; t++)
-    if (tracks[t].running) return;
-  enterMenu();
+  bool done = true;
+  for (int t = 0; t < playingCount; t++) {
+    Track &k = tracks[t];
+    if (rezero[t] == 1 && k.running && k.legSteps > k.maxPos) { lostCount(t, "HOME never clicked"); return; }
+    if (k.running) { done = false; continue; }
+    if (rezero[t] == 0) { trackCreep(t, true); rezero[t] = 1; done = false; }
+    else if (rezero[t] == 1) {
+      if (k.hitLimit) { k.pos = -BACKOFF_STEPS; trackMoveTo(t, 0, START_US); rezero[t] = 2; }
+      else trackCreep(t, true);   // STOP held paused it
+      done = false;
+    } else if (limitHit(k.homePin)) { fault(F_HOME_HELD, t); return; }
+  }
+  if (done) enterMenu();
 }
 
 // ---------------------------------------------------------------- manual drive
@@ -444,6 +477,7 @@ void enterManual() {
   g_holdEn = true;
   speedLevel = 5;
   manualWasRunning = false;
+  manualPending = -1;
   state = ST_MANUAL;
   stateEnteredMs = millis();
   lcdSet(0, "Manual: STOP");
@@ -454,13 +488,26 @@ void enterManual() {
 
 void runManual(unsigned long now) {
   Track &k = tracks[0];
-  if (takeButton(BTN_FORWARD)) { trackMove(0, false, levelUs(), 0, false); lcdSet(0, "Manual: FORWARD"); }
-  if (takeButton(BTN_REVERSE)) { trackMove(0, true, levelUs(), 0, false); lcdSet(0, "Manual: REVERSE"); }
+  int want = takeButton(BTN_FORWARD) ? 0 : -1;
+  if (takeButton(BTN_REVERSE)) want = 1;
+  if (want >= 0 && k.running && k.towardHome != (want == 1) && !k.hasTarget) {
+    // Moving the other way: ramp down to START_US first (a target that many steps on), then flip.
+    long stop = k.legSteps < RAMP_STEPS ? k.legSteps : RAMP_STEPS;
+    k.target = k.pos + (k.towardHome ? -stop : stop);
+    k.hasTarget = true;
+    manualPending = want;
+    want = -1;
+  }
+  if (want < 0 && manualPending >= 0 && !k.running) { want = manualPending; manualPending = -1; }
+  if (want >= 0 && !(k.running && k.hasTarget)) {
+    trackMove(0, want == 1, levelUs(), 0, false);
+    lcdSet(0, want == 1 ? "Manual: REVERSE" : "Manual: FORWARD");
+  }
   bool slower = takeButton(BTN_SLOWER), faster = takeButton(BTN_FASTER);
   if (slower && speedLevel > 1) speedLevel--;
   if (faster && speedLevel < 10) speedLevel++;
   if (slower || faster) {
-    k.stepUs = levelUs();
+    trackSetSpeed(0, levelUs());
     showSpeed();
     sayf("Speed %d (%lu us/step)", speedLevel, levelUs());
   }
@@ -735,11 +782,21 @@ void gameLoop() {
   // Holding STOP down means nothing moves, whatever the screen asked for.
   if (btns[BTN_STOP].stable == LOW)
     for (int t = 0; t < NUM_TRACKS; t++) trackStop(t);
-  bool running = false;
-  for (int t = 0; t < NUM_TRACKS; t++) { trackTick(t); running = running || tracks[t].running; }
+  bool running = false, fast = false;
+  for (int t = 0; t < NUM_TRACKS; t++) {
+    trackTick(t);
+    running = running || tracks[t].running;
+    fast = fast || (tracks[t].running && rampUs(tracks[t]) < START_US);
+  }
+  // A switch hit at speed in play means the count was wrong (homing hits at speed on purpose).
+  for (int t = 0; t < NUM_TRACKS; t++)
+    if (tracks[t].fastHit && state >= ST_GAME && state <= ST_MANUAL) {
+      tracks[t].fastHit = false;
+      lostCount(t, "limit switch hit at speed");
+    }
   if (state <= ST_RETURN)   // homing: blue dot (the measured span, or the bench length until measured)
     ledSet(LED_DOT, BLUE(), ledAt(tracks[homingTrack].pos, tracks[homingTrack].maxPos));
   ledTick(now, running);
-  lcdTick(now);
+  lcdTick(now, fast);
   streamTick(now);
 }

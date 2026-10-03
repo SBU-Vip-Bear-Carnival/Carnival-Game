@@ -26,7 +26,9 @@ void lcdWriteRow(int row) {
 }
 
 // Rewrites only rows that changed, at most every LCD_MIN_INTERVAL_MS, never clear() (no flicker).
-void lcdTick(unsigned long now) {
+// A row write blocks ~3.7 ms, so nothing is written while a motor runs faster than START_US.
+void lcdTick(unsigned long now, bool fastMotion) {
+  if (fastMotion) return;
   bool diff = strcmp(lcdWant[0], lcdHave[0]) != 0 || strcmp(lcdWant[1], lcdHave[1]) != 0;
   if (!diff || now - lcdLastMs < LCD_MIN_INTERVAL_MS) return;
   for (int r = 0; r < 2; r++)
@@ -83,7 +85,7 @@ void ledTick(unsigned long now, bool motorRunning) {
     if (motorRunning || now - ledLastMs < LED_ANIM_MS) return;
     ledLastMs = now;
     ledHave.p = ledWant.p;
-    unsigned long t = now - ledSetMs;
+    unsigned long t = now >= ledSetMs ? now - ledSetMs : 0;   // ledSet may read a later millis()
     if (ledWant.p == LED_RAINBOW) {
       for (int i = 0; i < LED_COUNT; i++) strip.setPixelColor(i, rainbowAt(i, (uint16_t)(now * 40)));
     } else if (t < WIN_CHASE_MS) {

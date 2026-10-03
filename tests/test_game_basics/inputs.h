@@ -69,6 +69,7 @@ bool platesBegin() {
     for (int n = 0; n < 16; n++) sum += analogRead(p.pin);
     p.idle = (int)(sum / 16);
     p.present = true;
+    if (p.idle > PLATE_IDLE_MAX && p.idle <= PLATE_UNPLUGGED) p.idle = PLATE_IDLE_MAX;
     char line[80];
     if (p.idle > PLATE_UNPLUGGED) {
       p.present = false;
@@ -95,14 +96,21 @@ bool platesBegin() {
 void readPlates(unsigned long now) {
   if (now - lastPlateMs < PLATE_READ_MS) return;
   lastPlateMs = now;
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < NUM_TRACKS; i++) {   // an unplugged plate reads > PLATE_SPIKE: skipped below
     Plate &p = plates[i];
     int r = plateRaw(i);
     if (r > PLATE_SPIKE && now >= p.simUntilMs) continue;   // loose-wire spike (or unplugged): ignore
     bool down = r < p.threshold;
-    if (!down && !p.rawPressed && !p.debounced && r <= PLATE_SPIKE) {   // nobody on it: follow the drift slowly
-      p.idle += (r - p.idle) / 32;
+    if (!down && !p.rawPressed && !p.debounced) {   // nobody on it: follow the drift slowly
+      // Up fast, down 8x slower, so someone standing lightly does not become the new idle.
+      p.idle += r > p.idle ? (r - p.idle) / 32 : (r - p.idle) / 256;
+      if (p.idle > PLATE_IDLE_MAX) p.idle = PLATE_IDLE_MAX;
       p.threshold = (int)((long)p.idle * PLATE_PRESS_PERCENT / 100);
+    } else if (p.debounced && p.stepConsumed && now - p.pressStart >= PLATE_REARM_MS &&
+               now >= p.simUntilMs) {
+      p.idle = r;   // held this long after it counted: this reading is the new idle (re-arm)
+      p.threshold = (int)((long)r * PLATE_PRESS_PERCENT / 100);
+      down = false;
     }
     bool raw = down || (now < p.simUntilMs);
     if (raw != p.rawPressed) { p.rawPressed = raw; p.debounceStart = now; }

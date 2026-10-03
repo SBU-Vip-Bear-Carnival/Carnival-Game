@@ -35,7 +35,7 @@ inline int g_analog[128];
 struct PinInit {
   PinInit() {
     for (int i = 0; i < 128; i++) { g_pin[i] = HIGH; g_driven[i] = false; g_analog[i] = 0; }
-    g_analog[A0] = 3600; g_analog[A1] = 3600;
+    g_analog[A0] = 3000; g_analog[A1] = 3000;   // bench idle 2,500-3,080 (2026-10-02)
   }
 };
 inline PinInit g_pinInit;
@@ -51,11 +51,16 @@ struct World {
       endPin[2] = {-1, -1};
   unsigned long long lastDirUs[2] = {0, 0};
   int violations = 0;
-  int limitPressed = HIGH;          // set from config LIMIT_PRESSED at boot (NC switches = HIGH)
+  int limitPressed = -1;            // boot() copies config LIMIT_PRESSED
   bool limitsLoose = false;         // NC wire/ground off: both switches read pressed
   bool recordSteps = false;
   std::vector<unsigned long long> stepTimes;   // track 1 step edges, when recordSteps
+  std::vector<long> stepPos;                   // track 1 carriage after each recorded step
 };
+// Set by the sim: true while a track runs faster than START_US. LCD bytes and non-dot LED frames
+// then count as faults (they block the loop for ms on the real board).
+inline bool (*g_fastMotion)() = nullptr;
+inline int g_lcdFast = 0, g_showFastBad = 0;
 inline World g_world;
 
 inline void pinMode(int pin, int mode) {
@@ -71,7 +76,7 @@ inline void digitalWrite(int pin, int v) {
       if (w.carriage[t] < -50) w.carriage[t] = -50;
       if (w.carriage[t] > w.len + 50) w.carriage[t] = w.len + 50;
       w.steps[t]++;
-      if (t == 0 && w.recordSteps) w.stepTimes.push_back(g_us);
+      if (t == 0 && w.recordSteps) { w.stepTimes.push_back(g_us); w.stepPos.push_back(w.carriage[t]); }
       if (w.carriage[t] < w.minPos[t]) w.minPos[t] = w.carriage[t];
       if (g_us - w.lastDirUs[t] < 50000) w.violations++;
     }

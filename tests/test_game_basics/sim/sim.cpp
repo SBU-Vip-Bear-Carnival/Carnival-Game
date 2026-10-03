@@ -23,6 +23,11 @@ static void boot(World w) {
   g_world.stepPin[1] = T2_STEP; g_world.dirPin[1] = T2_DIR; g_world.enPin[1] = T2_EN;
   g_world.homePin[1] = T2_HOME_PIN; g_world.endPin[1] = T2_END_PIN;
   g_world.limitPressed = LIMIT_PRESSED;
+  g_fastMotion = [] {
+    for (int t = 0; t < NUM_TRACKS; t++)
+      if (tracks[t].running && rampUs(tracks[t]) < START_US) return true;
+    return false;
+  };
   setup();
 }
 static unsigned g_tickUs = 100;   // virtual time per loop(); 5 for scenarios that time steps
@@ -45,7 +50,7 @@ static void pressButton(int job) {
 }
 static void platePress(int i, int value, unsigned long holdMs) {
   g_analog[PLATE_PINS[i]] = value; runMs(holdMs);
-  g_analog[PLATE_PINS[i]] = 3600; runMs(20);
+  g_analog[PLATE_PINS[i]] = 3000; runMs(20);
 }
 static bool has(const std::string &hay, const char *needle) { return hay.find(needle) != std::string::npos; }
 static bool starts(const std::string &s, const char *p) { return s.rfind(p, 0) == 0; }
@@ -71,6 +76,8 @@ static int distinctColors(const std::vector<uint32_t> &f) {
 static void finish() {
   CHECK(g_world.violations == 0);
   CHECK(g_delayInLoop == 0);
+  CHECK(g_lcdFast == 0);       // no LCD byte while a track runs faster than START_US
+  CHECK(g_showFastBad == 0);   // only one-LED strip redraws while fast
 }
 static bool toMenu() { return runUntil([] { return state == ST_MENU; }, 60000); }
 static void sendSerial(const char *s) { Serial.in += s; runMs(5); }
@@ -348,14 +355,17 @@ static void hard_idle_at_zero() {
   long s = g_world.steps[0]; runMs(5000);
   CHECK(g_world.steps[0] == s);
 }
+static void checkNoJump();
 static void press_during_forward() {
   boot(World()); CHECK(toMenu());
   pressButton(BTN_FORWARD);
+  g_tickUs = 5; g_world.recordSteps = true;
   platePress(0, 800, 400);
   runMs(100);
   platePress(0, 800, 400);
   CHECK(runUntil([] { return !tracks[0].running; }, 10000));
   CHECK(tracks[0].pos == 1120);
+  checkNoJump();   // the second press did not restart the ramp
 }
 static void lost_steps_game() {
   boot(World()); CHECK(toMenu());
@@ -366,7 +376,10 @@ static void lost_steps_game() {
     runUntil([] { return !tracks[0].running; }, 10000);
   }
   CHECK(g_world.carriage[0] <= 3001);
-  CHECK(state == ST_WIN);
+  // was: state == ST_WIN. END clicked at speed before the count got there: stop and re-home.
+  CHECK(has(Serial.out, "at speed"));
+  CHECK(toMenu());
+  CHECK(g_world.carriage[0] == 100);
 }
 
 // --- bench 2026-10-02: NC limits, plate drift, ramp, LEDs ---
@@ -397,14 +410,31 @@ static void plate_spike_ignored() {
   boot(World()); startEasy();
   int thr = plates[0].threshold;
   g_analog[A0] = 4095; runMs(200);
-  g_analog[A0] = 3600; runMs(500);
+  g_analog[A0] = 3000; runMs(500);
   CHECK(presses[0] == 0);
   CHECK(plates[0].threshold == thr);
+  g_analog[A0] = 800; runMs(400);    // held press with a spike in the middle: still one press
+  g_analog[A0] = 4095; runMs(100);
+  g_analog[A0] = 800; runMs(400);
+  g_analog[A0] = 3000; runMs(500);
+  CHECK(presses[0] == 1);
 }
-// Every move starts and ends slow, and no step interval jumps vs the one before.
-static void checkRamp() {
+// No step interval jumps vs the one before (all recorded steps, gaps > 20 ms split moves).
+static void checkNoJump() {
   auto &t = g_world.stepTimes;
-  CHECK(t.size() > 1000);
+  CHECK(t.size() > 10);
+  for (size_t i = 2; i < t.size(); i++) {
+    long d1 = (long)(t[i - 1] - t[i - 2]), d2 = (long)(t[i] - t[i - 1]);
+    if (d1 >= 20000 || d2 >= 20000) continue;
+    long slow = (long)START_US * 9 / 10;   // a pause at the start/stop speed (and resuming) is safe
+    if ((d2 > d1 && d1 >= slow) || (d1 > d2 && d2 >= slow)) continue;
+    if (labs(d2 - d1) > d1 / 10 + 20) { printf("jump %ld -> %ld at step %zu\n", d1, d2, i); CHECK(false); }
+  }
+}
+// Every move starts and ends slow, and no step interval jumps.
+static void checkRamp(int minMoves) {
+  checkNoJump();
+  auto &t = g_world.stepTimes;
   size_t a = 0;
   int moves = 0;
   while (a < t.size()) {
@@ -414,26 +444,112 @@ static void checkRamp() {
       moves++;
       CHECK(t[a + 1] - t[a] >= START_US * 9 / 10);
       CHECK(t[b - 1] - t[b - 2] >= START_US * 9 / 10);
-      for (size_t i = a + 2; i < b; i++) {
-        long d1 = (long)(t[i - 1] - t[i - 2]), d2 = (long)(t[i] - t[i - 1]);
-        if (labs(d2 - d1) > d1 / 10 + 20) { printf("jump %ld -> %ld at step %zu\n", d1, d2, i - a); CHECK(false); }
-      }
     }
     a = b;
   }
-  CHECK(moves >= 3);
+  CHECK(moves >= minMoves);
+}
+// Neither switch was ever reached faster than START_US.
+static void checkSwitchesSlow(long len) {
+  auto &t = g_world.stepTimes;
+  auto &p = g_world.stepPos;
+  for (size_t i = 1; i < t.size(); i++)
+    if ((p[i] <= 0 || p[i] >= len) && t[i] - t[i - 1] < START_US * 9 / 10) {
+      printf("switch reached at %llu us/step, carriage %ld\n", t[i] - t[i - 1], p[i]);
+      CHECK(false);
+    }
+}
+// Hold the plate until the sketch counts press n, then release.
+static void pressUntil(int n) {
+  g_analog[A0] = 2000; CHECK(runUntil([n] { return presses[0] == n; }, 2000));
+  g_analog[A0] = 3000; runMs(60);
 }
 static void ramp_no_jerk() {
-  boot(World()); startEasy();
+  World w; w.len = 34000; w.carriage[0] = 17000; boot(w); startEasy();
+  g_tickUs = 5;
+  g_world.recordSteps = true;
+  pressUntil(1);   // press 2 lands at cruise, press 3 during the decel of the extended move
+  CHECK(runUntil([] { return tracks[0].legSteps > 3000; }, 20000));
+  pressUntil(2);
+  CHECK(runUntil([] { return labs(tracks[0].target - tracks[0].pos) < 900; }, 20000));
+  pressUntil(3);
+  CHECK(runUntil([] { return !tracks[0].running; }, 30000));
+  runMs(200);
+  pressUntil(4); CHECK(runUntil([] { return !tracks[0].running; }, 30000)); runMs(200);
+  pressUntil(5);
+  CHECK(runUntil([] { return state == ST_WIN; }, 30000));
+  CHECK(runUntil([] { return state == ST_MENU; }, 60000));   // ramp home, creep, back off
+  checkRamp(5);
+  checkSwitchesSlow(34000);
+  CHECK(g_world.carriage[0] == 100);
+}
+static void press_during_decel() {
+  World w; w.len = 34000; w.carriage[0] = 17000; boot(w); startEasy();
+  g_tickUs = 5;
+  g_world.recordSteps = true;
+  pressUntil(1);
+  CHECK(runUntil([] { return tracks[0].running && labs(tracks[0].target - tracks[0].pos) < 600; }, 20000));
+  pressUntil(2);
+  CHECK(runUntil([] { return !tracks[0].running; }, 30000));
+  CHECK(tracks[0].pos == 2 * ((33800 + 4) / 5));
+  checkRamp(1);
+}
+static void lost_steps_rezero() {
+  World w; w.len = 34000; w.carriage[0] = 17000; boot(w); startEasy();
   g_tickUs = 5;
   g_world.recordSteps = true;
   for (int i = 0; i < 5 && state == ST_GAME; i++) {
-    platePress(0, 800, 400);
-    runUntil([] { return !tracks[0].running; }, 10000);
-    runMs(200);   // plate released, so a fast move cannot merge two presses
+    pressUntil(i + 1);
+    CHECK(runUntil([] { return !tracks[0].running; }, 30000));
+    runMs(200);
+    if (i == 1) g_world.carriage[0] -= 4000;   // a stall lost 4000 forward steps
   }
-  CHECK(runUntil([] { return state == ST_MENU; }, 30000));   // includes the return to start
-  checkRamp();
+  CHECK(runUntil([] { return state == ST_WIN; }, 30000));   // END clicked at creep speed
+  CHECK(runUntil([] { return state == ST_MENU; }, 60000));
+  CHECK(g_world.carriage[0] == 100);   // re-zeroed on the home switch
+  CHECK(tracks[0].pos == 0);
+  checkSwitchesSlow(34000);
+}
+static void plate_stuck_rearms() {
+  g_analog[A0] = 3080; boot(World()); startEasy();
+  g_analog[A0] = 2400; runMs(400);
+  CHECK(runUntil([] { return !tracks[0].running; }, 10000));
+  g_analog[A0] = 2700; runMs(5000);   // released, but the idle settled at 2700 (bench range)
+  for (int i = 0; i < 3; i++) { g_analog[A0] = 2300; runMs(400); g_analog[A0] = 2700; runMs(400); }
+  CHECK(presses[0] == 4);
+}
+static void plate_high_flaky() {
+  boot(World()); startEasy();
+  g_analog[A0] = 3700; runMs(2000);   // flaky wire, above any real idle
+  g_analog[A0] = 3000; runMs(3000);
+  CHECK(presses[0] == 0);
+  for (int i = 0; i < 3; i++) { g_analog[A0] = 2400; runMs(400); g_analog[A0] = 3000; runMs(400); }
+  CHECK(presses[0] == 3);
+}
+static void plate_standing_kid() {
+  g_analog[A0] = 3080; boot(World()); startEasy();
+  g_analog[A0] = 2700; runMs(400);
+  CHECK(presses[0] == 1);
+  CHECK(runUntil([] { return !tracks[0].running; }, 10000));
+  g_analog[A0] = 2760; runMs(3000);   // still standing, a little lighter
+  g_analog[A0] = 2500; runMs(400);
+  CHECK(presses[0] == 2);
+}
+static void manual_ramp() {
+  World w; w.len = 34000; w.carriage[0] = 17000; boot(w); CHECK(toMenu());
+  selectMenu("> Manual drive");
+  for (int i = 0; i < 3; i++) pressButton(BTN_FASTER);   // level 8 = 1500 us
+  g_tickUs = 5; g_world.recordSteps = true;
+  pressButton(BTN_FORWARD); runMs(4000);
+  pressButton(BTN_FASTER); runMs(10); pressButton(BTN_FASTER); runMs(3000);   // level 10 = 500 us
+  pressButton(BTN_REVERSE); runMs(3000);
+  CHECK(tracks[0].towardHome && tracks[0].running);
+  checkNoJump();
+  auto &t = g_world.stepTimes;   // the forward run ended slow before DIR flipped
+  size_t i = 1;
+  while (i < t.size() && t[i] - t[i - 1] < 20000) i++;
+  CHECK(i < t.size());
+  CHECK(t[i - 1] - t[i - 2] >= START_US * 9 / 10);
 }
 static void cruise_reached() {
   World w; w.len = 34000; w.carriage[0] = 17000; boot(w);
@@ -504,6 +620,12 @@ static const Scenario SCENARIOS[] = {
   {"cruise_reached", 1, cruise_reached},
   {"leds_ready_rainbow", 1, leds_ready_rainbow},
   {"leds_game_white", 1, leds_game_white},
+  {"press_during_decel", 1, press_during_decel},
+  {"lost_steps_rezero", 1, lost_steps_rezero},
+  {"plate_stuck_rearms", 1, plate_stuck_rearms},
+  {"plate_high_flaky", 1, plate_high_flaky},
+  {"plate_standing_kid", 1, plate_standing_kid},
+  {"manual_ramp", 1, manual_ramp},
   {"race", 2, race},
 };
 

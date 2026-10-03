@@ -40,7 +40,11 @@ const int PLATE_PINS[2] = {A0, A1};
 // followed slowly while nobody is on the plate; pressed = below 88% of it.
 const int PLATE_PRESS_PERCENT = 88;
 const unsigned long PLATE_READ_MS = 5;     // read every 5 ms (average of 4), not every loop
-const int PLATE_SPIKE = 4000;              // readings above this are loose-wire spikes (seen: 4,073): ignored
+const int PLATE_SPIKE = 3500;              // readings above this are ignored: loose-wire spikes (seen 4,073)
+                                           // or a flaky wire; the bench idle never went above 3,080
+const int PLATE_IDLE_MAX = 3400;           // the rolling idle never follows above this
+const unsigned long PLATE_REARM_MS = 2000; // a counted press held this long re-takes the idle (Velostat
+                                           // can settle >12% lower after a press and look held forever)
 const int PLATE_FALLBACK_THRESHOLD = 2000; // used when the boot reading is unusable
 const int PLATE_UNPLUGGED = 4000;          // idle above this = nothing connected
 const unsigned long PLATE_DEBOUNCE_MS = 50, PLATE_MIN_PRESS_MS = 250;   // tuning.h values
@@ -68,7 +72,7 @@ const unsigned long EN_IDLE_OFF_MS = 2000; // motor power off this long after th
 // Game
 const int TRACK_SUBDIVISIONS = 5;          // presses to win
 const unsigned long DRIFT_GRACE_PERIOD_MS = 1000;   // hard mode: time after a move stops before drifting
-const unsigned long WIN_SHOW_MS = 3000;
+const unsigned long WIN_SHOW_MS = 2300;   // the win animation: 1.8 s chase + 3 flashes
 // UI
 const unsigned long BUTTON_DEBOUNCE_MS = 20, LCD_MIN_INTERVAL_MS = 100, LED_MIN_INTERVAL_MS = 100;
 const unsigned long SERIAL_BAUD = 115200;
