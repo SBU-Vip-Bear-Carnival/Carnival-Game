@@ -1,0 +1,271 @@
+# CLEAN schematic: one A2 sheet in labelled subsystem boxes, conventional symbols, nets joined by NAME
+# (local labels with the same names as the wiring diagram's nets) and power symbols. Same refs and pin numbers
+# as full/, so full/'s expected_full.json checks it net-for-net:
+#   python3 gen_clean.py ../clean
+#   kicad-cli sch export netlist --format kicadxml -o clean.xml ../clean/carnival_clean.kicad_sch
+#   python3 checkflat.py clean.xml expected_full.json
+import sys, os, json, uuid, math
+import kicore as K
+from kicore import Sheet, custom, U, F, FH, G
+from sexp import parse, dump
+
+PROJ="carnival_clean"
+
+# ---- custom symbols (only where the stock library has nothing better) ---------------------------------
+def giga_sym():
+    # only the pins in use, grouped by function; a heading row inside the body names each group.
+    # Pin numbers are the full/ GIGA symbol's (L = left edge, R = right edge, H = D22-D53 header) so the nets compare 1:1.
+    L=["POWER",("L11","VIN"),("L7","3V3"),("L9","GND"),None,
+       "ANALOG (3.3 V max)",("L12","A0"),("L13","A1"),("L14","A2"),None,
+       "SERIAL1 -> MP3",("R18","D0/RX0"),("R17","D1/TX0"),None,
+       "LED DATA",("R5","D13"),("R6","D12")]
+    R=["TRACK 1 DRIVER",("H34","D53"),("H32","D51"),("H12","D31"),None,
+       "TRACK 2 DRIVER",("H30","D49"),("H28","D47"),("H14","D33"),None,
+       "LIMIT SWITCHES",("H6","D25"),("H4","D23"),("H10","D29"),("H8","D27"),None,
+       "BUTTONS",("H24","D43"),("H22","D41"),("H20","D39"),("H18","D37"),("H16","D35"),None,
+       "LCD (4-bit)",("H3","D22"),("H5","D24"),("H7","D26"),("H9","D28"),("H11","D30"),("H13","D32")]
+    hw=20.32; n=max(len(L),len(R)); top=math.ceil((n+1)/2)*G
+    g=[f'(rectangle (start {-hw} {top}) (end {hw} {-top}) (stroke (width 0.254) (type default)) (fill (type background)))']; ps=[]
+    for side,lst in (("L",L),("R",R)):
+        y=top-G
+        for p in lst:
+            if isinstance(p,str):
+                x=-hw+1.27 if side=="L" else hw-1.27
+                g.append(f'(text "{p}" (at {x:.2f} {y:.2f} 0) (effects (font (size 1.27 1.27) (bold yes)) (justify {"left" if side=="L" else "right"})))')
+            elif p:
+                num,nm=p; x=-(hw+G) if side=="L" else hw+G
+                ps.append(f'(pin passive line (at {x:.2f} {y:.2f} {0 if side=="L" else 180}) (length 2.54) (name "{nm}" {F}) (number "{num}" {F}))')
+            y-=G
+    return (f'(symbol "carnival:GIGA_R1_Used" (pin_numbers (hide yes)) (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)'
+            f'(property "Reference" "A" (at 0 {top+1.27:.2f} 0) {F})(property "Value" "Arduino GIGA R1 WiFi" (at 0 {-top-1.27:.2f} 0) {F})'
+            f'(property "Footprint" "" (at 0 0 0) {FH})(property "Datasheet" "" (at 0 0 0) {FH})'
+            f'(property "Description" "Arduino GIGA R1 WiFi, only the pins this build uses. Pin numbers match the full wiring diagram." (at 0 0 0) {FH})'
+            f'(symbol "GIGA_R1_Used_0_1" {" ".join(g)}) (symbol "GIGA_R1_Used_1_1" {" ".join(ps)}))')
+
+def limit_sym():
+    # lever microswitch drawn as a changeover switch, lever resting on NC; pin numbers as the real part (1 C, 2 NC, 3 NO)
+    t=lambda s,x,y: f'(text "{s}" (at {x} {y} 0) (effects (font (size 1.27 1.27))))'
+    st='(stroke (width 0) (type default)) (fill (type none))'
+    g=[f'(rectangle (start -3.81 5.08) (end 3.81 -5.08) (stroke (width 0) (type default)) (fill (type background)))',
+       f'(circle (center 2.032 0) (radius 0.4572) {st})', f'(circle (center -2.032 2.54) (radius 0.4572) {st})', f'(circle (center -2.032 -2.54) (radius 0.4572) {st})',
+       f'(polyline (pts (xy 1.651 0.254) (xy -1.651 2.286)) {st})', t("NC",-5.72,3.81), t("NO",-5.72,-1.27), t("C",5.72,1.27)]
+    ps=['(pin passive line (at 7.62 0 180) (length 3.81) (name "C" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))',
+        '(pin passive line (at -7.62 2.54 0) (length 3.81) (name "NC" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))',
+        '(pin passive line (at -7.62 -2.54 0) (length 3.81) (name "NO" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))']
+    return ('(symbol "carnival:Limit_Microswitch" (pin_numbers (hide yes)) (pin_names (hide yes)) (exclude_from_sim no) (in_bom yes) (on_board yes)'
+            f'(property "Reference" "SW" (at 0 7.62 0) {F})(property "Value" "Limit_Microswitch" (at 0 -7.62 0) {F})'
+            f'(property "Footprint" "" (at 0 0 0) {FH})(property "Datasheet" "" (at 0 0 0) {FH})'
+            f'(property "Description" "Lever microswitch, C / NC / NO. Drawn at rest: lever on NC." (at 0 0 0) {FH})'
+            f'(symbol "Limit_Microswitch_0_1" {" ".join(g)}) (symbol "Limit_Microswitch_1_1" {" ".join(ps)}))')
+
+K.CUSTOM["carnival:GIGA_R1_Used"]=giga_sym()
+K.CUSTOM["carnival:Limit_Microswitch"]=limit_sym()
+USED_CUSTOM=["carnival:GIGA_R1_Used","carnival:Limit_Microswitch","carnival:TMC2209_Module","carnival:MP3_TF_16P","carnival:Buck_Module"]
+
+# ---- placement helpers ------------------------------------------------------------------------------
+sh=None; PIN={}
+def P(lid,ref,val,x,y,rot=0,conns={},lab="r",unit=1):
+    """place a symbol; conns: pin -> label name | 'pwr:NAME' (+ '^'/'v' to bend up/down) | 'NC' | None (wired by hand).
+    A leading '~' per extra 2.54 mm lengthens that pin's stub. lab = where ref/value go: r, l, t, b or (dx,dy,just)."""
+    sym=sh.libdef(lid); pl=K.unit_pins(sym,unit); c_,s_=round(math.cos(math.radians(rot))),round(math.sin(math.radians(rot)))
+    if isinstance(lab,tuple): (dx,dy,just)=lab; ra=(x+dx,y+dy); va=(x+dx,y+dy+G)
+    else:
+        just={"r":"left","l":"right","t":"","b":""}[lab]
+        ra,va={"r":((x+3.81,y-1.27),(x+3.81,y+1.27)),"l":((x-3.81,y-1.27),(x-3.81,y+1.27)),
+               "t":((x,y-6.35),(x,y-3.81)),"b":((x,y+3.81),(x,y+6.35))}[lab]
+    fa=90 if rot in (90,270) else 0   # field angles are stored relative to the symbol: keep the text horizontal
+    E=lambda: f'(effects (font (size 1.27 1.27)){" (justify %s)"%just if just else ""})'
+    ps=" ".join(f'(pin "{p[0]}" (uuid {U()}))' for p in pl)
+    sh.items.append(f'(symbol (lib_id "{lid}") (at {x:.2f} {y:.2f} {rot}) (unit {unit}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid {U()})'
+        f'(property "Reference" "{ref}" (at {ra[0]:.2f} {ra[1]:.2f} {fa}) {E()})(property "Value" "{val}" (at {va[0]:.2f} {va[1]:.2f} {fa}) {E()})'
+        f'(property "Footprint" "" (at {x:.2f} {y:.2f} 0) {FH})(property "Datasheet" "" (at {x:.2f} {y:.2f} 0) {FH}) {ps} {sh.inst(ref,unit)})')
+    for num,_,px,py,a in pl:
+        ex,ey=x+px*c_-py*s_, y-(px*s_+py*c_)
+        aa=math.radians(a+rot); dx,dy=-round(math.cos(aa)),round(math.sin(aa))
+        PIN[(ref,num)]=(round(ex,3),round(ey,3),dx,dy)
+        c=conns.get(num)
+        if c is None: continue
+        if c=="NC": sh.items.append(f'(no_connect (at {ex:.2f} {ey:.2f}) (uuid {U()}))'); continue
+        st=G
+        while c.startswith("~"): c=c[1:]; st+=G
+        sx,sy=ex+dx*st,ey+dy*st; sh.wire((ex,ey),(sx,sy))
+        if c.startswith("pwr:"):
+            n=c[4:]; bend=n[-1] if n[-1] in "^v" else None; n=n.rstrip("^v")
+            if bend:
+                o=(0,-1) if bend=="^" else (0,1); e=(sx,sy+o[1]*G*2); sh.wire((sx,sy),e); sh.power(n,*e,o)
+            else: sh.power(n,sx,sy,(dx,dy))
+        else: sh.label("l",c,sx,sy,dx,dy)
+
+def pt(ref,num): return PIN[(ref,num)][:2]
+def W(*pts):
+    for a,b in zip(pts,pts[1:]): sh.wire(a,b)
+def J(x,y): sh.items.append(f'(junction (at {x:.2f} {y:.2f}) (diameter 0) (color 0 0 0 0) (uuid {U()}))')
+def LBL(name,x,y,dx=1,dy=0): sh.label("l",name,x,y,dx,dy)
+def PWR(name,x,y,out=None): sh.power(name,x,y,out)
+def T(s,x,y,size=1.27,bold=False): sh.text(s,x,y,size,bold)
+def BOX(x0,y0,x1,y1,title):
+    sh.items.append(f'(rectangle (start {x0:.2f} {y0:.2f}) (end {x1:.2f} {y1:.2f}) (stroke (width 0.35) (type dash) (color 72 72 72 1)) (fill (type none)) (uuid {U()}))')
+    T(title,x0+2.54,y0+2.54,2.0,True)
+    BOXES.append((title,x0,y0,x1,y1))
+BOXES=[]
+
+# ---- the sheet --------------------------------------------------------------------------------------
+def giga():
+    BOX(147.32,149.86,337.82,269.24,"ARDUINO GIGA R1 WiFi (pins in use)")
+    x,y=241.3,209.55
+    P("carnival:GIGA_R1_Used","A1","Arduino GIGA R1 WiFi",x,y,conns={
+        "L11":"pwr:+12V^","L7":"~~~pwr:+3V3^","L9":"pwr:GND",
+        "L12":"PLATE1","L13":"PLATE2","L14":"VSENSE","R18":"UART1_RX","R17":"UART1_TX","R5":"STRIP_DIN","R6":"STRIP2_DIN",
+        "H34":"STEP1","H32":"DIR1","H12":"EN1","H30":"STEP2","H28":"DIR2","H14":"EN2",
+        "H6":"LIM_HOME1","H4":"LIM_END1","H10":"LIM_HOME2","H8":"LIM_END2",
+        "H24":"BTN_FORWARD","H22":"BTN_STOP","H20":"BTN_SLOWER","H18":"BTN_FASTER","H16":"BTN_REVERSE",
+        "H3":"LCD_RS","H5":"LCD_E","H7":"LCD_D4","H9":"LCD_D5","H11":"LCD_D6","H13":"LCD_D7"},lab=(0,-46.99,""))
+
+def flagged(name,x,y):
+    # PWR_FLAG = "this rail is driven" for ERC: rail symbol, short wire, flag
+    if name=="GND": W((x,y),(x,y+G)); PWR("GND",x,y+G,(0,1)); PWR("PWR_FLAG",x,y)
+    else:
+        W((x,y),(x,y+G)); PWR(name,x,y,(0,-1)); fl=len(sh.items); PWR("PWR_FLAG",x,y+G)
+        sh.items[fl]=sh.items[fl].replace(f'(at {x:.2f} {y+G:.2f} 0)',f'(at {x:.2f} {y+G:.2f} 180)',1)
+
+def power():
+    BOX(10.16,43.18,205.74,142.24,"POWER INPUT & PROTECTION")
+    y=73.66
+    P("Connector:Barrel_Jack","PS1","12 V 5 A brick",22.86,y+G,conns={"2":"pwr:GNDv"},lab=(0,-8.89,""))
+    P("Switch:SW_SPST","SW10","Power switch",43.18,y,lab="t")
+    P("Device:Polyfuse","F1","PTC ~4 A hold",58.42,y,rot=90,lab="t")
+    P("Diode:1N5822","D1","1N5822",71.12,y,rot=180,lab="t")
+    P("Device:D_Zener","D2","P6KE15A TVS",81.28,y+3.81,rot=270,conns={"2":"pwr:GND"},lab="r")
+    W(pt("PS1","1"),pt("SW10","1")); W(pt("SW10","2"),pt("F1","1")); W(pt("F1","2"),pt("D1","2"))
+    W(pt("D1","1"),(91.44,y)); J(81.28,y); PWR("+12V",91.44,y,(0,-1))
+    T("PS1 -> SW10 rocker -> F1 resettable fuse ->\nD1 blocks a reversed brick -> +12V.\nD2 clamps spikes on the 12 V rail.",15.24,96.52)
+    # 12 V monitor on A2: +12V / 11
+    P("Device:R_US","R6","100k",106.68,80.01,conns={"1":"pwr:+12V"},lab="l")
+    P("Device:R_US","R7","10k",106.68,90.17,conns={"2":"pwr:GND"},lab="l")
+    W(pt("R6","2"),pt("R7","1")); J(106.68,86.36); W((106.68,86.36),(114.3,86.36)); LBL("VSENSE",114.3,86.36)
+    T("12 V monitor: A2 reads +12V / 11\n(a wrong 24 V brick still only gives 2.2 V)",96.52,109.22)
+    # buck 12 -> 5 V
+    P("carnival:Buck_Module","U2","Buck 12 V -> 5 V (XL4015, 3 A)",144.78,76.2,conns={"1":"pwr:+12V^","2":"pwr:GNDv","3":"pwr:+5V^","4":"pwr:GNDv"},lab=(0,10.16,""))
+    P("Device:C","C2","10uF",167.64,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
+    P("Connector_Generic:Conn_01x02","J3","5 V rail out",187.96,73.66,conns={"1":"pwr:+5V^","2":"pwr:GNDv"},lab=(2.54,1.27,"left"))
+    T("ERC power flags (mark each rail as driven):",15.24,119.38)
+    for i,n in enumerate(("+12V","+5V","+3V3","GND")): flagged(n,25.4+i*15.24,129.54)
+
+def drivers():
+    BOX(215.9,43.18,584.2,142.24,"MOTOR DRIVERS (TMC2209 StepSticks) + BACK-FEED PROTECTION")
+    yd=99.06
+    for t,xd,u,c,dd,tv in ((1,248.92,"U1","C1","D3","D5"),(2,477.52,"U4","C5","D4","D6")):
+        P("carnival:TMC2209_Module",u,f"TMC2209 driver {t}",xd,yd,conns={
+            "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":"NC","18":"NC","19":"NC",
+            "10":"~~~~~pwr:GND","11":f"M{t}_A2","12":f"M{t}_A1","13":f"M{t}_B1","14":f"M{t}_B2","15":"pwr:+3V3","16":"pwr:GNDv"},lab=(0,-25.4,""))
+        vm=pt(u,"9"); yr=yd-30.48
+        W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+62.23,yr))
+        P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
+        P("Device:D_Zener",tv,"P6KE18A TVS",xd+43.18,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+43.18,yr)
+        P("Diode:1N5822",dd,"1N5822",xd+66.04,yr,conns={"2":"pwr:+12V^"},lab="t")
+        LBL(f"VM{t}",xd+53.34,yr)
+        T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
+    T("D4 / D6 / C5: same for Track 2\n(see WHY THESE 3 PARTS)",477.52+40.64,yd-5.08,1.27,True)
+    T("WHY THESE 3 PARTS (per driver)",330.2,50.8,1.5,True)
+    T(WHY,330.2,55.88)
+    T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",330.2,88.9)
+
+WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back\n"
+     "through the driver onto the 12 V rail and can half-power the GIGA, LEDs and the other driver.\n"
+     "D3/D4 1N5822 Schottky (series): one-way valve. 12 V flows in, nothing flows back.\n"
+     "    Schottky = only ~0.4 V drop, 3 A rated.\n"
+     "D5/D6 P6KE18A TVS (VM-GND): pressure relief. Off below ~18 V; above it, dumps the\n"
+     "    trapped energy to GND so VM stays under the TMC2209's 29 V max.\n"
+     "C1/C5 100 uF 25 V (VM-GND): local reservoir. Smooths coil current pulses and soaks\n"
+     "    small spikes; stepsticks without one die from supply spikes.\n"
+     "Still never plug/unplug a motor with power on.")
+
+def motors():
+    BOX(347.98,149.86,584.2,269.24,"MOTORS + LIMIT SWITCHES")
+    for t,xa,m,rows in ((1,350.52,"M1",(("SW6","R9","LIM_HOME1","START / HOME (pin 25)"),("SW7","R10","LIM_END1","FINISH / END (pin 23)"))),
+                        (2,467.36,"M2",(("SW8","R11","LIM_HOME2","HOME (pin 29)"),("SW9","R12","LIM_END2","END (pin 27)")))):
+        T(f"TRACK {t}",xa+2.54,157.48,1.5,True)
+        P("Motor:Stepper_Motor_bipolar",m,f"Track {t} NEMA17",xa+30.48,180.34,conns={"1":f"M{t}_A1","2":f"M{t}_A2","3":f"M{t}_B1","4":f"M{t}_B2"},lab=(8.89,-1.27,"left"))
+        for i,(sw,r,net,what) in enumerate(rows):
+            yl=203.2+i*20.32; xr=xa+27.94
+            P("Device:R_US",r,"1k",xr,yl,rot=90,conns={"1":net},lab="t")
+            xs=xr+13.97
+            P("carnival:Limit_Microswitch",sw,what,xs,yl+G,conns={"3":"NC","1":"pwr:GNDv"},lab=(11.43,-G,"left"))
+            W(pt(r,"2"),pt(sw,"2"))
+    T("Limit switches CONFIRMED 2026-10-02, wired NC: C -> GND, NC -> 1k -> GIGA pin, NO unused.\n"
+      "Closed at rest (pin LOW), open when pressed (pin HIGH, INPUT_PULLUP): fail-safe, a cut wire reads as pressed.\n"
+      "Track 1: pin 25 = start/home, pin 23 = finish/end; DIR HIGH drives toward 23. Coils: A = black + green, B = red + blue.",350.52,251.46)
+
+def plates():
+    BOX(10.16,149.86,137.16,269.24,"PRESSURE PLATES (A0 / A1)")
+    for i,(xp,r,pp,c,net) in enumerate(((40.64,"R4","PP1","C6","PLATE1"),(91.44,"R5","PP2","C7","PLATE2")),1):
+        y0=176.53
+        P("Device:R_US",r,"10k",xp,y0,conns={"1":"pwr:+3V3"},lab="l")
+        P("Device:R_Variable",pp,f"Plate {i} (Velostat)",xp,y0+15.24,conns={"2":"pwr:GND"},lab="l")
+        P("Device:C",c,"100nF",xp+10.16,y0+7.62+3.81,conns={"2":"pwr:GND"},lab="r")
+        n=(xp,y0+7.62); W(pt(r,"2"),pt(pp,"1")); J(*n); W(n,(xp+17.78,n[1])); J(xp+10.16,n[1]); LBL(net,xp+17.78,n[1])
+    T("+3V3 -> 10k -> A0 / A1 -> plate -> GND. Stepping on the plate lowers\nits resistance, so the reading DROPS (press = below PRESSURE_THRESHOLD).\n"
+      "3.3 V, never 5 V: GIGA analog pins are 3.3 V max.\nThe 100nF steadies the jumpy Velostat reading.",15.24,233.68)
+
+def lcd():
+    BOX(10.16,276.86,147.32,401.32,"LCD 16x2 (4-bit)")
+    xl,yl=50.8,335.28
+    P("Display_Character:RC1602A","DS1","16x2 LCD",xl,yl,conns={"1":"pwr:GND","2":"pwr:+5V","3":"LCD_V0","4":"LCD_RS","5":"~~~pwr:GND","6":"LCD_E",
+        "7":"NC","8":"NC","9":"NC","10":"NC","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7","15":"LCD_LED_A","16":"~~~~pwr:GND"},lab=(3.81,-21.59,"left"))
+    P("Device:R_Potentiometer_US","RV1","10k contrast",xl+40.64,yl-6.35,conns={"1":"pwr:+5V","2":"LCD_V0","3":"pwr:GND"},lab="l")
+    P("Device:R_US","R2","330R",xl+71.12,yl-6.35,conns={"1":"pwr:+5V","2":"LCD_LED_A"},lab="r")
+    for i,n in enumerate(("LCD_V0","LCD_LED_A")):   # VO and A are power-input pins on the stock symbol: flag the nets that feed them
+        x,y=106.68,365.76+i*0; x+=i*20.32; W((x,y),(x+G,y)); LBL(n,x+G,y); PWR("PWR_FLAG",x,y)
+    T("RW -> GND (write only). D0-D3 unused in 4-bit mode.\nV0 contrast from RV1 (bench: fixed 12k). R2 limits the backlight.",15.24,375.92)
+
+def audio():
+    BOX(154.94,276.86,284.48,401.32,"AUDIO (MP3-TF-16P on Serial1)")
+    xu,yu=246.38,330.2
+    P("carnival:MP3_TF_16P","U5","MP3-TF-16P",xu,yu,conns={"1":"pwr:+5V^","2":"MP3_RX","3":"MP3_TX","4":"NC","5":"NC","6":"SPK_P","7":"~~~~pwr:GND","8":"SPK_N",
+        "16":"NC","15":"NC","14":"NC","13":"NC","12":"NC","11":"NC","10":"pwr:GNDv","9":"NC"},lab=(0,-17.78,""))
+    P("Device:R_US","R3","1k",182.88,304.8,rot=90,conns={"1":"UART1_TX","2":"MP3_RX"},lab="t")
+    P("Device:R_US","R8","1k",182.88,317.5,rot=90,conns={"1":"UART1_RX","2":"MP3_TX"},lab="t")
+    P("Device:Speaker","LS1","Speaker 8R 3W",187.96,349.25,conns={"1":"SPK_P","2":"SPK_N"},lab=(5.08,-6.35,"left"))
+    T("D1/TX0 -> 1k -> MP3 RX, MP3 TX -> 1k -> D0/RX0\n(1k protects the 3.3 V GIGA pins).",160.02,375.92)
+
+def leds():
+    BOX(292.1,276.86,414.02,401.32,"LED STRIPS (WS2812B)")
+    for t,(ys,r,j,c,din) in enumerate(((304.8,"R1","J1","C4","STRIP_DIN"),(342.9,"R13","J2","C8","STRIP2_DIN")),1):
+        xr,xj=314.96,345.44
+        P("Device:R_US",r,"330R",xr,ys,rot=90,conns={"1":din},lab="t")
+        P("Connector_Generic:Conn_01x03",j,f"Strip {t}: 29 LEDs",xj,ys,conns={"1":"pwr:+5V^","3":"pwr:GNDv"},lab=(2.54,-1.27,"left"))
+        W(pt(r,"2"),pt(j,"2"))
+        P("Device:C_Polarized",c,"1000uF 10V",xj+45.72,ys,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
+    T("Strip 1 data D13, strip 2 data D12, each through 330R.\n+5V from the buck (never the GIGA 5V pin), 1000uF\nacross each strip input. 29 LEDs each (count is per build):\nfine at brightness 120; full white can pass the buck's 3 A.",297.18,372.11)
+
+def controls():
+    BOX(421.64,276.86,584.2,368.3,"CONTROLS (buttons to GND, INPUT_PULLUP)")
+    for i,(sw,v) in enumerate((("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE"))):
+        y=294.64+i*12.7
+        P("Switch:SW_Push",sw,v,477.52,y,conns={"1":"BTN_"+v,"2":"pwr:GNDv"},lab=(12.7,-1.27,"left"))
+    T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.",426.72,358.14)
+
+def header():
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.4)",15.24,13.97,3.0,True)
+    T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem in its own box, "
+      "the GIGA in the middle with only the pins in use.\n"
+      "Wires join only inside a box. Between boxes, a NET LABEL is the connection: every label with the same name is the same wire. "
+      "+12V / +5V / +3V3 / GND symbols are the rails.\n"
+      "Generated by generator/gen_clean.py and checked net-for-net against full/ (expected_full.json). Edit the generator, not this file.",15.24,20.32)
+    T("BENCH NOTES 2026-10-02: limit switches confirmed, wired NC (signal on NC, C to GND; closed at rest, open when pressed = fail-safe). "
+      "Pin 25 = start/home, pin 23 = finish/end; DIR HIGH drives toward 23.\n"
+      "LED strips 1 and 2: 29 LEDs each. Not yet confirmed on hardware: EN 31/33, the A2 monitor, Track 2, LCD and MP3 pins. "
+      "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.",15.24,31.75)
+
+BLOCKS=[header,power,drivers,giga,motors,plates,lcd,audio,leds,controls]
+
+def build(OUT):
+    global sh
+    os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ=PROJ; root=str(uuid.uuid4())
+    sh=Sheet("/"+root); sh.uuid=root; sh.tail='(sheet_instances (path "/" (page "1")))'; sh.paper="A2"; sh.date="2026-10-02"
+    for b in BLOCKS: b()
+    sh.write(f"{PROJ}.kicad_sch","Clean schematic",1,rev="E.4",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
+
+if __name__=="__main__":
+    build(sys.argv[1])

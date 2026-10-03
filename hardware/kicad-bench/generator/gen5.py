@@ -8,12 +8,12 @@ from kicore import Sheet
 from wiring import Diagram
 
 # grid-true passives and a grid-true stepper (router works on 2.54 mm)
-CUSTOM["carnival:R_H"]=phys("R_H","Resistor",[([rect(-2.54,1.02,2.54,-1.02,"bg")],[pin("1","~",-5.08,0,0),pin("2","~",5.08,0,180)])],"R",hidename=True)
-CUSTOM["carnival:R_V"]=phys("R_V","Resistor",[([rect(-1.02,2.54,1.02,-2.54,"bg")],[pin("1","~",0,5.08,270),pin("2","~",0,-5.08,90)])],"R",hidename=True)
+CUSTOM["carnival:R_H"]=phys("R_H","Resistor (US zigzag)",[([poly([(2.54,0),(2.286,0),(1.905,1.016),(1.524,0),(1.143,-1.016),(0.762,0),(0.381,1.016),(0,0),(-0.381,-1.016),(-0.762,0),(-1.143,1.016),(-1.524,0),(-1.905,-1.016),(-2.286,0),(-2.54,0)])],[pin("1","~",-5.08,0,0),pin("2","~",5.08,0,180)])],"R",hidename=True)
+CUSTOM["carnival:R_V"]=phys("R_V","Resistor (US zigzag)",[([poly([(0,2.54),(0,2.286),(1.016,1.905),(0,1.524),(-1.016,1.143),(0,0.762),(1.016,0.381),(0,0),(-1.016,-0.381),(0,-0.762),(1.016,-1.143),(0,-1.524),(-1.016,-1.905),(0,-2.286),(0,-2.54)])],[pin("1","~",0,5.08,270),pin("2","~",0,-5.08,90)])],"R",hidename=True)
 CUSTOM["carnival:C_V"]=phys("C_V","Capacitor",[([poly([(-2.03,0.64),(2.03,0.64)],0.4),poly([(-2.03,-0.64),(2.03,-0.64)],0.4)],[pin("1","~",0,5.08,270,4.44),pin("2","~",0,-5.08,90,4.44)])],"C",hidename=True)
 CUSTOM["carnival:CP_V"]=phys("CP_V","Polarised capacitor",[([rect(-2.03,1.02,2.03,0.51,"none"),rect(-2.03,-0.51,2.03,-1.02,"black"),txt("+",-2.8,1.9,1.0)],
                          [pin("1","~",0,5.08,270,4.06),pin("2","~",0,-5.08,90,4.06)])],"C",hidename=True)
-CUSTOM["carnival:POT_V"]=phys("POT_V","Potentiometer",[([rect(-1.02,2.54,1.02,-2.54,"bg"),poly([(2.54,0),(1.27,0)],0.3),poly([(1.27,0),(1.9,0.5)],0.3),poly([(1.27,0),(1.9,-0.5)],0.3)],
+CUSTOM["carnival:POT_V"]=phys("POT_V","Potentiometer",[([poly([(0,2.54),(0,2.286),(1.016,1.905),(0,1.524),(-1.016,1.143),(0,0.762),(1.016,0.381),(0,0),(-1.016,-0.381),(0,-0.762),(1.016,-1.143),(0,-1.524),(-1.016,-1.905),(0,-2.286),(0,-2.54)]),poly([(2.54,0),(1.27,0)],0.3),poly([(1.27,0),(1.9,0.5)],0.3),poly([(1.27,0),(1.9,-0.5)],0.3)],
                          [pin("1","~",0,5.08,270),pin("3","~",0,-5.08,90),pin("2","~",5.08,0,180,2.54)])],"RV",hidename=True)
 ng=[rect(-10.16,10.16,10.16,-10.16,"grey",0.3), circ(5.08,0,3.6), circ(5.08,0,1.0,"black")]+[circ(x,y,0.9) for x in (-7.62,7.62) for y in (7.62,-7.62)]+[txt("NEMA17",0,-8.6,0.9)]
 CUSTOM["carnival:Stepper_NEMA17"]=phys("Stepper_NEMA17","Bipolar stepper: coil A = black + green, coil B = red + blue",
@@ -34,6 +34,16 @@ def finish(OUT,proj):
     open(os.path.join(OUT,"carnival.kicad_sym"),"w").write('(kicad_symbol_lib (version 20251024) (generator "gen5.py") '+" ".join(CUSTOM.values())+')')
     open(os.path.join(OUT,"sym-lib-table"),"w").write('(sym_lib_table\n  (version 7)\n  (lib (name "carnival")(type "KiCad")(uri "${KIPRJMOD}/carnival.kicad_sym")(options "")(descr "Carnival Game parts"))\n)\n')
     open(os.path.join(OUT,f"{proj}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{proj}.kicad_pro","version":1}},indent=2))
+
+WHY_TITLE="WHY THESE 3 PARTS (per driver)"
+WHY_BODY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back through the driver onto the 12 V rail\n"
+          "and can half-power the GIGA, LEDs and the other driver.\n"
+          "D3/D4 1N5822 Schottky (series): one-way valve. 12 V flows in, nothing flows back. Schottky = only ~0.4 V drop, 3 A rated.\n"
+          "D5/D6 P6KE18A TVS (VM-GND): pressure relief. Off below ~18 V; above it, dumps the trapped energy to GND\n"
+          "so VM stays under the TMC2209's 29 V max.\n"
+          "C1/C5 100 uF 25 V (VM-GND): local reservoir. Smooths coil current pulses and soaks small spikes;\n"
+          "stepsticks without one die from supply spikes.\n"
+          "Still never plug/unplug a motor with power on.")
 
 def build(OUT,order=None):
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ="carnival_full"; K.ROOT=str(uuid.uuid4())
@@ -67,10 +77,10 @@ def build(OUT,order=None):
     P("carnival:R_H","R8","1k",99.06,355.6)
     P("Device:Speaker","LS1","Speaker 8R 3W",78.74,393.7)
     P("carnival:R_H","R1","330R",561.34,99.06)
-    P("carnival:WS2812B_Strip","J1","WS2812B strip x74",604.52,99.06)
+    P("carnival:WS2812B_Strip","J1","WS2812B strip 1 (29 LEDs)",604.52,99.06)
     P("carnival:CP_V","C4","1000uF 10V",584.2,68.58)
     P("carnival:R_H","R13","330R",660.4,99.06)
-    P("carnival:WS2812B_Strip","J2","WS2812B strip 2",703.58,99.06)
+    P("carnival:WS2812B_Strip","J2","WS2812B strip 2 (29 LEDs)",703.58,99.06)
     P("carnival:CP_V","C8","1000uF 10V",683.26,68.58)
     # --- pressure plates: each is the bottom half of a divider, read on A0 / A1 --------------
     for i,(y,pp,r,c) in enumerate(((271.78,"PP1","R4","C6"),(317.5,"PP2","R5","C7")),1):
@@ -97,7 +107,7 @@ def build(OUT,order=None):
     for d,sw in (("D43","SW1"),("D41","SW2"),("D39","SW3"),("D37","SW4"),("D35","SW5")): N("BTN_"+{"SW1":"FORWARD","SW2":"STOP","SW3":"SLOWER","SW4":"FASTER","SW5":"REVERSE"}[sw],A(d),(sw,"1"))
     N("STEP1",A("D53"),("U1","2")); N("DIR1",A("D51"),("U1","1")); N("STEP2",A("D49"),("U4","2")); N("DIR2",A("D47"),("U4","1"))
     for n,d,r,sw in (("LIM_HOME1","D25","R9","SW6"),("LIM_END1","D23","R10","SW7"),("LIM_HOME2","D29","R11","SW8"),("LIM_END2","D27","R12","SW9")):
-        N(n,A(d),(r,"1")); N(n+"_SW",(r,"2"),(sw,"3"))
+        N(n,A(d),(r,"1")); N(n+"_SW",(r,"2"),(sw,"2"))   # wired NC (confirmed 2026-10-02): signal on NC, C to GND
     N("EN1",A("D31"),("U1","8")); N("EN2",A("D33"),("U4","8"))
     N("VSENSE",A("A2/D78"),("R6","2"),("R7","1"))
     for d,p in (("D22","4"),("D24","6"),("D26","11"),("D28","12"),("D30","13"),("D32","14")): N({"4":"LCD_RS","6":"LCD_E","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7"}[p],A(d),("DS1",p))
@@ -145,7 +155,13 @@ def build(OUT,order=None):
             "Pushing the carriage by hand makes the motor a generator. The series Schottky stops that voltage reaching the 12 V rail (GIGA VIN, buck, other driver); the TVS clamps it below the TMC2209's 29 V VM limit.\n"
             "WIRE COLOURS  motor coil A: A1 black, A2 green / coil B: B1 red, B2 blue  |  +12V orange  +5V red  +3V3 purple  GND black  |  buttons teal  LCD brown  limit switches pink  plates green\n"
             "              STEP/DIR gold  MP3 serial navy  LED data cyan  speaker grey.  Every used GIGA pin has its signal name printed on its lead.\n"
-            "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 31/33 and the A2 monitor (proposed); Track 1 limits 25/23 (guessed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.",12.7,20.32)
+            "LIMIT SWITCHES (confirmed on the bench 2026-10-02): wired NC - C to GND, NC -> 1k -> GIGA pin, NO unused. Closed at rest (pin LOW), open when pressed (pin HIGH via INPUT_PULLUP): fail-safe, a cut wire reads as pressed.\n"
+            "Track 1: pin 25 = start/home switch, pin 23 = finish/end switch. DIR HIGH drives the carriage toward 23 (the finish end). LED strips 1 and 2: 29 LEDs each (the count is set per build in the firmware).\n"
+            "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 31/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
+    # why-note for the per-driver back-feed parts (owner asked "why we do this"), right above Track 1's D3 / D5 / C1
+    sh.text(WHY_TITLE,515.62,157.48,1.5,True)
+    sh.text(WHY_BODY,515.62,161.29)
+    sh.text("D4 / D6 / C5: same for Track 2",548.64,309.88,1.5,True)
     # colour key for the bus wires: each name printed in its wire's colour
     sh.text("BUS WIRE COLOURS (each wire in a bus has its own colour; its name is printed at both ends of every straight run)",330.2,20.32,1.5,True)
     groups=[[n for n in K.BUSCOL if n.startswith(p)] for p in ("LCD_","BTN_","LIM_")]+[["STEP1","DIR1","EN1"],["STEP2","DIR2","EN2"]]
