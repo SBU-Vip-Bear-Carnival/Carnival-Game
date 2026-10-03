@@ -35,7 +35,7 @@ class Diagram:
         s.occ={}      # (gx,gy) -> [net or None, kind]   kind: B body, N node, H, V, X crossing
         s.parts=[]    # (ref,unit,x,y,lid)
         s.pinpos={}   # (ref,pinnum) -> (gx,gy,outdx,outdy)
-        s.nets={}; s.paths={}; s.color={}; s.stublen={}; s.leads=[]; s.symnets=set()
+        s.nets={}; s.paths={}; s.color={}; s.stublen={}; s.leads=[]; s.symnets=set(); s.par=3
     def block(s,x0,y0,x1,y1):
         for gx in range(gc(min(x0,x1)),gc(max(x0,x1))+1):
             for gy in range(gc(min(y0,y1)),gc(max(y0,y1))+1): s.occ[(gx,gy)]=[None,'B']
@@ -92,7 +92,7 @@ class Diagram:
                 lead=[cells[0],cells[-1]]; s.paths.setdefault(n,[]).append(lead); s.leads.append(lead)
     def route(s,net,start,targets):
         (sx,sy,odx,ody)=start
-        BEND=6; CROSS=4
+        BEND=6; CROSS=4; PAR=s.par
         dist={}; prev={}; pq=[]
         st=(sx,sy,odx,ody); heapq.heappush(pq,(0,st)); dist[st]=0; prev[st]=None
         while pq:
@@ -113,6 +113,10 @@ class Diagram:
                     if (k2=='H' and ndy==0) or (k2=='V' and ndx==0): continue      # would run along the net, not join it
                 elif not s.ok(net,nx,ny,ndx,ndy): continue
                 nd=d+1+(BEND if turn else 0)+(CROSS if c2 and c2[0]!=net else 0)
+                # running right beside another net's parallel wire costs extra, so buses spread to 2x pitch where there is room
+                for q in ((nx+ndy,ny+ndx),(nx-ndy,ny-ndx)):
+                    cq=s.occ.get(q)
+                    if cq and cq[0] not in (None,net) and cq[1]==('H' if ndy==0 else 'V'): nd+=PAR
                 kk=(nx,ny,ndx,ndy)
                 if nd<dist.get(kk,1e9): dist[kk]=nd; prev[kk]=(x,y,dx,dy); heapq.heappush(pq,(nd,kk))
         return None
@@ -241,6 +245,37 @@ class Diagram:
             if best and len(best[0])>=3:
                 x=best[0][len(best[0])//2]*G; y=best[1]*G
                 s.sh.items.append(f'(label "{net}" (at {x:.2f} {y:.2f} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid {U()}))')
+
+    def buslabels(s,names,color=None,avoid_refs=()):
+        # name a bus wire at both ends of every straight stretch (so at each bend and by both end pins), text running along its own wire.
+        # The text's whole span must be clean wire of this net (no crossing, joint or bend under it) and clear of pins that already carry a lead label.
+        avoid={(gx,gy) for (r,_),(gx,gy,_,_) in s.pinpos.items() if r in avoid_refs}
+        for net in names:
+            L=int(len(net)*0.55)+2                       # cells the text covers
+            for corners in s.paths.get(net,[]):
+                for a,b in zip(corners,corners[1:]):
+                    hz=a[1]==b[1]; kind='H' if hz else 'V'
+                    if hz: cells=[(x,a[1]) for x in range(min(a[0],b[0]),max(a[0],b[0])+1)]
+                    else:  cells=[(a[0],y) for y in range(min(a[1],b[1]),max(a[1],b[1])+1)]
+                    ok=[s.occ.get(c)==[net,kind] for c in cells]
+                    def span_ok(i,fwd):
+                        rng=range(i,i+L) if fwd else range(i-L+1,i+1)
+                        if rng.start<0 or rng.stop>len(cells): return False
+                        if not all(ok[k] for k in rng): return False
+                        side=(0,-1) if hz else (-1,0)   # the text sits just above / left of its wire: keep it off part bodies and part text
+                        if any(s.occ.get((cells[k][0]+side[0],cells[k][1]+side[1]),[0,''])[1]=='B' for k in rng): return False
+                        return all(abs(cells[k][0]-q[0])+abs(cells[k][1]-q[1])>L for k in (rng.start,rng.stop-1) for q in avoid)
+                    lo=next((i for i in range(1,len(cells)) if span_ok(i,True)),None)
+                    hi=next((i for i in range(len(cells)-2,-1,-1) if span_ok(i,False)),None)
+                    picks=[]
+                    if lo is not None: picks.append((lo,"lo"))
+                    if hi is not None and (lo is None or hi-lo>=2*L+6): picks.append((hi,"hi"))
+                    for i,end in picks:
+                        x,y=cells[i]
+                        if hz: ang,just=0,("left" if end=="lo" else "right")
+                        else:  ang,just=90,("right" if end=="lo" else "left")
+                        col=f" (color {' '.join(map(str,color(net)))} 1)" if color and color(net) else ""
+                        s.sh.items.append(f'(label "{net}" (at {x*G:.2f} {y*G:.2f} {ang}) (effects (font (size 1.27 1.27){col}) (justify {just} bottom)) (uuid {U()}))')
 
     def pinlabels(s,refs,skip=()):
         # print the signal name on the lead of each used pin of the given parts, right where it leaves the pin

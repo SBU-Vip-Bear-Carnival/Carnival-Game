@@ -68,14 +68,21 @@ def unit_pins(sym,unit):
 pwrn=[0]; NINST={}
 # wire colour code: motor coils in their real wire colours (team table: coil A black + green, coil B red + blue), rails by voltage
 COLORS={"A1":(0,0,0),"A2":(0,150,0),"B1":(210,0,0),"B2":(0,70,220),"+12V":(235,120,0),"+5V":(210,0,0),"+3V3":(140,0,200),"GND":(0,0,0)}
+# per-wire colours for the parallel buses (rev E.4): every wire in a bus of 3+ gets its own colour, keyed on the sheet
+BUSCOL={"LCD_RS":(120,60,0),"LCD_E":(230,120,0),"LCD_D4":(170,0,60),"LCD_D5":(110,110,0),"LCD_D6":(0,120,90),"LCD_D7":(110,40,170),
+        "BTN_FORWARD":(0,150,150),"BTN_STOP":(0,80,190),"BTN_SLOWER":(0,160,60),"BTN_FASTER":(60,60,120),"BTN_REVERSE":(0,190,230),
+        "LIM_HOME1":(220,0,150),"LIM_END1":(140,0,80),"LIM_HOME2":(255,100,190),"LIM_END2":(170,60,230),
+        "STEP1":(190,150,0),"DIR1":(110,80,0),"EN1":(90,140,0),"STEP2":(190,150,0),"DIR2":(110,80,0),"EN2":(90,140,0)}
 def wcolor(net):
     if not net: return None
+    if net in BUSCOL: return BUSCOL[net]
+    if net.endswith("_SW") and net[:-3] in BUSCOL: return BUSCOL[net[:-3]]
     n=net.split(":")[-1].rstrip("^v!|+FLAG") if net.startswith(("pwr:","hl:")) else net
     if n.startswith("pwr:"): n=n[4:]
     for k in ("A1","A2","B1","B2"):
         if n.endswith("_"+k) or n==k: return COLORS[k]
     for pre,c in (("BTN_",(0,140,140)),("LCD_",(150,90,0)),("LIM_",(220,0,150)),("STEP",(190,150,0)),("DIR",(190,150,0)),
-                  ("UART",(0,0,130)),("MP3_",(0,0,130)),("STRIP",(0,170,220)),("SPK_",(110,110,110)),("+12V_",(235,120,0)),("EN",(190,150,0)),("VSENSE",(235,120,0)),("PLATE",(40,160,40))):
+                  ("UART",(0,0,130)),("MP3_",(0,0,130)),("STRIP",(0,170,220)),("SPK_",(110,110,110)),("+12V_",(235,120,0)),("VM",(235,120,0)),("EN",(190,150,0)),("VSENSE",(235,120,0)),("PLATE",(40,160,40))):
         if n.startswith(pre): return c
     return COLORS.get(n)
 class Sheet:
@@ -156,7 +163,7 @@ class Sheet:
         # hierarchical port for a power rail: hier label -> wire -> power symbol
         s.power(name,x+5.08,y); s.wire((x,y),(x+5.08,y),name); s.label("hl",name,x,y,-1,0,shape)
     def write(s,fn,title,page,extra="",rev="D",c1="Carnival Game - GIGA controller, two tracks"):
-        tb=(f'(title_block (title "{title}") (date "2026-09-30") (rev "{rev}") (company "SBU VIP Bear Carnival")'
+        tb=(f'(title_block (title "{title}") (date "{getattr(s,'date','2026-09-30')}") (rev "{rev}") (company "SBU VIP Bear Carnival")'
             f'(comment 1 "{c1}") (comment 2 "Matches tests/test_track_homing/track_homing.ino"){extra})')
         body=(f'(kicad_sch (version 20250114) (generator "eeschema") (generator_version "10.0") (uuid "{s.uuid}") (paper "{getattr(s,'paper','A3')}") {tb}'
               f'(lib_symbols {" ".join(dump(v) for v in s.libs.values())}) {" ".join(s.items)} {s.tail})')

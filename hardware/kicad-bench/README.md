@@ -15,6 +15,12 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 
 **Safety (rev E.3, `full/` only):** one plug feeds everything. PSU → rocker power switch → resettable PTC fuse (~4 A, resets itself after power-off) → 1N5822 diode (a wrong-polarity brick is blocked) → +12V, with a P6KE15A TVS clamping spikes. A 100k/10k divider puts +12V ÷ 11 on **A2**, so the firmware can see a weak brick (`tests/test_safety_bringup`). Driver **EN is on D31/D33** instead of GND, so the motors can be powered down when idle. **1k in series** on the four limit-switch lines and the MP3 TX → GIGA RX line. **+3V3 now comes from the GIGA's own 3V3 pin** (driver logic and plates, under 10 mA); the AMS1117 and its J4 breakout are gone. Plug and unplug motor leads only with the power off.
 
+**Rev E.4 (`full/` only), 2026-10-02:** a **second WS2812B strip** (J2): data from **D12** → 330 Ω (R13) → DIN, +5V from the buck (never the GIGA 5V pin), 1000 µF (C8) across its input; strip 1's C4 was already 1000 µF. Two strips share the 5 V buck: at brightness 120 / 29 LEDs each it is fine; full white on long strips can exceed the buck's 3 A. **Motor back-feed protection per driver:** +12V → 1N5822 (D3 / D4) → VM1 / VM2, P6KE18A TVS (D5 / D6) from each VM to GND, the 100 µF VM cap on the driver side. Pushing the carriage by hand makes the motor a generator; the series Schottky stops that voltage reaching the 12 V rail (GIGA VIN, buck, other driver) and the TVS clamps it below the TMC2209's 29 V VM limit. **Readable buses:** every wire in the LCD, button, limit and STEP/DIR/EN groups has its own colour (key at the top of the sheet), is named at both ends of every straight run, and the router spreads parallel wires apart where there is room; the LCD header pins carry their signal names on longer leads.
+
+**BOM added in rev E.4:** 2× 1N5822 Schottky, 2× P6KE18A TVS, 1× 330 Ω resistor, 1× 1000 µF 10 V electrolytic, 1× 3-pin WS2812B strip connector (strip 2).
+
+`simplified/` is still rev D: strip 2 and the back-feed diodes are only on `full/`.
+
 **Limit microswitches:** pins in order C, NC, NO. The middle pin (NC) is unused; C goes to ground, NO to the GIGA.
 
 **Pins not yet confirmed on hardware:** Track 1 limits 25/23 (guessed), Track 2 STEP 49 / DIR 47 / limits 29/27, LCD 22-32 (even), MP3 on Serial1 D0/D1. Confirmed on the bench 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.
