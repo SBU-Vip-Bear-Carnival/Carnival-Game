@@ -42,15 +42,21 @@ bool takeButton(int i) {
 
 void injectButton(int i) { btns[i].event = true; }
 
-// Pressure plates: V1's MyPressureplate (feat/port-v1-classes) with a threshold taken at boot.
+// Pressure plates: V1's MyPressureplate (feat/port-v1-classes) debounce, with a rolling idle baseline
+// (test_plate_game's platePressed, bench 2026-10-02): the boot reading is only the starting idle.
 struct Plate {
   int pin, idle, threshold;
   bool present;
   unsigned long debounceStart, pressStart, simUntilMs;
   bool rawPressed, debounced, stepReady, stepConsumed;
 } plates[2];
+unsigned long lastPlateMs = 0;
 
-int plateRaw(int i) { return analogRead(plates[i].pin); }
+int plateRaw(int i) {
+  long sum = 0;
+  for (int n = 0; n < 4; n++) sum += analogRead(plates[i].pin);
+  return (int)(sum / 4);
+}
 
 // Returns true if any plate looked wrong (the caller shows the warning longer).
 bool platesBegin() {
@@ -87,9 +93,18 @@ bool platesBegin() {
 }
 
 void readPlates(unsigned long now) {
+  if (now - lastPlateMs < PLATE_READ_MS) return;
+  lastPlateMs = now;
   for (int i = 0; i < 2; i++) {
     Plate &p = plates[i];
-    bool raw = (analogRead(p.pin) < p.threshold) || (now < p.simUntilMs);
+    int r = plateRaw(i);
+    if (r > PLATE_SPIKE && now >= p.simUntilMs) continue;   // loose-wire spike (or unplugged): ignore
+    bool down = r < p.threshold;
+    if (!down && !p.rawPressed && !p.debounced && r <= PLATE_SPIKE) {   // nobody on it: follow the drift slowly
+      p.idle += (r - p.idle) / 32;
+      p.threshold = (int)((long)p.idle * PLATE_PRESS_PERCENT / 100);
+    }
+    bool raw = down || (now < p.simUntilMs);
     if (raw != p.rawPressed) { p.rawPressed = raw; p.debounceStart = now; }
     if (now - p.debounceStart >= PLATE_DEBOUNCE_MS) {
       bool prev = p.debounced;

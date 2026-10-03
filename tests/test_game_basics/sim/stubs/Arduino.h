@@ -51,6 +51,10 @@ struct World {
       endPin[2] = {-1, -1};
   unsigned long long lastDirUs[2] = {0, 0};
   int violations = 0;
+  int limitPressed = HIGH;          // set from config LIMIT_PRESSED at boot (NC switches = HIGH)
+  bool limitsLoose = false;         // NC wire/ground off: both switches read pressed
+  bool recordSteps = false;
+  std::vector<unsigned long long> stepTimes;   // track 1 step edges, when recordSteps
 };
 inline World g_world;
 
@@ -67,6 +71,7 @@ inline void digitalWrite(int pin, int v) {
       if (w.carriage[t] < -50) w.carriage[t] = -50;
       if (w.carriage[t] > w.len + 50) w.carriage[t] = w.len + 50;
       w.steps[t]++;
+      if (t == 0 && w.recordSteps) w.stepTimes.push_back(g_us);
       if (w.carriage[t] < w.minPos[t]) w.minPos[t] = w.carriage[t];
       if (g_us - w.lastDirUs[t] < 50000) w.violations++;
     }
@@ -79,8 +84,8 @@ inline int digitalRead(int pin) {
   if (pin < 0 || pin >= 128) return HIGH;
   World &w = g_world;
   for (int t = 0; t < 2; t++) {
-    if (pin == w.homePin[t]) return w.carriage[t] <= 0 ? LOW : HIGH;
-    if (pin == w.endPin[t]) return w.carriage[t] >= w.len ? LOW : HIGH;
+    bool on = w.limitsLoose || (pin == w.homePin[t] ? w.carriage[t] <= 0 : w.carriage[t] >= w.len);
+    if (pin == w.homePin[t] || pin == w.endPin[t]) return on ? w.limitPressed : !w.limitPressed;
   }
   return g_pin[pin];
 }

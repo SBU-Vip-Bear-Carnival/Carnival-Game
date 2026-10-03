@@ -9,15 +9,20 @@ the game. Every setting lives in `config.h`. Work down this page in order at the
 |---|---|---|
 | T1 STEP / DIR | 53 / 51 | CONFIRMED 2026-09-30 |
 | T1 EN | not driven (`T1_EN_PIN -1`), EN tied to GND | proposed D31 |
-| T1 HOME / END switch | 25 / 23 | GUESSED |
+| T1 HOME (= game start) / END (= finish) switch | 25 / 23, wired **NC**: LOW at rest, HIGH pressed (`LIMIT_PRESSED`) | CONFIRMED 2026-10-02 |
+| T1 direction | `T1_HOME_DIR LOW` drives toward 25 (DIR HIGH toward 23) | CONFIRMED 2026-10-02 |
+| T1 length | 33,549 steps switch to switch, repeatable | CONFIRMED 2026-10-02 |
 | T2 STEP / DIR / HOME / END | 49 / 47 / 29 / 27 | proposed |
 | T2 EN | not driven (`T2_EN_PIN -1`) | proposed D33 |
 | Buttons FORWARD, STOP, SLOWER, FASTER, REVERSE | 43, 41, 39, 37, 35 | GUESSED order |
-| LCD RS, E, D4, D5, D6, D7 (RW to GND) | 22, 24, 26, 28, 30, 32 | proposed |
-| LED strip data | 13 (74 px) | proposed |
-| Plates P1 / P2 | A0 / A1 | proposed |
+| LCD RS, E, D4, D5, D6, D7 (RW to GND) | 22, 24, 26, 28, 30, 32 | proposed; one row of blocks on the bench = not initialised, wiring suspect |
+| LED strip data | 13 (29 px: LED 0 at switch 25, LED 28 at switch 23), brightness 120 | CONFIRMED 2026-10-02 |
+| Plates P1 / P2 | A0 / A1 | P1 CONFIRMED 2026-10-02; P2 may be absent |
 | 12 V monitor | off (`SUPPLY_PIN -1`), A2 when built | proposed |
 | DFPlayer | Serial1 D0/D1, off (`AUDIO_ENABLED false`) | proposed |
+
+Limit switches are NC on purpose (fail-safe): a loose wire or ground reads as pressed and stops
+the motor. Buttons are the opposite: INPUT_PULLUP, pressed = LOW.
 
 ## 2. Build and flash
 
@@ -37,12 +42,13 @@ Open a serial monitor (115200; the sketch never waits for it) and type `h`.
 
 1. LCD: 32 blocks (`#`) for half a second — both rows lit means the LCD works.
 2. `VIP BEAR  game` / `starting...`.
-3. Strip: red, green, blue, 300 ms each, then off.
+3. Strip: red, green, blue, 300 ms each, then a rainbow sweep LED 0 -> 28, then off.
 4. Any button held: `Button held?` / `pin NN (JOB)` for 1 s (see Serial for all of them).
 5. `Plates ok` / the two idle readings (or `Plates: check!` for 1 s; Serial says why).
-6. `Homing T1` / `seek home`, strip blue.
+6. `Homing T1` / `seek home`, a blue dot on the strip.
 7. `back off`, then `measuring N` counting up, `back off`, `return home`.
-8. `Ready. Pick game` / `> 1P Easy`, strip green. Serial prints `T1: track = N steps` and `READY`.
+8. `Ready. Pick game` / `> 1P Easy`, strip an animated rainbow. Serial prints `T1: track = N steps`
+   (about 33,349 on the bench) and `READY`.
 
 ## 4. Faults (strip red; nothing moves)
 
@@ -53,7 +59,7 @@ FORWARD prints `Not moving.`, so a retry can't drive into a stop again.
 
 | LCD | What to change |
 |---|---|
-| `FAULT: LIMITS` / `both pressed` | Switch wired on NC: C to GND, NO to the GIGA; or a shorted pull-up line |
+| `FAULT: LIMITS` / `both pressed` | Switches are NC, so a loose switch wire or missing GND reads as pressed: check both wires and the ground (`i`) |
 | `FAULT: HOME DIR` / `flip T1_HOME_DIR` | Flip `T1_HOME_DIR` (LOW<->HIGH); or HOME/END pins swapped |
 | `FAULT: NO HOME` / `switch not hit` | 90 s without HOME: check 12 V, EN, driver, switch wiring (`i`) |
 | `FAULT: HOME HELD` / `flip HOME_DIR?` | Usually parked on HOME with the wrong direction: flip `T1_HOME_DIR`. If the direction is right, raise `BACKOFF_STEPS` |
@@ -79,10 +85,38 @@ Change `T1_HOME_DIR` in config.h and reflash.
 
 ## 7. Calibrate the plates
 
-Type `p` to stream `P1 3650 thr 2190`. Read idle, then press lightly. The press must drop
-below `thr`. Adjust `PLATE_PRESS_PERCENT` (the threshold is that percentage of the idle reading
-taken at boot). Adjust `PLATE_FALLBACK_THRESHOLD` if the plate is unplugged or pressed at boot.
-Type `c` in the menu to re-take the idle reading.
+The Velostat idle drifts (bench 2026-10-02: 2,500-3,080 between boots and after presses; presses
+2,240-2,900), so a fixed boot threshold missed every press. The boot reading (16 reads) is only the
+starting idle: every 5 ms the plate is read (average of 4) and, while nobody is on it, the idle
+follows the reading by 1/32 of the gap. Pressed = below `PLATE_PRESS_PERCENT` (88%) of that rolling
+idle, held 250 ms. Readings above 4000 (loose-wire spikes, seen at 4,073) are ignored.
+
+Type `p` to stream `P1 2900 thr 2552`. Press lightly: the press must drop below `thr`. Adjust
+`PLATE_PRESS_PERCENT`. `PLATE_FALLBACK_THRESHOLD` is the starting threshold if the plate is
+unplugged or pressed at boot. Type `c` in the menu to re-take the idle reading.
+
+## 7b. Speed
+
+Bench 2026-10-02: 125 us/step cruise (~7,470 steps/s) ran clean, but only with a linear ramp.
+Every targeted move (game, return) starts and ends at `START_US` (1500) and ramps over
+`RAMP_STEPS` (2000). Moves without a target (homing and measure seek, manual drive) only ramp up;
+homing and measuring cruise at 400 us; back-offs run at 1500 us; drift (5000 us) never ramps.
+800 us without a ramp vibrated badly. A press while the carriage is moving forward extends the
+move without restarting the ramp.
+
+## 7c. LEDs
+
+29 LEDs, LED 0 at the start switch (25), LED 28 at the finish (23).
+
+| When | Strip |
+|---|---|
+| Boot | red, green, blue fills, rainbow sweep 0 -> 28 |
+| Homing / measuring | blue dot at the carriage |
+| Menu (ready at the start) | animated rainbow, only while no motor runs |
+| In a game | dim white strip, bright white LED at the carriage (redrawn only when the LED changes) |
+| 1P Hard: drift soon / drifting | the carriage LED amber / orange over the dim white |
+| Win | rainbow chase ~1.8 s, 3 white flashes, then the white game strip while it drives back |
+| Manual drive / Buttons / fault | purple / cyan / red |
 
 ## 8. EN pin
 
@@ -121,8 +155,9 @@ with the shipped EN default (-1).
 
 - **Wrong HOME_DIR:** the carriage touches END once, then `FAULT: HOME DIR`. That is expected.
 - **Wrong limit pin:** you get `NO HOME` after 90 s. Use `i` first and press each switch by hand.
-- **Microstepping unknown:** step counts and timeouts may be off by 8x.
+- **Microstepping:** fine as set on the bench (33,549 steps switch to switch).
 - **Plate idle unknown:** check the boot `Plate 1: idle ...` line before trusting presses.
 - **LCD blank but backlit:** turn the contrast pot.
-- **Motor rough while the LEDs animate:** raise `LED_MIN_INTERVAL_MS`.
+- **Motor rough while the LEDs change:** each strip update blocks ~1 ms. The rainbow only animates
+  with the motors stopped; in a game the strip redraws only when the carriage LED changes.
 - **EN unwired:** the driver's EN must be tied to GND, or the motor never energises.

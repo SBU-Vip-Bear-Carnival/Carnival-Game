@@ -22,17 +22,19 @@ static void boot(World w) {
   g_world.homePin[0] = T1_HOME_PIN; g_world.endPin[0] = T1_END_PIN;
   g_world.stepPin[1] = T2_STEP; g_world.dirPin[1] = T2_DIR; g_world.enPin[1] = T2_EN;
   g_world.homePin[1] = T2_HOME_PIN; g_world.endPin[1] = T2_END_PIN;
+  g_world.limitPressed = LIMIT_PRESSED;
   setup();
 }
+static unsigned g_tickUs = 100;   // virtual time per loop(); 5 for scenarios that time steps
 static void runMs(unsigned long ms) {
   unsigned long long end = g_us + (unsigned long long)ms * 1000;
-  while (g_us < end) { g_inLoop = true; loop(); g_inLoop = false; g_us += 100; }
+  while (g_us < end) { g_inLoop = true; loop(); g_inLoop = false; g_us += g_tickUs; }
 }
 static bool runUntil(std::function<bool()> pred, unsigned long maxMs) {
   unsigned long long end = g_us + (unsigned long long)maxMs * 1000;
   while (g_us < end) {
     if (pred()) return true;
-    g_inLoop = true; loop(); g_inLoop = false; g_us += 100;
+    g_inLoop = true; loop(); g_inLoop = false; g_us += g_tickUs;
   }
   return pred();
 }
@@ -62,6 +64,9 @@ static bool allColor(const std::vector<uint32_t> &f, uint32_t c) {
 static bool anyFrame(uint32_t c) {
   for (auto &f : strip.frames) if (allColor(f, c)) return true;
   return false;
+}
+static int distinctColors(const std::vector<uint32_t> &f) {
+  return (int)std::set<uint32_t>(f.begin(), f.end()).size();
 }
 static void finish() {
   CHECK(g_world.violations == 0);
@@ -101,7 +106,7 @@ static void boot_clean() {
   runMs(2500);
   CHECK(lcd.row[0] == "Ready. Pick game");
   CHECK(starts(lcd.row[1], "> 1P Easy"));
-  CHECK(allColor(strip.frames.back(), Adafruit_NeoPixel::Color(0, 60, 0)));
+  CHECK(distinctColors(strip.frames.back()) >= 20);   // was: all green (menu is a rainbow now)
   if (T1_EN >= 0) CHECK(g_pin[T1_EN] == HIGH);
 }
 static void home_dir_wrong() {
@@ -364,6 +369,109 @@ static void lost_steps_game() {
   CHECK(state == ST_WIN);
 }
 
+// --- bench 2026-10-02: NC limits, plate drift, ramp, LEDs ---
+static void nc_wire_loose() {
+  World w; w.limitsLoose = true; boot(w);
+  runMs(3000);
+  CHECK(state == ST_FAULT);
+  CHECK(faultCode == F_LIMITS);
+  CHECK(g_world.steps[0] == 0);
+}
+static void startEasy() {
+  CHECK(toMenu());
+  pressButton(BTN_FORWARD);
+  CHECK(state == ST_GAME);
+  runMs(500);
+}
+static void plate_drift() {
+  g_analog[A0] = 3000;   // bench idle; the old 60%-of-boot threshold (1800) misses a 2100 press
+  boot(World()); startEasy();
+  long s = g_world.steps[0];
+  for (int i = 0; i <= 2000; i++) { g_analog[A0] = 3000 - 500 * i / 2000; runMs(10); }
+  CHECK(presses[0] == 0);
+  CHECK(g_world.steps[0] == s);
+  g_analog[A0] = 2100; runMs(400);
+  CHECK(runUntil([] { return presses[0] == 1; }, 200));
+}
+static void plate_spike_ignored() {
+  boot(World()); startEasy();
+  int thr = plates[0].threshold;
+  g_analog[A0] = 4095; runMs(200);
+  g_analog[A0] = 3600; runMs(500);
+  CHECK(presses[0] == 0);
+  CHECK(plates[0].threshold == thr);
+}
+// Every move starts and ends slow, and no step interval jumps vs the one before.
+static void checkRamp() {
+  auto &t = g_world.stepTimes;
+  CHECK(t.size() > 1000);
+  size_t a = 0;
+  int moves = 0;
+  while (a < t.size()) {
+    size_t b = a + 1;
+    while (b < t.size() && t[b] - t[b - 1] < 20000) b++;   // [a, b) = one move
+    if (b - a >= 4) {
+      moves++;
+      CHECK(t[a + 1] - t[a] >= START_US * 9 / 10);
+      CHECK(t[b - 1] - t[b - 2] >= START_US * 9 / 10);
+      for (size_t i = a + 2; i < b; i++) {
+        long d1 = (long)(t[i - 1] - t[i - 2]), d2 = (long)(t[i] - t[i - 1]);
+        if (labs(d2 - d1) > d1 / 10 + 20) { printf("jump %ld -> %ld at step %zu\n", d1, d2, i - a); CHECK(false); }
+      }
+    }
+    a = b;
+  }
+  CHECK(moves >= 3);
+}
+static void ramp_no_jerk() {
+  boot(World()); startEasy();
+  g_tickUs = 5;
+  g_world.recordSteps = true;
+  for (int i = 0; i < 5 && state == ST_GAME; i++) {
+    platePress(0, 800, 400);
+    runUntil([] { return !tracks[0].running; }, 10000);
+    runMs(200);   // plate released, so a fast move cannot merge two presses
+  }
+  CHECK(runUntil([] { return state == ST_MENU; }, 30000));   // includes the return to start
+  checkRamp();
+}
+static void cruise_reached() {
+  World w; w.len = 34000; w.carriage[0] = 17000; boot(w);
+  CHECK(runUntil([] { return state == ST_RETURN; }, 120000));
+  CHECK(tracks[0].maxPos == 33800);
+  g_tickUs = 5;
+  runMs(3000);   // past the 2000-step ramp
+  long s = g_world.steps[0];
+  runMs(1000);
+  CHECK(g_world.steps[0] - s > 5000);
+  CHECK(toMenu());
+}
+static bool gameFrame(const std::vector<uint32_t> &f, int at) {
+  if ((int)f.size() != 29) return false;
+  for (int i = 0; i < 29; i++)
+    if (f[i] != (i == at ? Adafruit_NeoPixel::Color(255, 255, 255) : Adafruit_NeoPixel::Color(18, 18, 18)))
+      return false;
+  return true;
+}
+static void leds_ready_rainbow() {
+  boot(World()); CHECK(toMenu());
+  runMs(100);
+  std::vector<uint32_t> a = strip.frames.back();
+  CHECK(distinctColors(a) >= 20);
+  runMs(300);
+  CHECK(distinctColors(strip.frames.back()) >= 20);
+  CHECK(strip.frames.back() != a);   // animated
+}
+static void leds_game_white() {
+  boot(World()); startEasy();
+  CHECK(gameFrame(strip.frames.back(), 0));   // carriage at the start switch = LED 0
+  platePress(0, 800, 400);
+  CHECK(runUntil([] { return !tracks[0].running; }, 10000));
+  runMs(200);
+  CHECK(tracks[0].pos == 560);
+  CHECK(gameFrame(strip.frames.back(), (560 * 28 + 1400) / 2800));
+}
+
 struct Scenario { const char *name; int tracks; void (*fn)(); };
 static const Scenario SCENARIOS[] = {
   {"boot_clean", 1, boot_clean},
@@ -389,6 +497,13 @@ static const Scenario SCENARIOS[] = {
   {"hard_idle_at_zero", 1, hard_idle_at_zero},
   {"press_during_forward", 1, press_during_forward},
   {"lost_steps_game", 1, lost_steps_game},
+  {"nc_wire_loose", 1, nc_wire_loose},
+  {"plate_drift", 1, plate_drift},
+  {"plate_spike_ignored", 1, plate_spike_ignored},
+  {"ramp_no_jerk", 1, ramp_no_jerk},
+  {"cruise_reached", 1, cruise_reached},
+  {"leds_ready_rainbow", 1, leds_ready_rainbow},
+  {"leds_game_white", 1, leds_game_white},
   {"race", 2, race},
 };
 

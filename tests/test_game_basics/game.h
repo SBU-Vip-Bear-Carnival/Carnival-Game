@@ -78,9 +78,9 @@ void showFault() {
   switch (faultCode) {
     case F_LIMITS:
       snprintf(l1, sizeof l1, "FAULT: LIMITS"); snprintf(l2, sizeof l2, "both pressed");
-      snprintf(fix, sizeof fix, "Both T%d limit switches read PRESSED. The microswitch's middle pin "
-               "is NC: wire C to GND and NO (outer pin) to the GIGA; or the pull-up line is "
-               "shorted.", n);
+      snprintf(fix, sizeof fix, "Both T%d limit switches read PRESSED. They are wired NC (pin LOW at "
+               "rest), so a loose switch wire or a missing GND reads as pressed: check both switch "
+               "wires and the shared ground ('i' to watch them).", n);
       break;
     case F_HOME_DIR:
       snprintf(l1, sizeof l1, "FAULT: HOME DIR"); snprintf(l2, sizeof l2, "flip T%d_HOME_DIR", n);
@@ -185,7 +185,7 @@ void enterMenu() {
   state = ST_MENU;
   stateEnteredMs = millis();
   showMenu();
-  ledSet(LED_SOLID, GREEN(), 0);
+  ledSet(LED_RAINBOW, 0, 0);
 }
 
 // ---------------------------------------------------------------- homing
@@ -200,14 +200,13 @@ void reHome() {
 
 void enterHomeSeek(int t) {
   Track &k = tracks[t];
-  if (pressed(k.homePin) && pressed(k.endPin)) { fault(F_LIMITS, t); return; }
+  if (limitHit(k.homePin) && limitHit(k.endPin)) { fault(F_LIMITS, t); return; }
   k.pos = 0;
-  endWasPressed = pressed(k.endPin);
+  endWasPressed = limitHit(k.endPin);
   trackMove(t, true, HOMING_STEP_US, 0, false);
   char l1[24];
   snprintf(l1, sizeof l1, "Homing T%d", t + 1);
   lcdShow(l1, "seek home");
-  ledSet(LED_SOLID, BLUE(), 0);
   state = ST_HOME_SEEK;
   stateEnteredMs = millis();
   sayf("T%d: seeking HOME (pin %d)", t + 1, k.homePin);
@@ -215,7 +214,7 @@ void enterHomeSeek(int t) {
 
 void enterHomeBackoff(int t) {
   tracks[t].pos = -BACKOFF_STEPS;
-  trackMoveTo(t, 0, HOMING_STEP_US);
+  trackMoveTo(t, 0, START_US);   // short: no ramp
   lcdSet(1, "back off");
   state = ST_HOME_BACKOFF;
   stateEnteredMs = millis();
@@ -225,7 +224,7 @@ void runHomeSeek(unsigned long now) {
   int t = homingTrack;
   Track &k = tracks[t];
   if (k.hitLimit) { enterHomeBackoff(t); return; }
-  bool endNow = pressed(k.endPin);
+  bool endNow = limitHit(k.endPin);
   if (endNow && !endWasPressed) { fault(F_HOME_DIR, t); return; }
   if (endWasPressed && endNow && -k.pos >= UNPARK_STEPS) { fault(F_END_STAYS, t); return; }
   endWasPressed = endNow;
@@ -243,13 +242,13 @@ void runHomeBackoff(unsigned long now) {
   Track &k = tracks[t];
   if (k.hitLimit) { fault(F_SHORT_TRACK, t); return; }
   if (!k.running) {
-    if (pressed(k.homePin)) fault(F_HOME_HELD, t);
+    if (limitHit(k.homePin)) fault(F_HOME_HELD, t);
     else enterMeasureSeek(t);
   }
 }
 
 void enterMeasureBackoff(int t) {
-  trackMoveTo(t, tracks[t].pos - BACKOFF_STEPS, MEASURE_STEP_US);
+  trackMoveTo(t, tracks[t].pos - BACKOFF_STEPS, START_US);   // short: no ramp
   lcdSet(1, "back off");
   state = ST_MEASURE_BACKOFF;
   stateEnteredMs = millis();
@@ -259,7 +258,7 @@ void runMeasureSeek(unsigned long now) {
   int t = homingTrack;
   Track &k = tracks[t];
   if (k.hitLimit) { enterMeasureBackoff(t); return; }
-  if (pressed(k.homePin)) { fault(F_MEASURE_HOME, t); return; }
+  if (limitHit(k.homePin)) { fault(F_MEASURE_HOME, t); return; }
   if (now - stateEnteredMs >= MEASURE_TIMEOUT_MS) { fault(F_MEASURE_TIMEOUT, t); return; }
   char l2[24];
   snprintf(l2, sizeof l2, "measuring %ld", k.pos);
@@ -277,7 +276,7 @@ void runMeasureBackoff(unsigned long now) {
   int t = homingTrack;
   Track &k = tracks[t];
   if (k.running) return;
-  if (pressed(k.endPin)) { fault(F_END_HELD, t); return; }
+  if (limitHit(k.endPin)) { fault(F_END_HELD, t); return; }
   k.maxPos = k.pos;
   if (k.maxPos < MIN_TRACK_STEPS) { fault(F_SHORT_TRACK, t); return; }
   sayf("T%d: track = %ld steps (%d x %ld)", t + 1, k.maxPos, TRACK_SUBDIVISIONS,
@@ -320,7 +319,6 @@ void enterGame(Mode m) {
   state = ST_GAME;
   stateEnteredMs = millis();
   lcdShow(modeLabel(), "Returning...");
-  ledSet(LED_BAR, GREEN(), 0);
   sayf("Game: %s", modeLabel());
 }
 
@@ -352,9 +350,19 @@ void win(int t) {
   char l1[24];
   snprintf(l1, sizeof l1, "PLAYER %d WINS!", winner);
   lcdShow(l1, "Returning...");
-  ledSet(LED_BLINK, winner == 1 ? GREEN() : BLUE(), 0);
+  ledSet(LED_WIN, 0, 0);
   dfPlay(AUDIO_TRACK_WIN);
   sayf("PLAYER %d WINS", winner);
+}
+
+// The carriage LED of the leader, each track against its own length.
+int leaderLed() {
+  int at = 0;
+  for (int t = 0; t < playingCount; t++) {
+    int l = ledAt(tracks[t].pos, tracks[t].maxPos);
+    if (l > at) at = l;
+  }
+  return at;
 }
 
 long stepsOf(int t) { return (tracks[t].pos + subStep[t] / 2) / subStep[t]; }
@@ -399,25 +407,18 @@ void runGame(unsigned long now) {
   else
     snprintf(l1, sizeof l1, "%-8s %ld/%d", modeLabel(), stepsOf(0), TRACK_SUBDIVISIONS);
   lcdSet(0, l1);
-  int lit = 0;   // the leader's progress, each track against its own length
-  for (int t = 0; t < playingCount; t++) {
-    int l = tracks[t].maxPos > 0 ? (int)(tracks[t].pos * LED_COUNT / tracks[t].maxPos) : 0;
-    if (l > lit) lit = l;
-  }
-  if (drifting) ledSet(LED_BAR, ORANGE(), lit);
-  else if (soon) ledSet(LED_BAR_BLINK, AMBER(), lit);
-  else ledSet(LED_BAR, GREEN(), lit);
+  ledSet(LED_DOT_WHITE, drifting ? ORANGE() : soon ? AMBER() : WHITE(), leaderLed());
 }
 
 void runWin(unsigned long now) {
   if (now - stateEnteredMs < WIN_SHOW_MS) return;
   for (int t = 0; t < playingCount; t++) trackMoveTo(t, 0, RETURN_STEP_US);
-  ledSet(LED_SOLID, GREY(), 0);
   state = ST_RESET;
   stateEnteredMs = now;
 }
 
 void runReset(unsigned long now) {
+  ledSet(LED_DOT_WHITE, WHITE(), leaderLed());
   for (int t = 0; t < playingCount; t++)
     if (tracks[t].running) return;
   enterMenu();
@@ -559,6 +560,8 @@ void dump() {
     const Track &k = tracks[t];
     sayf("T%d pos %ld/%ld running %d EN %s", t + 1, k.pos, k.maxPos, (int)k.running,
          k.enPin < 0 ? "unwired" : (k.enOn ? "ON" : "off"));
+    sayf("T%d HOME pin %d %s  END pin %d %s", t + 1, k.homePin, limitHit(k.homePin) ? "PRESSED" : "free",
+         k.endPin, limitHit(k.endPin) ? "PRESSED" : "free");
   }
   for (int i = 0; i < 2; i++)
     sayf("P%d raw %d thr %d%s", i + 1, plateRaw(i), plates[i].threshold,
@@ -635,7 +638,7 @@ void streamTick(unsigned long now) {
       if (v == lastLimit[i]) continue;
       lastLimit[i] = v;
       sayf("LIMIT T%d %s pin %d %s", i / 2 + 1, i % 2 ? "END" : "HOME", pins[i],
-           v == LOW ? "pressed" : "released");
+           v == LIMIT_PRESSED ? "pressed" : "released");
     }
   }
 }
@@ -683,7 +686,7 @@ void gameSetup() {
     }
   }
   for (int t = 0; t < NUM_TRACKS; t++) {
-    bool h = pressed(tracks[t].homePin), e = pressed(tracks[t].endPin);
+    bool h = limitHit(tracks[t].homePin), e = limitHit(tracks[t].endPin);
     if (h && e) { if (state != ST_FAULT) fault(F_LIMITS, t); }
     else if (h || e) sayf("T%d %s switch pressed at boot - parked on it, fine", t + 1, h ? "HOME" : "END");
   }
@@ -732,8 +735,11 @@ void gameLoop() {
   // Holding STOP down means nothing moves, whatever the screen asked for.
   if (btns[BTN_STOP].stable == LOW)
     for (int t = 0; t < NUM_TRACKS; t++) trackStop(t);
-  for (int t = 0; t < NUM_TRACKS; t++) trackTick(t);
-  ledTick(now);
+  bool running = false;
+  for (int t = 0; t < NUM_TRACKS; t++) { trackTick(t); running = running || tracks[t].running; }
+  if (state <= ST_RETURN)   // homing: blue dot (the measured span, or the bench length until measured)
+    ledSet(LED_DOT, BLUE(), ledAt(tracks[homingTrack].pos, tracks[homingTrack].maxPos));
+  ledTick(now, running);
   lcdTick(now);
   streamTick(now);
 }

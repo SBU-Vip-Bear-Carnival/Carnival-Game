@@ -42,10 +42,14 @@ void lcdNow(const char *l1, const char *l2) {
   lcdLastMs = millis();
 }
 
-enum LedPattern { LED_SOLID, LED_BAR, LED_BLINK, LED_BAR_BLINK };
-struct LedWant { LedPattern p; uint32_t color; int lit; } ledWant = {LED_SOLID, 0, 0};
-struct LedSig { LedPattern p; uint32_t color; int lit, phase; } ledHave = {LED_SOLID, 1, -1, -1};
-unsigned long ledLastMs = 0;
+// LED_DOT_WHITE: dim white strip + one LED at the carriage in `color`. LED_DOT: only that LED.
+// LED_RAINBOW: animated, drawn only while no motor runs (show() blocks ~1 ms). LED_WIN: rainbow chase
+// then 3 white flashes, timed from ledSet() (motors are stopped in ST_WIN).
+enum LedPattern { LED_SOLID, LED_DOT, LED_DOT_WHITE, LED_RAINBOW, LED_WIN };
+struct LedWant { LedPattern p; uint32_t color; int at; } ledWant = {LED_SOLID, 0, 0};
+struct LedSig { LedPattern p; uint32_t color; int at; } ledHave = {LED_SOLID, 1, -1};
+unsigned long ledLastMs = 0, ledSetMs = 0;
+const unsigned long LED_ANIM_MS = 30, WIN_CHASE_MS = 1800, WIN_FLASH_MS = 80;
 
 uint32_t RED() { return Adafruit_NeoPixel::Color(60, 0, 0); }
 uint32_t GREEN() { return Adafruit_NeoPixel::Color(0, 60, 0); }
@@ -54,26 +58,53 @@ uint32_t AMBER() { return Adafruit_NeoPixel::Color(60, 30, 0); }
 uint32_t ORANGE() { return Adafruit_NeoPixel::Color(60, 20, 0); }
 uint32_t PURPLE() { return Adafruit_NeoPixel::Color(60, 0, 60); }
 uint32_t CYAN() { return Adafruit_NeoPixel::Color(0, 40, 40); }
-uint32_t GREY() { return Adafruit_NeoPixel::Color(20, 20, 20); }
+uint32_t WHITE() { return Adafruit_NeoPixel::Color(255, 255, 255); }
+uint32_t DIM_WHITE() { return Adafruit_NeoPixel::Color(18, 18, 18); }
 
-void ledSet(LedPattern p, uint32_t color, int lit) {
-  ledWant.p = p; ledWant.color = color; ledWant.lit = lit;
+uint32_t rainbowAt(int i, uint16_t shift) {
+  return strip.gamma32(strip.ColorHSV((uint16_t)(i * 65535L / LED_COUNT) + shift, 255, 255));
 }
 
-void ledTick(unsigned long now) {
+void ledSet(LedPattern p, uint32_t color, int at) {
+  if (p != ledWant.p) ledSetMs = millis();
+  ledWant.p = p; ledWant.color = color; ledWant.at = at;
+}
+
+// LED index for a track position: LED 0 = home (the start switch), LED_COUNT-1 = the finish.
+int ledAt(long pos, long span) {
+  if (span <= 0) span = TRACK_STEPS_BENCH;
+  if (pos < 0) pos = 0;
+  if (pos > span) pos = span;
+  return (int)((pos * (LED_COUNT - 1) + span / 2) / span);
+}
+
+void ledTick(unsigned long now, bool motorRunning) {
+  if (ledWant.p == LED_RAINBOW || ledWant.p == LED_WIN) {
+    if (motorRunning || now - ledLastMs < LED_ANIM_MS) return;
+    ledLastMs = now;
+    ledHave.p = ledWant.p;
+    unsigned long t = now - ledSetMs;
+    if (ledWant.p == LED_RAINBOW) {
+      for (int i = 0; i < LED_COUNT; i++) strip.setPixelColor(i, rainbowAt(i, (uint16_t)(now * 40)));
+    } else if (t < WIN_CHASE_MS) {
+      for (int i = 0; i < LED_COUNT; i++) strip.setPixelColor(i, rainbowAt(i, (uint16_t)(t * 80)));
+    } else {
+      long k = (long)((t - WIN_CHASE_MS) / WIN_FLASH_MS);   // white, off, white, off, white, off
+      if (k < 6 && k % 2 == 0) strip.fill(WHITE());
+      else strip.clear();
+    }
+    strip.show();
+    return;
+  }
   if (now - ledLastMs < LED_MIN_INTERVAL_MS) return;
+  if (ledHave.p == ledWant.p && ledHave.color == ledWant.color && ledHave.at == ledWant.at) return;
   ledLastMs = now;
-  int phase = (int)((now / 250) & 1);
-  if (ledWant.p == LED_SOLID || ledWant.p == LED_BAR) phase = 0;   // no blink = no redraw on phase
-  if (ledHave.p == ledWant.p && ledHave.color == ledWant.color && ledHave.lit == ledWant.lit &&
-      ledHave.phase == phase) return;
-  ledHave.p = ledWant.p; ledHave.color = ledWant.color; ledHave.lit = ledWant.lit;
-  ledHave.phase = phase;
+  ledHave.p = ledWant.p; ledHave.color = ledWant.color; ledHave.at = ledWant.at;
   strip.clear();
-  if (ledWant.p == LED_SOLID || (ledWant.p == LED_BLINK && phase)) {
-    strip.fill(ledWant.color);
-  } else if (ledWant.p == LED_BAR || (ledWant.p == LED_BAR_BLINK && phase)) {
-    for (int i = 0; i < ledWant.lit && i < LED_COUNT; i++) strip.setPixelColor(i, ledWant.color);
+  if (ledWant.p == LED_SOLID) strip.fill(ledWant.color);
+  else {
+    if (ledWant.p == LED_DOT_WHITE) strip.fill(DIM_WHITE());
+    strip.setPixelColor(ledWant.at, ledWant.color);
   }
   strip.show();
 }
@@ -82,6 +113,9 @@ void ledTick(unsigned long now) {
 void ledSelfTest() {
   uint32_t cols[3] = {RED(), GREEN(), BLUE()};
   for (int i = 0; i < 3; i++) { strip.fill(cols[i]); strip.show(); delay(300); }
+  for (int i = 0; i < LED_COUNT; i++) {   // rainbow sweep 0 -> 28: every LED, in order
+    strip.clear(); strip.setPixelColor(i, rainbowAt(i, 0)); strip.show(); delay(25);
+  }
   strip.clear();
   strip.show();
 }

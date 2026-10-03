@@ -1,11 +1,12 @@
 #pragma once
 // One stepper track: hand-rolled micros() stepping, never blocks.
-// ponytail: no accel ramp; ceiling = AccelStepper 1.64 (installed) if the carriage skips steps on
-// start/reverse.
+// Linear ramp from START_US to the cruise speed over RAMP_STEPS, both ends of a targeted move.
+// ponytail: linear ramp in steps, not true constant acceleration; ceiling = AccelStepper 1.64
+// (installed) if the carriage skips steps or rings at higher speeds.
 
 struct Track {
   int stepPin, dirPin, enPin, homePin, endPin, homeDir;
-  long pos, maxPos, target;
+  long pos, maxPos, target, legSteps;   // legSteps: steps done in this move, for the ramp
   bool hasTarget, running, towardHome, hitLimit, enOn;
   int dirLevel;
   unsigned long stepUs, lastStepUs, lastStepMs, dirSetMs;
@@ -18,13 +19,14 @@ void pinWrite(int pin, int level) {
   digitalWrite(pin, level ? HIGH : LOW);
 }
 
-bool pressed(int pin) { return digitalRead(pin) == LOW; }
+bool pressed(int pin) { return digitalRead(pin) == LOW; }                 // buttons only
+bool limitHit(int pin) { return digitalRead(pin) == LIMIT_PRESSED; }      // limit switches (NC)
 
 void trackInit(int t, int step, int dir, int en, int home, int end, int homeDir) {
   Track &k = tracks[t];
   k.stepPin = step; k.dirPin = dir; k.enPin = en; k.homePin = home; k.endPin = end;
   k.homeDir = homeDir;
-  k.pos = 0; k.maxPos = 0; k.target = 0;
+  k.pos = 0; k.maxPos = 0; k.target = 0; k.legSteps = 0;
   k.hasTarget = k.running = k.towardHome = k.hitLimit = k.enOn = false;
   k.stepUs = HOMING_STEP_US; k.lastStepUs = 0; k.lastStepMs = 0; k.dirSetMs = 0;
   if (en >= 0) { pinMode(en, OUTPUT); pinWrite(en, HIGH); }   // motor off at power-up
@@ -39,6 +41,8 @@ void trackInit(int t, int step, int dir, int en, int home, int end, int homeDir)
 void trackMove(int t, bool towardHome, unsigned long stepUs, long target, bool hasTarget) {
   Track &k = tracks[t];
   int lvl = towardHome ? k.homeDir : !k.homeDir;
+  // A new target in the direction already running (a press while moving) keeps the ramp going.
+  if (!k.running || k.towardHome != towardHome) k.legSteps = 0;
   if (lvl != k.dirLevel) {
     pinWrite(k.dirPin, lvl);
     k.dirLevel = lvl;
@@ -69,6 +73,18 @@ void trackDisable(int t) {
   tracks[t].enOn = false;
 }
 
+// Wait before the next step: START_US at both ends of the move, stepUs (cruise) in the middle.
+unsigned long rampUs(const Track &k) {
+  if (k.stepUs >= START_US) return k.stepUs;
+  long edge = k.legSteps;
+  if (k.hasTarget) {
+    long left = k.target > k.pos ? k.target - k.pos : k.pos - k.target;
+    if (left < edge) edge = left;
+  }
+  if (edge >= RAMP_STEPS) return k.stepUs;
+  return START_US - (START_US - k.stepUs) * edge / RAMP_STEPS;
+}
+
 void trackTick(int t) {
   Track &k = tracks[t];
   if (!k.running) {
@@ -80,7 +96,7 @@ void trackTick(int t) {
   }
   // "<=" not "<": millis() is whole ms, so only a full 51 ms count guarantees 50 real ms.
   if (millis() - k.dirSetMs <= DIR_SETTLE_MS) return;
-  if (pressed(k.towardHome ? k.homePin : k.endPin)) {
+  if (limitHit(k.towardHome ? k.homePin : k.endPin)) {
     k.running = false;
     k.hitLimit = true;
     if (k.maxPos > 0) k.pos = k.towardHome ? 0 : k.maxPos;
@@ -91,11 +107,12 @@ void trackTick(int t) {
     return;
   }
   if (k.hasTarget && k.pos == k.target) { k.running = false; return; }
-  if (micros() - k.lastStepUs < k.stepUs) return;
+  if (micros() - k.lastStepUs < rampUs(k)) return;
   pinWrite(k.stepPin, HIGH);
   delayMicroseconds(5);
   pinWrite(k.stepPin, LOW);
   k.pos += k.towardHome ? -1 : 1;
+  k.legSteps++;
   k.lastStepUs = micros();
   k.lastStepMs = millis();
 }
