@@ -94,13 +94,18 @@ def P(lid,ref,val,x,y,rot=0,conns={},lab="r",unit=1):
             if bend:
                 o=(0,-1) if bend=="^" else (0,1); e=(sx,sy+o[1]*G*2); sh.wire((sx,sy),e); sh.power(n,*e,o)
             else: sh.power(n,sx,sy,(dx,dy))
-        else: sh.label("l",c,sx,sy,dx,dy)
+        else: GL(c,sx,sy,dx,dy)
 
 def pt(ref,num): return PIN[(ref,num)][:2]
 def W(*pts):
     for a,b in zip(pts,pts[1:]): sh.wire(a,b)
 def J(x,y): sh.items.append(f'(junction (at {x:.2f} {y:.2f}) (diameter 0) (color 0 0 0 0) (uuid {U()}))')
-def LBL(name,x,y,dx=1,dy=0): sh.label("l",name,x,y,dx,dy)
+def GL(name,x,y,dx,dy):
+    # global label: the same name on any page is the same net
+    ang,just={(-1,0):(180,"right"),(1,0):(0,"left"),(0,-1):(90,"left"),(0,1):(270,"right")}[(dx,dy)]
+    sh.items.append(f'(global_label "{name}" (shape passive) (at {x:.2f} {y:.2f} {ang}) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify {just})) (uuid {U()})'
+                    f'(property "Intersheetrefs" "${{INTERSHEET_REFS}}" (at {x:.2f} {y:.2f} 0) (effects (font (size 1.27 1.27)) (hide yes))))')
+def LBL(name,x,y,dx=1,dy=0): GL(name,x,y,dx,dy)
 def PWR(name,x,y,out=None): sh.power(name,x,y,out)
 def T(s,x,y,size=1.27,bold=False): sh.text(s,x,y,size,bold)
 def BOX(x0,y0,x1,y1,title):
@@ -120,6 +125,7 @@ def giga():
         "H6":"LIM_HOME1","H4":"LIM_END1","H10":"LIM_HOME2","H8":"LIM_END2",
         "H24":"BTN_FORWARD","H22":"BTN_STOP","H20":"BTN_SLOWER","H18":"BTN_FASTER","H16":"BTN_REVERSE",
         "H3":"LCD_RS","H5":"LCD_E","H7":"LCD_D4","H9":"LCD_D5","H11":"LCD_D6","H13":"LCD_D7"},lab=(0,-46.99,""))
+    T("ERC flag: +3V3 is driven by the GIGA",157.48,251.46); flagged("+3V3",165.1,259.08)
 
 def flagged(name,x,y):
     # PWR_FLAG = "this rail is driven" for ERC: rail symbol, short wire, flag
@@ -149,26 +155,30 @@ def power():
     P("Device:C","C2","10uF",167.64,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
     P("Connector_Generic:Conn_01x02","J3","5 V rail out",187.96,73.66,conns={"1":"pwr:+5V^","2":"pwr:GNDv"},lab=(2.54,1.27,"left"))
     T("ERC power flags (mark each rail as driven):",15.24,119.38)
-    for i,n in enumerate(("+12V","+5V","+3V3","GND")): flagged(n,25.4+i*15.24,129.54)
+    for i,n in enumerate(("+12V","+5V","GND")): flagged(n,25.4+i*15.24,129.54)
 
-def drivers():
-    BOX(215.9,43.18,584.2,142.24,"MOTOR DRIVERS (TMC2209 StepSticks) + BACK-FEED PROTECTION")
+def driver(t):
+    xd,u,c,dd,tv={1:(248.92,"U1","C1","D3","D5"),2:(477.52,"U4","C5","D4","D6")}[t]
     yd=99.06
-    for t,xd,u,c,dd,tv in ((1,248.92,"U1","C1","D3","D5"),(2,477.52,"U4","C5","D4","D6")):
-        P("carnival:TMC2209_Module",u,f"TMC2209 driver {t}",xd,yd,conns={
-            "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":"NC","18":"NC","19":"NC",
-            "10":"~~~~~pwr:GND","11":f"M{t}_A2","12":f"M{t}_A1","13":f"M{t}_B1","14":f"M{t}_B2","15":"pwr:+3V3","16":"pwr:GNDv"},lab=(0,-25.4,""))
-        vm=pt(u,"9"); yr=yd-30.48
-        W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+62.23,yr))
-        P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
-        P("Device:D_Zener",tv,"P6KE18A TVS",xd+43.18,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+43.18,yr)
-        P("Diode:1N5822",dd,"1N5822",xd+66.04,yr,conns={"2":"pwr:+12V^"},lab="t")
-        LBL(f"VM{t}",xd+53.34,yr)
-        T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
-    T("D4 / D6 / C5: same for Track 2\n(see WHY THESE 3 PARTS)",477.52+40.64,yd-5.08,1.27,True)
-    T("WHY THESE 3 PARTS (per driver)",330.2,50.8,1.5,True)
-    T(WHY,330.2,55.88)
-    T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",330.2,88.9)
+    if t==1: BOX(215.9,43.18,447.04,142.24,"MOTOR DRIVER 1 (TMC2209, Track 1) + BACK-FEED PROTECTION")
+    else: BOX(449.58,43.18,584.2,142.24,"MOTOR DRIVER 2 (TMC2209, Track 2)")
+    P("carnival:TMC2209_Module",u,f"TMC2209 driver {t}",xd,yd,conns={
+        "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":"NC","18":"NC","19":"NC",
+        "10":"~~~~~pwr:GND","11":f"M{t}_A2","12":f"M{t}_A1","13":f"M{t}_B1","14":f"M{t}_B2","15":"pwr:+3V3","16":"pwr:GNDv"},lab=(0,-25.4,""))
+    vm=pt(u,"9"); yr=yd-30.48
+    W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+62.23,yr))
+    P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
+    P("Device:D_Zener",tv,"P6KE18A TVS",xd+43.18,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+43.18,yr)
+    P("Diode:1N5822",dd,"1N5822",xd+66.04,yr,conns={"2":"pwr:+12V^"},lab="t")
+    sh.label("l",f"VM{t}",xd+53.34,yr,1,0)
+    T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
+    if t==2:
+        T("D4 / D6 / C5: same back-feed protection as driver 1,\nsee page 3 (WHY THESE 3 PARTS).",xd+25.4,yd-5.08,1.27,True)
+        T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",xd-22.86,yd+30.48)
+    else:
+        T("WHY THESE 3 PARTS (per driver)",330.2,50.8,1.5,True)
+        T(WHY,330.2,55.88)
+        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",330.2,88.9)
 
 WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back\n"
      "through the driver onto the 12 V rail and can half-power the GIGA, LEDs and the other driver.\n"
@@ -247,9 +257,9 @@ def controls():
 
 def header():
     T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.4)",15.24,13.97,3.0,True)
-    T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem in its own box, "
+    T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
-      "Wires join only inside a box. Between boxes, a NET LABEL is the connection: every label with the same name is the same wire. "
+      "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
       "+12V / +5V / +3V3 / GND symbols are the rails.\n"
       "Generated by generator/gen_clean.py and checked net-for-net against full/ (expected_full.json). Edit the generator, not this file.",15.24,20.32)
     T("BENCH NOTES 2026-10-02: limit switches confirmed, wired NC (signal on NC, C to GND; closed at rest, open when pressed = fail-safe). "
@@ -257,14 +267,41 @@ def header():
       "LED strips 1 and 2: 29 LEDs each. Not yet confirmed on hardware: EN 31/33, the A2 monitor, Track 2, LCD and MP3 pins. "
       "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.",15.24,31.75)
 
-BLOCKS=[header,power,drivers,giga,motors,plates,lcd,audio,leds,controls]
+PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
+       ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
+       ("plates","Pressure plates",plates),("audio","Audio",audio),("giga","GIGA pins",giga)]
+import re
+_XY=re.compile(r'\((at|xy|start|end) (-?[\d.]+) (-?[\d.]+)')
+def shift(items,dx,dy): return [_XY.sub(lambda m:f'({m[1]} {float(m[2])+dx:.2f} {float(m[3])+dy:.2f}',it) for it in items]
 
 def build(OUT):
+    # root = overview page (header notes + one sheet symbol per block); each block is its own A4 page
     global sh
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ=PROJ; root=str(uuid.uuid4())
-    sh=Sheet("/"+root); sh.uuid=root; sh.tail='(sheet_instances (path "/" (page "1")))'; sh.paper="A2"; sh.date="2026-10-02"
-    for b in BLOCKS: b()
-    sh.write(f"{PROJ}.kicad_sch","Clean schematic",1,rev="E.4",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-10-02"
+    sh=rs; header()
+    T("Each box is a page (double-click it in KiCad, or see the next PDF pages). Signals cross pages by GLOBAL LABEL name; rails by power symbol.",15.24,42.0,1.5,True)
+    grid={"power":(20.32,60.96),"plates":(20.32,111.76),"buttons":(20.32,162.56),"lcd":(20.32,213.36),
+          "giga":(160.02,111.76),"driver1":(299.72,60.96),"driver2":(299.72,96.52),"motors":(299.72,132.08),"leds":(299.72,172.72),"audio":(299.72,208.28)}
+    w,h=76.2,22.86
+    for n,(name,title,fn) in enumerate(PAGES,2):
+        su=str(uuid.uuid4()); x,y=grid[name]; hh=50.8 if name=="giga" else h
+        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-10-02"
+        BOXES.clear(); fn(); bx=BOXES[0]
+        sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.4",c1=f"Clean schematic, page {n}: {title}")
+        rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
+            f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
+            f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
+            f'(instances (project "{PROJ}" (path "/{root}" (page "{n}")))))')
+    sh=rs
+    arrows=[((96.52,72.39),(160.02,120.65)),((96.52,123.19),(160.02,128.27)),((96.52,173.99),(160.02,140.97)),((96.52,224.79),(160.02,151.13)),
+            ((236.22,120.65),(299.72,72.39)),((236.22,125.73),(299.72,107.95)),((337.82,83.82),(337.82,96.52)),((337.82,119.38),(337.82,132.08)),
+            ((236.22,151.13),(299.72,184.15)),((236.22,156.21),(299.72,219.71)),((236.22,140.97),(299.72,143.51))]
+    for a,b in arrows:
+        sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
+    T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.4",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":
