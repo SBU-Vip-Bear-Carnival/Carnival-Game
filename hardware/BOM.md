@@ -40,3 +40,5 @@ What the shield adds on top of the parts above. The board itself: 2 layers, 101.
 | 1206 resistors 330 Ω / 1 kΩ / 10 kΩ / 100 kΩ | 3 / 6 / 3 / 1 | |
 | 1206 capacitors 10 µF 25 V / 100 nF | 1 / 2 | C2, C6/C7 |
 | Trimmer 10 k, Bourns 3266W | 1 | LCD contrast (RV1) |
+| LED 1206 green / yellow / red | 3 / 2 / 2 | debug LEDs D7-D9 (12V, 5V, 3V3), D10-D11 (VM1, VM2), D12-D13 (STATUS, FAULT) |
+| 1206 resistors for the debug LEDs: 4.7 kΩ / 1 kΩ / 470 Ω | 3 / 1 / 3 | R14, R17, R18 / R15 / R16, R19, R20 |

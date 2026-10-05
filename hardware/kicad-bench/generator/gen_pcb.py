@@ -35,7 +35,7 @@ LIB = {"R": ("Resistor_SMD", "R_1206_3216Metric"), "C": ("Capacitor_SMD", "C_120
        "SCREW2": ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"),
        "SCREW4": ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal"),
        "LCD": ("Connector_PinSocket_2.54mm", "PinSocket_1x16_P2.54mm_Vertical"),
-       "STEPSTICK": ("Module", "Pololu_Breakout-16_15.2x20.3mm")}
+       "STEPSTICK": ("Module", "Pololu_Breakout-16_15.2x20.3mm"), "LED": ("LED_SMD", "LED_1206_3216Metric")}
 for n in (2, 3, 4, 6): LIB[f"XH{n}"] = ("Connector_JST", f"JST_XH_B{n}B-XH-A_1x0{n}_P2.50mm_Vertical")
 
 def mp3_footprint():

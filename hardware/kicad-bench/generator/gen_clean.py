@@ -18,7 +18,8 @@ def giga_sym():
     L=["POWER",("L11","VIN"),("L7","3V3"),("L9","GND"),None,
        "ANALOG (3.3 V max)",("L12","A0"),("L13","A1"),("L14","A2"),None,
        "SERIAL1 -> MP3",("R18","D0/RX0"),("R17","D1/TX0"),None,
-       "LED DATA",("R5","D13"),("R6","D12")]
+       "LED DATA",("R5","D13"),("R6","D12"),None,
+       "DEBUG LEDS",("H15","D34"),("H17","D36")]
     R=["TRACK 1 DRIVER",("H34","D53"),("H32","D51"),("H12","D31"),None,
        "TRACK 2 DRIVER",("H30","D49"),("H28","D47"),("H14","D33"),None,
        "LIMIT SWITCHES",("H6","D25"),("H4","D23"),("H10","D29"),("H8","D27"),None,
@@ -124,7 +125,7 @@ def giga():
         "H34":"STEP1","H32":"DIR1","H12":"EN1","H30":"STEP2","H28":"DIR2","H14":"EN2",
         "H6":"LIM_HOME1","H4":"LIM_END1","H10":"LIM_HOME2","H8":"LIM_END2",
         "H24":"BTN_FORWARD","H22":"BTN_STOP","H20":"BTN_SLOWER","H18":"BTN_FASTER","H16":"BTN_REVERSE",
-        "H3":"LCD_RS","H5":"LCD_E","H7":"LCD_D4","H9":"LCD_D5","H11":"LCD_D6","H13":"LCD_D7"},lab=(0,-46.99,""))
+        "H15":"STATUS","H17":"FAULT","H3":"LCD_RS","H5":"LCD_E","H7":"LCD_D4","H9":"LCD_D5","H11":"LCD_D6","H13":"LCD_D7"},lab=(0,-46.99,""))
     T("ERC flag: +3V3 is driven by the GIGA",157.48,251.46); flagged("+3V3",165.1,259.08)
 
 def flagged(name,x,y):
@@ -170,7 +171,7 @@ def driver(t):
     P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
     P("Device:D_Zener",tv,"P6KE18A TVS",xd+43.18,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+43.18,yr)
     P("Diode:1N5822",dd,"1N5822",xd+66.04,yr,conns={"2":"pwr:+12V^"},lab="t")
-    sh.label("l",f"VM{t}",xd+53.34,yr,1,0)
+    GL(f"VM{t}",xd+53.34,yr,0,-1)   # global: the VM LED on the troubleshooting page taps it
     T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
     if t==2:
         T("D4 / D6 / C5: same back-feed protection as driver 1,\nsee page 3 (WHY THESE 3 PARTS).",xd+25.4,yd-5.08,1.27,True)
@@ -248,6 +249,22 @@ def leds():
         P("Device:C_Polarized",c,"1000uF 10V",xj+45.72,ys,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
     T("Strip 1 data D13, strip 2 data D12, each through 330R.\n+5V from the buck (never the GIGA 5V pin), 1000uF\nacross each strip input. 29 LEDs each (count is per build):\nfine at brightness 120; full white can pass the buck's 3 A.",297.18,372.11)
 
+def debug_leds():
+    BOX(12.7,15.24,190.5,104.14,"TROUBLESHOOTING LEDS (lit = that part is alive)")
+    for i,(r,rv,d,dv,src) in enumerate((("R14","4.7k","D7","12V green","pwr:+12V"),("R15","1k","D8","5V green","pwr:+5V"),
+            ("R16","470R","D9","3V3 green","pwr:+3V3"),("R17","4.7k","D10","VM1 yellow","VM1"),("R18","4.7k","D11","VM2 yellow","VM2"),
+            ("R19","470R","D12","STATUS red","STATUS"),("R20","470R","D13","FAULT red","FAULT"))):
+        x=30.48+i*22.86
+        P("Device:R_US",r,rv,x,40.64,conns={"1":src},lab="r")
+        P("Device:LED",d,dv,x,58.42,rot=90,conns={"1":"pwr:GND"},lab=(5.08,-1.27,"right"))   # a rotated symbol flips its fields: "right" reads left-aligned
+        W(pt(r,"2"),pt(d,"2"))
+    T("12V: after the fuse and the polarity diode. Dark = PSU off, switch off, fuse tripped (unplug 30 s) or a reversed plug.\n"
+      "5V: the buck's output. Dark with 12V lit = buck dead, unset or unplugged (J6).   3V3: from the GIGA. Dark = GIGA not powered.\n"
+      "VM1 / VM2: each driver's motor supply, after its 1N5822. 12V lit but VM dark = that diode is open. Both also glow\n"
+      "    when a carriage is pushed by hand (the motor generating): that is the back-feed the diodes block.\n"
+      "STATUS (D34) and FAULT (D36) belong to the firmware: pin HIGH = LED on. Suggested: STATUS blinks once a second\n"
+      "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,76.2)
+
 def controls():
     BOX(421.64,276.86,584.2,368.3,"CONTROLS (buttons to GND, INPUT_PULLUP)")
     for i,(sw,v) in enumerate((("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE"))):
@@ -256,7 +273,7 @@ def controls():
     T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.",426.72,358.14)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.4)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.5)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -265,11 +282,12 @@ def header():
     T("BENCH NOTES 2026-10-02: limit switches confirmed, wired NC (signal on NC, C to GND; closed at rest, open when pressed = fail-safe). "
       "Pin 25 = start/home, pin 23 = finish/end; DIR HIGH drives toward 23.\n"
       "LED strips 1 and 2: 29 LEDs each. Not yet confirmed on hardware: EN 31/33, the A2 monitor, Track 2, LCD and MP3 pins. "
-      "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.",15.24,31.75)
+      "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.\n"
+      "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
-       ("plates","Pressure plates",plates),("audio","Audio",audio),("giga","GIGA pins",giga)]
+       ("plates","Pressure plates",plates),("audio","Audio",audio),("giga","GIGA pins",giga),("debug","Troubleshooting LEDs",debug_leds)]
 import re
 _XY=re.compile(r'\((at|xy|start|end) (-?[\d.]+) (-?[\d.]+)')
 def shift(items,dx,dy): return [_XY.sub(lambda m:f'({m[1]} {float(m[2])+dx:.2f} {float(m[3])+dy:.2f}',it) for it in items]
@@ -278,18 +296,18 @@ def build(OUT):
     # root = overview page (header notes + one sheet symbol per block); each block is its own A4 page
     global sh
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ=PROJ; root=str(uuid.uuid4())
-    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-10-02"
+    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-10-05"
     sh=rs; header()
     T("Each box is a page (double-click it in KiCad, or see the next PDF pages). Signals cross pages by GLOBAL LABEL name; rails by power symbol.",15.24,42.0,1.5,True)
     grid={"power":(20.32,60.96),"plates":(20.32,111.76),"buttons":(20.32,162.56),"lcd":(20.32,213.36),
-          "giga":(160.02,111.76),"driver1":(299.72,60.96),"driver2":(299.72,96.52),"motors":(299.72,132.08),"leds":(299.72,172.72),"audio":(299.72,208.28)}
+          "giga":(160.02,111.76),"driver1":(299.72,60.96),"driver2":(299.72,96.52),"motors":(299.72,132.08),"leds":(299.72,172.72),"audio":(299.72,208.28),"debug":(160.02,208.28)}
     w,h=76.2,22.86
     for n,(name,title,fn) in enumerate(PAGES,2):
         su=str(uuid.uuid4()); x,y=grid[name]; hh=50.8 if name=="giga" else h
-        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-10-02"
+        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-10-05"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.4",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.5",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -301,7 +319,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.4",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.5",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":

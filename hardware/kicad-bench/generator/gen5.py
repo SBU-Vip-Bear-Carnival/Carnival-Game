@@ -27,6 +27,9 @@ CUSTOM["carnival:D_H"]=phys("D_H","Schottky diode 1N5822 (3 A), anode left, cath
                          [pin("2","A",-5.08,0,0,3.81),pin("1","K",5.08,0,180,3.81)])],"D",hidename=True)
 CUSTOM["carnival:TVS_V"]=phys("TVS_V","TVS diode, cathode up: P6KE15A clamps spikes on the 12 V rail, P6KE18A clamps each driver VM",[([poly([(-1.27,-1.27),(1.27,-1.27),(0,1.27),(-1.27,-1.27)]),poly([(-1.78,1.78),(-1.27,1.27),(1.27,1.27),(1.78,0.76)])],
                          [pin("1","K",0,5.08,270,3.81),pin("2","A",0,-5.08,90,3.81)])],"D",hidename=True)
+CUSTOM["carnival:LED_V"]=phys("LED_V","Indicator LED, anode up, cathode down",[([poly([(-1.27,1.27),(1.27,1.27),(0,-1.27),(-1.27,1.27)]),poly([(-1.27,-1.27),(1.27,-1.27)]),
+                         poly([(1.78,0.25),(3.05,1.52)],0.2),poly([(1.78,-0.76),(3.05,0.51)],0.2)],
+                         [pin("2","A",0,5.08,270,3.81),pin("1","K",0,-5.08,90,3.81)])],"D",hidename=True)
 CUSTOM["carnival:F_H"]=phys("F_H","Resettable PTC fuse, ~4 A hold",[([rect(-2.54,0.76,2.54,-0.76,"bg"),poly([(-2.54,0),(2.54,0)])],[pin("1","~",-5.08,0,0),pin("2","~",5.08,0,180)])],"F",hidename=True)
 CUSTOM["carnival:SW_H"]=phys("SW_H","Rocker power switch, 5 A+",[([circ(-2.54,0,0.5),circ(2.54,0,0.5),poly([(-2.03,0.3),(2.3,1.8)])],[pin("1","~",-5.08,0,0),pin("2","~",5.08,0,180)])],"SW",hidename=True)
 
@@ -44,6 +47,11 @@ WHY_BODY=("Pushing the carriage by hand turns the motor into a generator; its vo
           "C1/C5 100 uF 25 V (VM-GND): local reservoir. Smooths coil current pulses and soaks small spikes;\n"
           "stepsticks without one die from supply spikes.\n"
           "Still never plug/unplug a motor with power on.")
+
+# troubleshooting LEDs: (resistor, value, LED, what it shows), fed from -> net name
+TLEDS=[("R14","4.7k","D7","12V green"),("R15","1k","D8","5V green"),("R16","470R","D9","3V3 green"),
+       ("R17","4.7k","D10","VM1 yellow"),("R18","4.7k","D11","VM2 yellow"),("R19","470R","D12","STATUS red (D34)"),("R20","470R","D13","FAULT red (D36)")]
+TLED_NET={"R14":"LED_12V","R15":"LED_5V","R16":"LED_3V3","R17":"LED_VM1","R18":"LED_VM2","R19":"LED_STATUS","R20":"LED_FAULT"}
 
 def build(OUT,order=None):
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ="carnival_full"; K.ROOT=str(uuid.uuid4())
@@ -99,6 +107,9 @@ def build(OUT,order=None):
     P("power:PWR_FLAG","#FLG03","PWR_FLAG",226.06,457.2,textpad=False)
     P("carnival:C_V","C2","10uF",256.54,505.46)
     P("Connector_Generic:Conn_01x02","J3","5V rail out",368.3,480.06)
+    # --- troubleshooting LEDs: each one lit = that part of the circuit is alive ------------------------------
+    for i,(r,rv,d,dv) in enumerate(TLEDS):
+        P("carnival:R_V",r,rv,279.4+i*22.86,490.22); P("carnival:LED_V",d,dv,279.4+i*22.86,520.7)
     for f in ("#FLG01","#FLG02","#FLG03"):     # a flag's wire leaves downward, under the flag
         gx,gy,_,_=D.pinpos[(f,"1")]; D.pinpos[(f,"1")]=(gx,gy,0,1)
 
@@ -120,15 +131,18 @@ def build(OUT,order=None):
     for t,u,m in ((1,"U1","M1"),(2,"U4","M2")):
         for dp,mp,c in (("12","1","A1"),("11","2","A2"),("13","3","B1"),("14","4","B2")): N(f"M{t}_{c}",(u,dp),(m,mp))
     N("+12V_IN",("PS1","1"),("#FLG01","1"),("SW10","1")); N("+12V_SW",("SW10","2"),("F1","1")); N("+12V_F",("F1","2"),("D1","2"))
-    N("+12V",("D1","1"),("D2","1"),("R6","1"),("U2","1"),("A1","L11"),("D3","2"),("D4","2"))
-    N("VM1",("D3","1"),("D5","1"),("C1","1"),("U1","9")); N("VM2",("D4","1"),("D6","1"),("C5","1"),("U4","9"))
-    N("+5V",("U2","3"),("#FLG03","1"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"),("C8","1"),("J2","1"))
-    N("+3V3",A("3V3"),("U1","15"),("U4","15"),("R4","1"),("R5","1"))
+    N("+12V",("D1","1"),("D2","1"),("R6","1"),("U2","1"),("A1","L11"),("D3","2"),("D4","2"),("R14","1"))
+    N("VM1",("D3","1"),("D5","1"),("C1","1"),("U1","9"),("R17","1")); N("VM2",("D4","1"),("D6","1"),("C5","1"),("U4","9"),("R18","1"))
+    N("STATUS",A("D34"),("R19","1")); N("FAULT",A("D36"),("R20","1"))
+    for r,_,d,_ in TLEDS: N(TLED_NET[r],(r,"2"),(d,"2"))
+    N("+5V",("U2","3"),("#FLG03","1"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"),("C8","1"),("J2","1"),("R15","1"))
+    N("+3V3",A("3V3"),("U1","15"),("U4","15"),("R4","1"),("R5","1"),("R16","1"))
     N("GND",("PS1","2"),("#FLG02","1"),("U2","2"),("U2","4"),("C2","2"),("J3","2"),("D2","2"),("R7","2"),("A1","L9"),
       ("RV1","3"),("DS1","1"),("DS1","5"),("DS1","16"),("U5","7"),("U5","10"),
       *[(sw,"2") for sw in ("SW1","SW2","SW3","SW4","SW5")],
       *[(u,p) for u in ("U1","U4") for p in ("7","6","10","16")],("C1","2"),("C5","2"),
-      *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("J2","3"),("C8","2"),("D5","2"),("D6","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"))
+      *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("J2","3"),("C8","2"),("D5","2"),("D6","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"),
+      *[(d,"1") for _,_,d,_ in TLEDS])
     sig=[n for n in D.nets if n not in ("+12V","+5V","+3V3","GND")]
     D.symnets={"GND"}
     fails=D.run(order or sig+["+12V","+3V3","+5V"])
@@ -157,6 +171,8 @@ def build(OUT,order=None):
             "              STEP/DIR gold  MP3 serial navy  LED data cyan  speaker grey.  Every used GIGA pin has its signal name printed on its lead.\n"
             "LIMIT SWITCHES (confirmed on the bench 2026-10-02): wired NC - C to GND, NC -> 1k -> GIGA pin, NO unused. Closed at rest (pin LOW), open when pressed (pin HIGH via INPUT_PULLUP): fail-safe, a cut wire reads as pressed.\n"
             "Track 1: pin 25 = start/home switch, pin 23 = finish/end switch. DIR HIGH drives the carriage toward 23 (the finish end). LED strips 1 and 2: 29 LEDs each (the count is set per build in the firmware).\n"
+            "TROUBLESHOOTING LEDS (rev E.5): lit = alive. 12V (after fuse + polarity diode), 5V (buck out), 3V3 (GIGA), VM1 / VM2 (each driver's motor supply, after its back-feed diode;\n"
+            "they also glow when a carriage is pushed by hand). STATUS on D34 and FAULT on D36 are the firmware's: HIGH = on. Dark 12V = PSU, switch, fuse or a reversed plug; 12V lit but VM dark = that driver's 1N5822.\n"
             "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 31/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
     # why-note for the per-driver back-feed parts (owner asked "why we do this"), right above Track 1's D3 / D5 / C1
     sh.text(WHY_TITLE,515.62,157.48,1.5,True)
@@ -171,10 +187,10 @@ def build(OUT,order=None):
             sh.items.append(f'(text "{n}" (exclude_from_sim no) (at {330.2+col*27.94:.2f} {26.67+row*4.445:.2f} 0) (effects (font (size 1.8 1.8) (bold yes) (color {r} {gc_} {b} 1)) (justify left top)) (uuid {K.U()}))')
             x0,y0=330.2+col*27.94,26.67+row*4.445+0.9     # a short drawn swatch (graphic line, not a wire)
             sh.items.append(f'(polyline (pts (xy {x0-5.08:.2f} {y0:.2f}) (xy {x0-1.27:.2f} {y0:.2f})) (stroke (width 0.6) (type default) (color {r} {gc_} {b} 1)) (uuid {K.U()}))')
-    sh.date="2026-10-02"
-    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.4",c1="Rev E.4: strip 2 on D12, motor back-feed diodes, readable buses")
+    sh.date="2026-10-05"
+    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.5",c1="Rev E.5: troubleshooting LEDs (12V, 5V, 3V3, VM1, VM2, STATUS D34, FAULT D36)")
     finish(OUT,"carnival_full")
-    json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(OUT,"..","expected_full.json"),"w"),indent=1)
+    json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"expected_full.json"),"w"),indent=1)
     return fails
 
 if __name__=="__main__":

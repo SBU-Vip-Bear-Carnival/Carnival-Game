@@ -41,7 +41,7 @@ place("R8", "R", "1k", 147.0, 61.0)
 place("J14", "XH2", "SPEAKER", 147.0, 70.0)
 place("J12", "LCD", "16x2 LCD", 120.0, 91.0, 90)
 place("RV1", "POT", "10k contrast", 128.0, 84.0)
-place("R2", "R", "330R", 152.0, 84.0)
+place("R2", "R", "330R", 149.0, 87.0)
 place("J9", "XH4", "LIMITS 1", 172.0, 60.0)
 place("J10", "XH4", "LIMITS 2", 172.0, 82.0)
 place("R9", "R", "1k", 186.0, 60.0, 90)
@@ -49,6 +49,16 @@ place("R10", "R", "1k", 189.5, 60.0, 90)
 place("R11", "R", "1k", 186.0, 84.0, 90)
 place("R12", "R", "1k", 189.5, 84.0, 90)
 
+
+# Troubleshooting LEDs, one row each in the open middle of the board: LED (cathode left, to GND), resistor, label.
+DEBUG_LEDS = [("D7", "R14", "4.7k", "12V", "green"), ("D8", "R15", "1k", "5V", "green"), ("D9", "R16", "470R", "3V3", "green"),
+              ("D10", "R17", "4.7k", "VM1", "yellow"), ("D11", "R18", "4.7k", "VM2", "yellow"),
+              ("D12", "R19", "470R", "STATUS", "red"), ("D13", "R20", "470R", "FAULT", "red")]   # STATUS = D34, FAULT = D36
+VM_R = {"R17": (174.5, 43.0), "R18": (197.5, 43.0)}
+for i, (d, r, rv, what, colour) in enumerate(DEBUG_LEDS):
+    place(d, "LED", f"{colour} LED", 155.5, 71.0 + i * 2.6)
+    if r in VM_R: place(r, "R", rv, *VM_R[r])   # fed from VM: sits by its driver, so only a thin trace crosses the board
+    else: place(r, "R", rv, 160.1, 71.0 + i * 2.6, 180)
 
 # Pin names printed beside each connector pin: (names in pad order, where).
 PINLABELS = {
@@ -60,7 +70,7 @@ PINLABELS = {
     "J11": (["FWD", "STOP", "SLOWER", "FASTER", "REV", "GND"], "right"),
     "J13": (["PLATE1", "GND", "PLATE2", "GND"], "right"), "J14": (["SPK+", "SPK-"], "above"),
 }
-HIDE_REFS = {"J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8", "J9", "J10", "J11", "J12", "J13", "J14", "U5"}   # their titles carry the ref
+HIDE_REFS = {*[d for d, *_ in DEBUG_LEDS], *[r for _, r, *_ in DEBUG_LEDS], "J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8", "J9", "J10", "J11", "J12", "J13", "J14", "U5"}   # their titles carry the ref
 # Free text: (x, y, text, size)
 TEXTS = [
     (105.8, 18.0, "J4 12V IN", 1.0), (117.3, 18.0, "J5 POWER SW", 1.0), (133.6, 18.0, "J6 BUCK 12V > 5V", 1.0),
@@ -69,6 +79,8 @@ TEXTS = [
     (156.4, 40.0, "DRIVER 1 (EN/VM end up)", 0.9), (183.4, 40.0, "DRIVER 2 (EN/VM end up)", 0.9),
     (175.8, 65.5, "J9 TRACK 1 LIMITS", 0.9), (175.8, 87.5, "J10 TRACK 2 LIMITS", 0.9),
     (116.0, 53.5, "J11 BUTTONS", 0.9), (116.0, 72.5, "J13 PLATES", 0.9),
-    (133.0, 79.0, "U5 MP3-TF-16P (SD card out)", 0.9), (148.25, 74.5, "J14 SPEAKER", 0.8), (139.0, 88.0, "J12 LCD 1602, pin 1 = VSS", 0.9),
-    (141.0, 44.5, "CARNIVAL GAME GIGA SHIELD rev A  -  12 V in, motors unplugged only with power off", 1.0),
+    (133.0, 79.0, "U5 MP3-TF-16P (SD card out)", 0.9), (148.25, 74.5, "J14 SPEAKER", 0.8), (138.0, 88.0, "J12 LCD, pin1 VSS", 0.9),
+    (160.0, 68.2, "DEBUG LEDS", 0.8),
+    *[(162.6 + 0.32 * len(what), 71.0 + i * 2.6, what, 0.8) for i, (_, _, _, what, _) in enumerate(DEBUG_LEDS)],
+    (141.0, 44.5, "CARNIVAL GAME GIGA SHIELD rev A  -  12 V in, motors unplugged only with power off", 0.9),
 ]

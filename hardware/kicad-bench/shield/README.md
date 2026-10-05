@@ -35,9 +35,22 @@ On-board parts: F1 PTC 4 A (MF-RG400), D1/D3/D4 1N5822, D2 P6KE15A, D5/D6 P6KE18
 
 **The GIGA headers are stacking headers** (long-leg female: 5× 1×8, 1× 1×10, 1× 2×18). Their legs go down into the GIGA and the sockets stay usable on top, so every GIGA pin is still reachable.
 
-## The circuit is rev E.4, unchanged
+## Debug LEDs
 
-The nets are `generator/expected_full.json`, the same list the schematics in `../full` and `../clean` are checked against. `generator/pcb_map.json` says which board pad stands in for each schematic pin. Off-board parts (motors, switches, LCD, plates, PSU, buck) become connector pins. `generator/check_pcb.py` checks two things:
+A labelled column in the middle of the board (D7-D13). Each one lit means that part is alive:
+
+| LED | Lit means | Dark means |
+|---|---|---|
+| 12V (green) | power reached the board past the switch, fuse and polarity diode | PSU off, switch off, fuse tripped (unplug 30 s), or the plug is reversed |
+| 5V (green) | the buck is putting out 5 V | buck dead, not set, or not wired to J6 |
+| 3V3 (green) | the GIGA is powered and its 3.3 V regulator is running | GIGA not powered |
+| VM1 / VM2 (yellow) | that driver has motor power | with 12V lit: that driver's 1N5822 (D3/D4) is open. A faint glow with the power off means someone is pushing a carriage by hand |
+| STATUS (red, D34) | firmware: set the pin HIGH | suggested use: blink once a second while `loop()` runs, so a frozen sketch shows |
+| FAULT (red, D36) | firmware: set the pin HIGH | suggested use: homing timeout, or a low 12 V reading on A2 |
+
+## The circuit is rev E.5
+
+The nets are `generator/expected_full.json` (rev E.5: E.4 plus the debug LEDs), the same list the schematics in `../full` and `../clean` are checked against. `generator/pcb_map.json` says which board pad stands in for each schematic pin. Off-board parts (motors, switches, LCD, plates, PSU, buck) become connector pins. `generator/check_pcb.py` checks two things:
 
 1. Every GIGA signal lands on the header pad that **Arduino's own template** names for it. This is independent of the mapping script: mapping one button pin to the wrong pad makes it fail.
 2. Every board pad carries exactly the net the schematic gives it.

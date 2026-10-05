@@ -19,6 +19,8 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 
 **Rev E.4 (`full/` only), 2026-10-02:** a **second WS2812B strip** (J2): data from **D12** → 330 Ω (R13) → DIN, +5V from the buck (never the GIGA 5V pin), 1000 µF (C8) across its input; strip 1's C4 was already 1000 µF. Two strips share the 5 V buck: at brightness 120 / 29 LEDs each it is fine; full white on long strips can exceed the buck's 3 A. **Motor back-feed protection per driver:** +12V → 1N5822 (D3 / D4) → VM1 / VM2, P6KE18A TVS (D5 / D6) from each VM to GND, the 100 µF VM cap on the driver side. Pushing the carriage by hand makes the motor a generator; the series Schottky stops that voltage reaching the 12 V rail (GIGA VIN, buck, other driver) and the TVS clamps it below the TMC2209's 29 V VM limit. **Readable buses:** every wire in the LCD, button, limit and STEP/DIR/EN groups has its own colour (key at the top of the sheet), is named at both ends of every straight run, and the router spreads parallel wires apart where there is room; the LCD header pins carry their signal names on longer leads.
 
+**Rev E.5 (`full/` and `clean/`), 2026-10-05: troubleshooting LEDs.** Seven indicator LEDs, each lit when its part of the circuit is alive: **12V** (after the fuse and polarity diode, 4.7k, green), **5V** (buck output, 1k, green), **3V3** (GIGA, 470 Ω, green), **VM1 / VM2** (each driver's motor supply after its 1N5822, 4.7k, yellow; they also glow when a carriage is pushed by hand), and two for the firmware, **STATUS on D34** and **FAULT on D36** (470 Ω, red, pin HIGH = on). D34/D36 are free in both the GIGA bench sketches and `firmware/carnival`. `clean/` has them on page 12. 12V lit but a VM dark means that driver's 1N5822 is open; 12V lit but 5V dark means the buck.
+
 **BOM added in rev E.4:** 2× 1N5822 Schottky, 2× P6KE18A TVS, 1× 330 Ω resistor, 1× 1000 µF 10 V electrolytic, 1× 3-pin WS2812B strip connector (strip 2).
 
 `simplified/` is still rev D: strip 2 and the back-feed diodes are only on `full/`.
@@ -34,7 +36,7 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 ```bash
 cd generator && python3 gen_clean.py ../clean
 kicad-cli sch export netlist --format kicadxml -o clean.xml ../clean/carnival_clean.kicad_sch
-python3 checkflat.py clean.xml expected_full.json     # 57/57 exact, no shorts
+python3 checkflat.py clean.xml expected_full.json     # 66/66 exact, no shorts
 kicad-cli sch export pdf -o ../clean/carnival_clean.pdf ../clean/carnival_clean.kicad_sch
 ```
 
@@ -42,8 +44,8 @@ kicad-cli sch export pdf -o ../clean/carnival_clean.pdf ../clean/carnival_clean.
 
 `python3 generator/export_pdfs.py` (needs ghostscript) splits the multi-page clean PDF into one file per block page and builds the combined file:
 
-- `Carnival Game schematics rev E.4 - everything.pdf` (12 pages: full wiring diagram, clean overview, then the ten block pages)
-- `01 Power input.pdf`, `02 Motor driver 1.pdf`, `03 Motor driver 2.pdf`, `04 Motors and limit switches.pdf`, `05 Buttons.pdf`, `06 LCD.pdf`, `07 LED strips.pdf`, `08 Pressure plates.pdf`, `09 Audio.pdf`, `10 GIGA pins.pdf`
+- `Carnival Game schematics rev E.5 - everything.pdf` (13 pages: full wiring diagram, clean overview, then the eleven block pages)
+- `01 Power input.pdf`, `02 Motor driver 1.pdf`, `03 Motor driver 2.pdf`, `04 Motors and limit switches.pdf`, `05 Buttons.pdf`, `06 LCD.pdf`, `07 LED strips.pdf`, `08 Pressure plates.pdf`, `09 Audio.pdf`, `10 GIGA pins.pdf`, `11 Troubleshooting LEDs.pdf`
 
 ## generator/
 
