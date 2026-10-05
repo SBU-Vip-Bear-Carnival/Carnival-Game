@@ -18,3 +18,25 @@ list that exists beats a perfect one that does not.
 | Push button | 5 | V2 UI panel |
 
 Add supplier and cost as they are ordered — VIP purchases need a record.
+
+## GIGA shield PCB (rev A), see `kicad-bench/shield/`
+
+What the shield adds on top of the parts above. The board itself: 2 layers, 101.8 × 100.1 mm, Gerbers in `kicad-bench/shield/carnival_shield_gerbers.zip`.
+
+| Part | Qty | Notes |
+|---|---|---|
+| Stacking header, long-leg female, 1×8 | 5 | GIGA power, A0-A7, A8-A15, D0-D7, D14-D21 |
+| Stacking header, long-leg female, 1×10 | 1 | GIGA D8-D13 row |
+| Stacking header, long-leg female, 2×18 | 1 | GIGA D22-D53 |
+| Female header 1×8, 2.54 mm | 6 | 4 for the two StepSticks, 2 for the MP3 module |
+| Female header 1×16, 2.54 mm | 1 | LCD (J12) |
+| Screw terminal 5.08 mm, 2-pin | 2 | 12 V in (J4), power switch (J5) |
+| Screw terminal 5.08 mm, 4-pin | 1 | buck module (J6) |
+| JST-XH vertical header 2/3/4/6-pin | 2 / 2 / 5 / 1 | plus matching housings + crimps for the cables |
+| PTC fuse Bourns MF-RG400 | 1 | 4 A hold (F1) |
+| 1N5822 Schottky | 3 | D1 reverse polarity, D3/D4 motor back-feed |
+| P6KE15A / P6KE18A TVS | 1 / 2 | D2 on 12 V, D5/D6 on each driver VM |
+| Electrolytic 100 µF 25 V (6.3 mm) / 1000 µF 10 V (10 mm) | 2 / 2 | C1/C5, C4/C8 |
+| 1206 resistors 330 Ω / 1 kΩ / 10 kΩ / 100 kΩ | 3 / 6 / 3 / 1 | |
+| 1206 capacitors 10 µF 25 V / 100 nF | 1 / 2 | C2, C6/C7 |
+| Trimmer 10 k, Bourns 3266W | 1 | LCD contrast (RV1) |

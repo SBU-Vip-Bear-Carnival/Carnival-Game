@@ -7,6 +7,7 @@ Two versions of the same wiring:
 | `full/` | **One A1 wiring diagram.** Every part drawn like the real hardware (the GIGA board with **every header pin** from Arduino's ABX00063 full pinout, TMC2209 StepSticks, NEMA17s, lever microswitches, 16x2 LCD module, MP3-TF-16P, WS2812B strip, buck, PSU, two pressure plates) and **every connection drawn as a real wire**; ground is the ground symbol at each pin. A dot is a joint; lines that cross without a dot do not touch. Every used GIGA pin has its signal name on its lead, and signal groups are colour-coded. |
 | `clean/` | **Multi-page conventional schematic** (rev E.4): page 1 is an overview (bench notes + one sheet box per block), pages 2-11 are one block each on A4 (power, driver 1, driver 2, motors + limits, buttons, LCD, LED strips, plates, audio, GIGA pins). Pages connect by global labels with the wiring diagram's net names, rails by power symbols. Same refs and connections as `full/`. |
 | `simplified/` | One page, only the pins in use. Same connections as `full/`. |
+| `shield/` | **The PCB**: a GIGA shield that plugs straight onto the headers (like a Pi HAT), with every off-board part on a labelled connector. Same nets as `full/`, checked pin for pin. See `shield/README.md`. |
 
 Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in KiCad 10. PDFs sit next to them.
 

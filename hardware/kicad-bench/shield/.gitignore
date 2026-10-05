@@ -1,0 +1,5 @@
+*.dsn
+*.ses
+*.kicad_prl
+freerouting.log
+fp-info-cache
