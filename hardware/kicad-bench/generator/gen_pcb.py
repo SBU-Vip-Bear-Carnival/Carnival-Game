@@ -64,7 +64,15 @@ def place(ref, kind, value, x, y, rot=0):
         # left, VM = 9 ... GND = 16 down the right. Renumber so pad numbers are BTT's (EN and VM at the pad-1 end).
         for p in f.Pads():
             n = int(p.GetNumber()); p.SetNumber(str(9 - n if n <= 8 else 25 - n))
+    if kind in ("STEPSTICK", "MP3"):   # the module plugs into two female 1x8 strips: show them, so they get ordered and soldered
+        sockets(f, 12.7 if kind == "STEPSTICK" else 18.0)
     return f
+
+SOCKET = "${KICAD10_3DMODEL_DIR}/Connector_PinSocket_2.54mm.3dshapes/PinSocket_1x08_P2.54mm_Vertical.step"
+def sockets(f, gap):
+    f.Models().clear()
+    for x in (0.0, gap):
+        m = pcbnew.FP_3DMODEL(); m.m_Filename = SOCKET; m.m_Offset = pcbnew.VECTOR3D(x, 0, 0); f.Models().push_back(m)
 
 exec(open(os.path.join(HERE, "pcb_layout.py")).read())   # place(...) calls: positions live apart from the logic
 
