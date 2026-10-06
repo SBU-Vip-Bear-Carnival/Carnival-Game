@@ -1,6 +1,6 @@
 # Two checks on the shield, run with KiCad's python after gen_pcb.py (and after routing):
 #  1. every GIGA pin in pcb_map.json lands on the template header pad Arduino named for it (independent of gen_pcb_map.py)
-#  2. every board pad carries exactly the net expected_full.json gives it, and nothing else carries a net
+#  2. every board pad carries exactly the net expected_shield.json gives it (the frozen rev E.5 net list), and nothing else carries a net
 import sys, json, re, pcbnew
 KI = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/template/Arduino_Mega/Arduino_Mega.kicad_pcb"
 HDR = {"J1": "J101", "J3": "J102", "J5": "J103", "J2": "J104", "J4": "J105", "J6": "J106", "J7": "J107"}
@@ -13,7 +13,7 @@ def arduino(net):   # "/*13" -> D13, "/TX0{slash}1" -> D1, "/A2" -> A2, "+3V3" -
     if "/" in n: n = n.split("/")[1]          # TX0/1 -> 1
     return "D" + n if n.isdigit() else n
 
-cmap = json.load(open("pcb_map.json")); expected = json.load(open("expected_full.json"))
+cmap = json.load(open("pcb_map.json")); expected = json.load(open("expected_shield.json"))
 bad = 0
 names = json.load(open("giga_names.json"))   # schematic A1 pin -> Arduino name, written by gen_pcb_map.py
 for sp, bp in cmap.items():

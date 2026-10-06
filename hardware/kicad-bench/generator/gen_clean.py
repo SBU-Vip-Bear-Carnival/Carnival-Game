@@ -136,7 +136,7 @@ def flagged(name,x,y):
         sh.items[fl]=sh.items[fl].replace(f'(at {x:.2f} {y+G:.2f} 0)',f'(at {x:.2f} {y+G:.2f} 180)',1)
 
 def power():
-    BOX(10.16,43.18,218.44,167.64,"POWER INPUT & PROTECTION")
+    BOX(10.16,43.18,256.54,167.64,"POWER INPUT & PROTECTION")
     y=73.66
     P("Connector:Barrel_Jack","PS1","12 V 5 A brick",22.86,y+G,conns={"2":"pwr:GNDv"},lab=(0,-8.89,""))
     P("Switch:SW_SPST","SW10","Power switch",43.18,y,lab="t")
@@ -145,19 +145,22 @@ def power():
     P("Device:D_Zener","D2","P6KE15A TVS",81.28,y+3.81,rot=270,conns={"2":"pwr:GND"},lab="r")
     W(pt("PS1","1"),pt("SW10","1")); W(pt("SW10","2"),pt("F1","1")); W(pt("F1","2"),pt("D1","2"))
     W(pt("D1","1"),(91.44,y)); J(81.28,y); PWR("+12V",91.44,y,(0,-1))
-    P("Device:C_Polarized","C9","470uF 25V",45.72,88.9,conns={"1":"pwr:+12V","2":"pwr:GND"},lab="r")   # rail reservoir after D1
-    P("Device:C","C10","100nF",66.04,88.9,conns={"1":"pwr:+12V","2":"pwr:GND"},lab="r")
-    T("PS1 -> SW10 rocker -> F1 resettable fuse ->\nD1 blocks a reversed brick -> +12V.\nD2 clamps spikes on the 12 V rail.",15.24,104.14)
+    # rail caps AFTER D1 (a reversed brick never reaches the 470uF), beside D2 on the +12V rail
+    P("Device:C_Polarized","C9","470uF 25V",101.6,y+3.81,conns={"2":"pwr:GND"},lab="r")   # rail reservoir
+    P("Device:C","C10","100nF 50V",121.92,y+3.81,conns={"2":"pwr:GND"},lab="r")           # fast spikes
+    W((91.44,y),pt("C10","1")); J(91.44,y); J(101.6,y)
+    T("PS1 -> SW10 rocker -> F1 resettable fuse ->\nD1 blocks a reversed brick -> +12V.\nD2 clamps spikes on the 12 V rail;\nC9 + C10 sit after D1.",15.24,99.06)
     # 12 V monitor on A2: +12V / 11
-    P("Device:R_US","R6","100k",106.68,80.01,conns={"1":"pwr:+12V"},lab="l")
-    P("Device:R_US","R7","10k",106.68,90.17,conns={"2":"pwr:GND"},lab="l")
-    W(pt("R6","2"),pt("R7","1")); J(106.68,86.36); W((106.68,86.36),(114.3,86.36)); LBL("VSENSE",114.3,86.36)
-    T("12 V monitor: A2 reads +12V / 11\n(a wrong 24 V brick still only gives 2.2 V)",96.52,109.22)
+    DX=38.1
+    P("Device:R_US","R6","100k",106.68+DX,80.01,conns={"1":"pwr:+12V"},lab="l")
+    P("Device:R_US","R7","10k",106.68+DX,90.17,conns={"2":"pwr:GND"},lab="l")
+    W(pt("R6","2"),pt("R7","1")); J(106.68+DX,86.36); W((106.68+DX,86.36),(114.3+DX,86.36)); LBL("VSENSE",114.3+DX,86.36)
+    T("12 V monitor: A2 reads +12V / 11\n(a wrong 24 V brick still only gives 2.2 V)",96.52+DX,109.22)
     # buck 12 -> 5 V
-    P("carnival:Buck_Module","U2","Buck 12 V -> 5 V (XL4015, 3 A)",144.78,76.2,conns={"1":"pwr:+12V^","2":"pwr:GNDv","3":"pwr:+5V^","4":"pwr:GNDv"},lab=(0,10.16,""))
-    P("Device:C","C2","10uF",167.64,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
-    P("Device:C","C11","100nF",180.34,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
-    P("Connector_Generic:Conn_01x02","J3","5 V rail out",198.12,73.66,conns={"1":"pwr:+5V^","2":"pwr:GNDv"},lab=(2.54,1.27,"left"))
+    P("carnival:Buck_Module","U2","Buck 12 V -> 5 V (XL4015, 3 A)",144.78+DX,76.2,conns={"1":"pwr:+12V^","2":"pwr:GNDv","3":"pwr:+5V^","4":"pwr:GNDv"},lab=(0,10.16,""))
+    P("Device:C","C2","10uF",167.64+DX,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
+    P("Device:C","C11","100nF 50V",180.34+DX,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
+    P("Connector_Generic:Conn_01x02","J3","5 V rail out",198.12+DX,73.66,conns={"1":"pwr:+5V^","2":"pwr:GNDv"},lab=(2.54,1.27,"left"))
     T("ERC power flags (mark each rail as driven):",15.24,119.38)
     for i,n in enumerate(("+12V","+5V","GND")): flagged(n,25.4+i*15.24,129.54)
     T(CAPS_TITLE,15.24,142.24,1.5,True)
@@ -175,11 +178,11 @@ def driver(t):
     W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+77.47,yr))
     P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
     cv,cl={1:("C12","C14"),2:("C13","C15")}[t]
-    P("Device:C",cv,"100nF",xd+40.64,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+40.64,yr)       # fast spikes; the 100uF stays the bulk cap
+    P("Device:C",cv,"100nF 50V",xd+40.64,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+40.64,yr)       # fast spikes; the 100uF stays the bulk cap
     P("Device:D_Zener",tv,"P6KE18A TVS",xd+55.88,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+55.88,yr)
     P("Diode:1N5822",dd,"1N5822",xd+81.28,yr,conns={"2":"pwr:+12V^"},lab="t")
     GL(f"VM{t}",xd+50.8,yr,0,-1)   # global: the VM LED on the troubleshooting page taps it
-    P("Device:C",cl,"100nF",xd+30.48,yd+12.7,conns={"1":"pwr:+3V3","2":"pwr:GND"},lab="r")     # logic decoupling at VIO
+    P("Device:C",cl,"100nF 50V",xd+30.48,yd+12.7,conns={"1":"pwr:+3V3","2":"pwr:GND"},lab="r")     # logic decoupling at VIO
     T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
     if t==2:
         T("D4 / D6 / C5: same back-feed protection as driver 1,\nsee page 3 (WHY THESE 3 PARTS).",xd+25.4,yd-5.08,1.27,True)
@@ -210,7 +213,8 @@ CAPS_WHY=("C9 470uF 25V on +12V, after D1: rail reservoir. Damps the ringing whe
           "C18 100nF on +5V at the LCD (page 7): no garbage characters from motor noise on 5 V.\n"
           "C19-C22 100nF on the limit lines, GIGA side of the 1k (page 5): RC filter (~0.1 ms) with the 1k, since the switch cables\n"
           "    run beside the motor wires; also debounces. INPUT_PULLUP (~40k) + 100nF: the pin rises in ~4 ms. Fine for the firmware.\n"
-          "C23-C27 100nF on the five button lines (page 6): debounce + ESD (people touch these buttons).")
+          "C23-C27 100nF on the five button lines (page 6): debounce + ESD (people touch these buttons).\n"
+          "Every 100nF is a 50 V X7R ceramic: C10, C12 and C13 sit on 12 V and see clamped spikes up to ~25 V, so 16 V parts are too small.")
 
 def motors():
     BOX(347.98,149.86,584.2,269.24,"MOTORS + LIMIT SWITCHES")
@@ -222,7 +226,7 @@ def motors():
             yl=203.2+i*20.32; xr=xa+27.94
             P("Device:R_US",r,"1k",xr,yl,rot=90,conns={"1":net},lab="t")
             xc=pt(r,"1")[0]-G; cr="C"+str(19+int(r[1:])-9)     # GIGA side of the 1k: RC filter + debounce
-            P("Device:C",cr,"100nF",xc,yl+6.35,conns={"2":"pwr:GND"},lab="l"); W((xc,yl),pt(cr,"1")); J(xc,yl)
+            P("Device:C",cr,"100nF 50V",xc,yl+6.35,conns={"2":"pwr:GND"},lab="l"); W((xc,yl),pt(cr,"1")); J(xc,yl)
             xs=xr+13.97
             P("carnival:Limit_Microswitch",sw,what,xs,yl+G,conns={"3":"NC","1":"pwr:GNDv"},lab=(11.43,-G,"left"))
             W(pt(r,"2"),pt(sw,"2"))
@@ -250,7 +254,7 @@ def lcd():
         "7":"NC","8":"NC","9":"NC","10":"NC","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7","15":"LCD_LED_A","16":"~~~~pwr:GND"},lab=(3.81,-21.59,"left"))
     P("Device:R_Potentiometer_US","RV1","10k contrast",xl+40.64,yl-6.35,conns={"1":"pwr:+5V","2":"LCD_V0","3":"pwr:GND"},lab="l")
     P("Device:R_US","R2","330R",xl+71.12,yl-6.35,conns={"1":"pwr:+5V","2":"LCD_LED_A"},lab="r")
-    P("Device:C","C18","100nF",xl+30.48,yl+22.86,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")   # 5 V decoupling at the LCD: motor noise = garbage characters
+    P("Device:C","C18","100nF 50V",xl+30.48,yl+22.86,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")   # 5 V decoupling at the LCD: motor noise = garbage characters
     for i,n in enumerate(("LCD_V0","LCD_LED_A")):   # VO and A are power-input pins on the stock symbol: flag the nets that feed them
         x,y=106.68,365.76+i*0; x+=i*20.32; W((x,y),(x+G,y)); LBL(n,x+G,y); PWR("PWR_FLAG",x,y)
     T("RW -> GND (write only). D0-D3 unused in 4-bit mode.\nV0 contrast from RV1 (bench: fixed 12k). R2 limits the backlight.\nC18 100nF on +5V at the LCD: no garbage characters from motor noise.",15.24,375.92)
@@ -263,7 +267,7 @@ def audio():
     P("Device:R_US","R3","1k",182.88,304.8,rot=90,conns={"1":"UART1_TX","2":"MP3_RX"},lab="t")
     P("Device:R_US","R8","1k",182.88,317.5,rot=90,conns={"1":"UART1_RX","2":"MP3_TX"},lab="t")
     P("Device:C_Polarized","C16","100uF 10V",xu-7.62,yu+27.94,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="l")   # the amp's current spikes
-    P("Device:C","C17","100nF",xu+2.54,yu+27.94,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
+    P("Device:C","C17","100nF 50V",xu+2.54,yu+27.94,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
     P("Device:Speaker","LS1","Speaker 8R 3W",187.96,349.25,conns={"1":"SPK_P","2":"SPK_N"},lab=(5.08,-6.35,"left"))
     T("D1/TX0 -> 1k -> MP3 RX, MP3 TX -> 1k -> D0/RX0\n(1k protects the 3.3 V GIGA pins).\nC16 100uF + C17 100nF on +5V at U5: the amp pulls\ncurrent spikes; stops pops and brownout resets.",160.02,375.92)
 
@@ -294,13 +298,13 @@ def debug_leds():
       "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,76.2)
 
 def controls():
-    BOX(421.64,276.86,584.2,414.02,"CONTROLS (buttons to GND, INPUT_PULLUP)")
+    BOX(421.64,276.86,584.2,421.64,"CONTROLS (buttons to GND, INPUT_PULLUP)")
     for i,(sw,v) in enumerate((("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE"))):
         y=294.64+i*22.86
         P("Switch:SW_Push",sw,v,477.52,y,conns={"1":"~~~BTN_"+v,"2":"pwr:GNDv"},lab=(12.7,-1.27,"left"))
         c=f"C{23+i}"; xc=pt(sw,"1")[0]-2*G       # debounce + ESD on the line people touch
-        P("Device:C",c,"100nF",xc,y+6.35,conns={"2":"pwr:GND"},lab="r"); W((xc,y),pt(c,"1")); J(xc,y)
-    T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,403.86)
+        P("Device:C",c,"100nF 50V",xc,y+6.35,conns={"2":"pwr:GND"},lab="r"); W((xc,y),pt(c,"1")); J(xc,y)
+    T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,411.48)
 
 def header():
     T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.6)",15.24,13.97,3.0,True)

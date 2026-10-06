@@ -56,7 +56,8 @@ CAPS_BODY=("C9 470uF 25V on +12V, after D1: rail reservoir. Damps the ringing wh
            "C18 100nF on +5V at the LCD: no garbage characters from motor noise on 5 V.\n"
            "C19-C22 100nF on LIM_HOME1 / LIM_END1 / LIM_HOME2 / LIM_END2, on the GIGA side of the 1k: with the 1k an RC filter (~0.1 ms).\n"
            "    The switch cables run beside the motor wires; it also debounces. With INPUT_PULLUP (~40k) the pin rises in ~4 ms when a switch opens: fine for the firmware.\n"
-           "C23-C27 100nF on the five button lines: debounce + ESD (people touch these buttons).")
+           "C23-C27 100nF on the five button lines: debounce + ESD (people touch these buttons).\n"
+           "Every 100nF is a 50 V X7R ceramic: C10, C12 and C13 sit on 12 V and see clamped spikes up to ~25 V, so 16 V parts are too small.")
 
 # troubleshooting LEDs: (resistor, value, LED, what it shows), fed from -> net name
 TLEDS=[("R14","4.7k","D7","12V green"),("R15","1k","D8","5V green"),("R16","470R","D9","3V3 green"),
@@ -76,29 +77,29 @@ def build(OUT,order=None):
     # --- controls, drivers, motors, limit switches ----------------------------------------
     for i,(r,v) in enumerate([("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE")]):
         P("Switch:SW_Push",r,v,487.68,139.7+i*25.4)
-        P("carnival:C_V",f"C{23+i}","100nF",472.44,139.7+i*25.4+10.16)     # debounce + ESD on each button line
+        P("carnival:C_V",f"C{23+i}","100nF 50V",472.44,139.7+i*25.4+10.16,lab=(3.81,-1.27))     # debounce + ESD on each button line
     for t,(y,u,m,c,sa,sb,dd,tv) in {1:(254.0,"U1","M1","C1","SW6","SW7","D3","D5"),2:(365.76,"U4","M2","C5","SW8","SW9","D4","D6")}.items():
         P("carnival:TMC2209_StepStick",u,f"TMC2209 driver {t}",574.04,y,stub=3)
         P("carnival:Stepper_NEMA17",m,f"Track {t} motor",678.18,y+2.54,stub=3)
         P("carnival:CP_V",c,"100uF 25V",538.48,y-33.02)
         P("carnival:D_H",dd,"1N5822",510.54,y-45.72)
         P("carnival:TVS_V",tv,"P6KE18A",523.24,y-33.02)
-        P("carnival:C_V",{"U1":"C12","U4":"C13"}[u],"100nF",551.18,y-33.02)   # fast spikes at the driver; C1/C5 stay the bulk cap
-        P("carnival:C_V",{"U1":"C14","U4":"C15"}[u],"100nF",596.9,y+25.4)     # +3V3 logic decoupling at VIO
+        P("carnival:C_V",{"U1":"C12","U4":"C13"}[u],"100nF 50V",551.18,y-33.02)   # fast spikes at the driver; C1/C5 stay the bulk cap
+        P("carnival:C_V",{"U1":"C14","U4":"C15"}[u],"100nF 50V",596.9,y+25.4)     # +3V3 logic decoupling at VIO
         P("carnival:Microswitch",sa,f"Track {t} HOME limit",764.54,y-20.32,stub=3)
         P("carnival:Microswitch",sb,f"Track {t} END limit",764.54,y+30.48,stub=3)
     for r,y in (("R9",254.0-20.32),("R10",254.0+30.48),("R11",365.76-20.32),("R12",365.76+30.48)):
         P("carnival:R_H",r,"1k",741.68,y+15.24)
-        P("carnival:C_V","C"+str(19+int(r[1:])-9),"100nF",728.98,y+25.4)   # GIGA side of the 1k: RC filter + debounce
+        P("carnival:C_V","C"+str(19+int(r[1:])-9),"100nF 50V",728.98,y+25.4)   # GIGA side of the 1k: RC filter + debounce
     # --- screen, audio, LED strip -------------------------------------------------------------
     P("carnival:LCD1602_Module","DS1","16x2 LCD",149.86,165.1,stub=6)
     P("carnival:POT_V","RV1","10k contrast",78.74,114.3)
     P("carnival:R_V","R2","330R",99.06,114.3)
-    P("carnival:C_V","C18","100nF",101.6,139.7)       # +5V decoupling at the LCD
+    P("carnival:C_V","C18","100nF 50V",101.6,139.7)       # +5V decoupling at the LCD
     P("carnival:MP3_TF_16P_Module","U5","MP3-TF-16P",139.7,370.84)
     P("carnival:R_H","R3","1k",99.06,342.9)
     P("carnival:R_H","R8","1k",99.06,355.6)
-    P("carnival:CP_V","C16","100uF 10V",111.76,401.32); P("carnival:C_V","C17","100nF",121.92,401.32)   # the MP3 amp's current spikes
+    P("carnival:CP_V","C16","100uF 10V",111.76,401.32); P("carnival:C_V","C17","100nF 50V",121.92,401.32)   # the MP3 amp's current spikes
     P("Device:Speaker","LS1","Speaker 8R 3W",78.74,393.7)
     P("carnival:R_H","R1","330R",561.34,99.06)
     P("carnival:WS2812B_Strip","J1","WS2812B strip 1 (29 LEDs)",604.52,99.06)
@@ -119,11 +120,11 @@ def build(OUT,order=None):
     P("carnival:F_H","F1","PTC 4A",114.3,444.5)
     P("carnival:D_H","D1","1N5822",134.62,444.5)
     P("carnival:TVS_V","D2","P6KE15A",154.94,500.38)
-    P("carnival:CP_V","C9","470uF 25V",127.0,500.38); P("carnival:C_V","C10","100nF",139.7,500.38)   # +12V reservoir + fast spikes
+    P("carnival:CP_V","C9","470uF 25V",127.0,500.38); P("carnival:C_V","C10","100nF 50V",139.7,500.38)   # +12V reservoir + fast spikes
     P("carnival:Buck_Module_Phys","U2","XL4015 buck, set 5.0 V",182.88,480.06)
     P("power:PWR_FLAG","#FLG03","PWR_FLAG",226.06,457.2,textpad=False)
     P("carnival:C_V","C2","10uF",256.54,505.46)
-    P("carnival:C_V","C11","100nF",266.7,505.46)
+    P("carnival:C_V","C11","100nF 50V",266.7,505.46)
     P("Connector_Generic:Conn_01x02","J3","5V rail out",368.3,480.06)
     # --- troubleshooting LEDs: each one lit = that part of the circuit is alive ------------------------------
     for i,(r,rv,d,dv) in enumerate(TLEDS):

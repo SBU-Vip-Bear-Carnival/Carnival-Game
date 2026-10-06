@@ -50,7 +50,7 @@ A labelled column in the middle of the board (D7-D13). Each one lit means that p
 
 ## The circuit is rev E.5
 
-The nets are `generator/expected_full.json` (rev E.5: E.4 plus the debug LEDs), the same list the schematics in `../full` and `../clean` are checked against. `generator/pcb_map.json` says which board pad stands in for each schematic pin. Off-board parts (motors, switches, LCD, plates, PSU, buck) become connector pins. `generator/check_pcb.py` checks two things:
+The nets are `generator/expected_shield.json`: the rev E.5 net list (E.4 plus the debug LEDs), frozen from `generator/expected_full.json` at commit 2ea80f0. The schematics moved on to rev E.6 (protection caps C9-C27, not on this board yet) and `gen5.py` rewrites `expected_full.json`, so the board reads its own frozen copy; bring the caps onto the shield by updating `expected_shield.json` on purpose. `generator/pcb_map.json` says which board pad stands in for each schematic pin. Off-board parts (motors, switches, LCD, plates, PSU, buck) become connector pins. `generator/check_pcb.py` checks two things:
 
 1. Every GIGA signal lands on the header pad that **Arduino's own template** names for it. This is independent of the mapping script: mapping one button pin to the wrong pad makes it fail.
 2. Every board pad carries exactly the net the schematic gives it.
@@ -69,4 +69,4 @@ This runs pin map → board → net check → Freerouting → GND pour → DRC. 
 
 - **MP3 row spacing** is 18.0 mm, taken from a measured community footprint ([asitwouldseem/kicad-dfplayermini](https://github.com/asitwouldseem/kicad-dfplayermini)). Clones vary, so measure yours with calipers.
 - **Height over the GIGA:** through-hole legs poke ~2 mm out of the shield's underside. With standard 8.5 mm stacking headers that clears the GIGA's USB-A jack, but check with the real board before soldering J11/J13 (left edge).
-- The pins still unconfirmed on hardware (Track 2 STEP 49 / DIR 47 / limits 29/27, LCD 22–32, MP3 on D0/D1) are copper here. If the bench moves one, change `expected_full.json` and rebuild, not the board by hand.
+- The pins still unconfirmed on hardware (Track 2 STEP 49 / DIR 47 / limits 29/27, LCD 22–32, MP3 on D0/D1) are copper here. If the bench moves one, change `expected_shield.json` (and the schematic generators) and rebuild, not the board by hand.

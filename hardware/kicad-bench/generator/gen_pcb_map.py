@@ -1,4 +1,4 @@
-# Writes pcb_map.json: every schematic pin in expected_full.json -> the board pad that stands for it.
+# Writes pcb_map.json: every schematic pin in expected_shield.json (the shield's frozen rev E.5 nets) -> the board pad that stands for it.
 # The GIGA's pins land on its headers; off-board parts (motors, switches, LCD, plates, PSU, buck) on connector pins.
 # Runs on normal python3 (gen4.py needs 3.12); gen_pcb.py runs on KiCad's 3.9 and only reads the json.
 import json
@@ -26,7 +26,7 @@ m.update({"LS1.1": "J14.1", "LS1.2": "J14.2", "PP1.1": "J13.1", "PP1.2": "J13.2"
           "PS1.1": "J4.1", "PS1.2": "J4.2", "SW10.1": "J5.2", "SW10.2": "J5.1"})   # a switch has no polarity: PSU+ on the pin beside J4
 for p in "1234": m[f"U2.{p}"] = f"J6.{p}"                              # buck: IN+, IN-, OUT+, OUT-
 
-for pins in json.load(open("expected_full.json")).values():
+for pins in json.load(open("expected_shield.json")).values():
     for sp in pins:
         ref, pin = sp.split(".", 1)
         if ref == "A1": m[sp] = GIGA[name[pin]]

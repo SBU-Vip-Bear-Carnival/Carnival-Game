@@ -39,16 +39,20 @@ class Diagram:
     def block(s,x0,y0,x1,y1):
         for gx in range(gc(min(x0,x1)),gc(max(x0,x1))+1):
             for gy in range(gc(min(y0,y1)),gc(max(y0,y1))+1): s.occ[(gx,gy)]=[None,'B']
-    def part(s,lid,ref,value,x,y,unit=1,textpad=True,stub=2):
+    def part(s,lid,ref,value,x,y,unit=1,textpad=True,stub=2,lab=None):
+        # lab=(dx,dy): put ref + value beside the part, left-justified at that offset, instead of above/below it
         sym=s.sh.libdef(lid); (bx0,by0,bx1,by1),ps=geom(sym,unit)
         toppins=any(a==270 for *_,a in ps)                 # pins leave through the top edge
         if toppins:
-            pbot=min([by0]+[py for _,_,_,py,_ in ps]); lab=(0,-pbot+5.08); ty=y-pbot+2.54
+            pbot=min([by0]+[py for _,_,_,py,_ in ps]); auto=(0,-pbot+5.08); ty=y-pbot+2.54
         else:
-            ptop=max([by1]+[py for _,_,_,py,_ in ps]); lab=(0,-ptop-7.62); ty=y-ptop-10.16
+            ptop=max([by1]+[py for _,_,_,py,_ in ps]); auto=(0,-ptop-7.62); ty=y-ptop-10.16
+        side=lab is not None
+        if not side: lab=auto
         s.sh.place(lid,ref,value,x,y,{},unit=unit,lab=lab)
         s.block(x+bx0,y-by1,x+bx1,y-by0)
-        if textpad: s.block(x-len(value)*0.6,ty,x+len(value)*0.6,ty+5.08)
+        if textpad and side: s.block(x+lab[0],y+lab[1]-1.27,x+lab[0]+max(len(value),len(str(ref)))*1.0,y+lab[1]+G+1.27)
+        elif textpad: s.block(x-len(value)*0.6,ty,x+len(value)*0.6,ty+5.08)
         for num,*_ in ps: s.stublen[(ref if not isinstance(ref,tuple) else ref[0],num)]=stub
         for num,nm,px,py,a in ps:
             ex,ey=x+px,y-py

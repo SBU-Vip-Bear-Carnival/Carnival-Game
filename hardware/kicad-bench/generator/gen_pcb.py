@@ -1,7 +1,8 @@
 # Shield PCB: plugs straight onto the GIGA's headers (like a Pi HAT), every off-board part on a connector.
 # Run with KiCad's own Python (it has pcbnew):
 #   /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 gen_pcb.py ../shield
-# Nets come from expected_full.json (the same list the schematics are checked against); pcb_map.json says which board
+# Nets come from expected_shield.json: the rev E.5 net list, frozen from expected_full.json at 2ea80f0, so a schematic
+# rev (E.6 added C9-C27 with no footprints) cannot change the board until the shield is revised on purpose; pcb_map.json says which board
 # pad stands for which schematic pin. Off-board parts (motors, switches, LCD, plates, PSU, buck) become connector pins.
 import sys, os, json, pcbnew
 
@@ -77,7 +78,7 @@ def sockets(f, gap):
 exec(open(os.path.join(HERE, "pcb_layout.py")).read())   # place(...) calls: positions live apart from the logic
 
 # --- nets -----------------------------------------------------------------------------------------------------
-expected = json.load(open(os.path.join(HERE, "expected_full.json")))
+expected = json.load(open(os.path.join(HERE, "expected_shield.json")))
 cmap = json.load(open(os.path.join(HERE, "pcb_map.json")))   # schematic "REF.PIN" -> board "REF.PIN" (gen_pcb_map.py)
 def board_pad(sp):
     return tuple(cmap[sp].split(".", 1)) if sp in cmap else tuple(sp.split(".", 1))   # on-board parts keep their ref
