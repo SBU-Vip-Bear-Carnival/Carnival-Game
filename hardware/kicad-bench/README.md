@@ -5,7 +5,7 @@ Two versions of the same wiring:
 | Folder | What it is |
 |---|---|
 | `full/` | **One A1 wiring diagram.** Every part drawn like the real hardware (the GIGA board with **every header pin** from Arduino's ABX00063 full pinout, TMC2209 StepSticks, NEMA17s, lever microswitches, 16x2 LCD module, MP3-TF-16P, WS2812B strip, buck, PSU, two pressure plates) and **every connection drawn as a real wire**; ground is the ground symbol at each pin. A dot is a joint; lines that cross without a dot do not touch. Every used GIGA pin has its signal name on its lead, and signal groups are colour-coded. |
-| `clean/` | **Multi-page conventional schematic** (rev E.4): page 1 is an overview (bench notes + one sheet box per block), pages 2-11 are one block each on A4 (power, driver 1, driver 2, motors + limits, buttons, LCD, LED strips, plates, audio, GIGA pins). Pages connect by global labels with the wiring diagram's net names, rails by power symbols. Same refs and connections as `full/`. |
+| `clean/` | **Multi-page conventional schematic** (rev E.6): page 1 is an overview (bench notes + one sheet box per block), pages 2-11 are one block each on A4 (power, driver 1, driver 2, motors + limits, buttons, LCD, LED strips, plates, audio, GIGA pins). Pages connect by global labels with the wiring diagram's net names, rails by power symbols. Same refs and connections as `full/`. |
 | `simplified/` | One page, only the pins in use. Same connections as `full/`. |
 | `shield/` | **The PCB**: a GIGA shield that plugs straight onto the headers (like a Pi HAT), with every off-board part on a labelled connector. Same nets as `full/`, checked pin for pin. See `shield/README.md`. |
 
@@ -20,6 +20,10 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 **Rev E.4 (`full/` only), 2026-10-02:** a **second WS2812B strip** (J2): data from **D12** → 330 Ω (R13) → DIN, +5V from the buck (never the GIGA 5V pin), 1000 µF (C8) across its input; strip 1's C4 was already 1000 µF. Two strips share the 5 V buck: at brightness 120 / 29 LEDs each it is fine; full white on long strips can exceed the buck's 3 A. **Motor back-feed protection per driver:** +12V → 1N5822 (D3 / D4) → VM1 / VM2, P6KE18A TVS (D5 / D6) from each VM to GND, the 100 µF VM cap on the driver side. Pushing the carriage by hand makes the motor a generator; the series Schottky stops that voltage reaching the 12 V rail (GIGA VIN, buck, other driver) and the TVS clamps it below the TMC2209's 29 V VM limit. **Readable buses:** every wire in the LCD, button, limit and STEP/DIR/EN groups has its own colour (key at the top of the sheet), is named at both ends of every straight run, and the router spreads parallel wires apart where there is room; the LCD header pins carry their signal names on longer leads.
 
 **Rev E.5 (`full/` and `clean/`), 2026-10-05: troubleshooting LEDs.** Seven indicator LEDs, each lit when its part of the circuit is alive: **12V** (after the fuse and polarity diode, 4.7k, green), **5V** (buck output, 1k, green), **3V3** (GIGA, 470 Ω, green), **VM1 / VM2** (each driver's motor supply after its 1N5822, 4.7k, yellow; they also glow when a carriage is pushed by hand), and two for the firmware, **STATUS on D34** and **FAULT on D36** (470 Ω, red, pin HIGH = on). D34/D36 are free in both the GIGA bench sketches and `firmware/carnival`. `clean/` has them on page 12. 12V lit but a VM dark means that driver's 1N5822 is open; 12V lit but 5V dark means the buck.
+
+**Rev E.6 (`full/` and `clean/`), 2026-10-06: protection caps.** Two TMC2209 drivers died on the bench, so every rail, driver and long input line gets a capacitor to GND (same refs and nets in both schematics; each sheet has a **WHY THE CAPS** note, page 2 in `clean/`). **C9** 470 µF 25 V on +12V after D1: rail reservoir, damps the ringing when the brick is plugged in and feeds the buck and both drivers; **C10** 100 nF on +12V for the fast spikes the electrolytic is too slow for; **C11** 100 nF on +5V next to C2 (buck output). **C12 / C13** 100 nF on VM1 / VM2 at each driver (C1 / C5 stay the bulk caps); **C14 / C15** 100 nF on +3V3 at U1 / U4 VIO. **C16** 100 µF 10 V + **C17** 100 nF on +5V at the MP3 module: its amp pulls current spikes (pops, brownout resets). **C18** 100 nF on +5V at the LCD (garbage characters from motor noise). **C19-C22** 100 nF on LIM_HOME1 / LIM_END1 / LIM_HOME2 / LIM_END2, on the GIGA side of R9-R12: with the 1k an RC filter (~0.1 ms) against noise on switch cables that run beside the motor wires, and debounce; with INPUT_PULLUP (~40k) the pin rises in ~4 ms when a switch opens, fine for the firmware. **C23-C27** 100 nF on the five button lines: debounce + ESD. `generator/check_caps.py` checks all 19 in an exported netlist. **The shield PCB (`shield/`) is still rev E.5 and does NOT have these caps yet.**
+
+**BOM added in rev E.6:** 1× 470 µF 25 V electrolytic, 1× 100 µF 10 V electrolytic, 17× 100 nF ceramic (19 caps).
 
 **BOM added in rev E.4:** 2× 1N5822 Schottky, 2× P6KE18A TVS, 1× 330 Ω resistor, 1× 1000 µF 10 V electrolytic, 1× 3-pin WS2812B strip connector (strip 2).
 
@@ -37,6 +41,7 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 cd generator && python3 gen_clean.py ../clean
 kicad-cli sch export netlist --format kicadxml -o clean.xml ../clean/carnival_clean.kicad_sch
 python3 checkflat.py clean.xml expected_full.json     # 66/66 exact, no shorts
+python3 check_caps.py clean.xml                       # the 19 rev E.6 caps (same for full.xml)
 kicad-cli sch export pdf -o ../clean/carnival_clean.pdf ../clean/carnival_clean.kicad_sch
 ```
 
@@ -44,7 +49,7 @@ kicad-cli sch export pdf -o ../clean/carnival_clean.pdf ../clean/carnival_clean.
 
 `python3 generator/export_pdfs.py` (needs ghostscript) splits the multi-page clean PDF into one file per block page and builds the combined file:
 
-- `Carnival Game schematics rev E.5 - everything.pdf` (13 pages: full wiring diagram, clean overview, then the eleven block pages)
+- `Carnival Game schematics rev E.6 - everything.pdf` (13 pages: full wiring diagram, clean overview, then the eleven block pages)
 - `01 Power input.pdf`, `02 Motor driver 1.pdf`, `03 Motor driver 2.pdf`, `04 Motors and limit switches.pdf`, `05 Buttons.pdf`, `06 LCD.pdf`, `07 LED strips.pdf`, `08 Pressure plates.pdf`, `09 Audio.pdf`, `10 GIGA pins.pdf`, `11 Troubleshooting LEDs.pdf`
 
 ## generator/

@@ -11,5 +11,5 @@ def gs(*a): subprocess.run(["gs","-q","-dBATCH","-dNOPAUSE","-dSAFER","-sDEVICE=
 os.makedirs(OUT,exist_ok=True)
 for i,name in enumerate(NAMES,2):
     gs(f"-sOutputFile={os.path.join(OUT,name+'.pdf')}",f"-dFirstPage={i}",f"-dLastPage={i}",CLEAN)
-gs(f"-sOutputFile={os.path.join(OUT,'Carnival Game schematics rev E.5 - everything.pdf')}",FULL,CLEAN)
+gs(f"-sOutputFile={os.path.join(OUT,'Carnival Game schematics rev E.6 - everything.pdf')}",FULL,CLEAN)
 print("\n".join(sorted(os.listdir(OUT))))

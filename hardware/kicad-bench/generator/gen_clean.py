@@ -117,7 +117,7 @@ BOXES=[]
 
 # ---- the sheet --------------------------------------------------------------------------------------
 def giga():
-    BOX(147.32,149.86,337.82,269.24,"ARDUINO GIGA R1 WiFi (pins in use)")
+    BOX(147.32,149.86,342.9,269.24,"ARDUINO GIGA R1 WiFi (pins in use)")
     x,y=241.3,209.55
     P("carnival:GIGA_R1_Used","A1","Arduino GIGA R1 WiFi",x,y,conns={
         "L11":"pwr:+12V^","L7":"~~~pwr:+3V3^","L9":"pwr:GND",
@@ -136,7 +136,7 @@ def flagged(name,x,y):
         sh.items[fl]=sh.items[fl].replace(f'(at {x:.2f} {y+G:.2f} 0)',f'(at {x:.2f} {y+G:.2f} 180)',1)
 
 def power():
-    BOX(10.16,43.18,205.74,142.24,"POWER INPUT & PROTECTION")
+    BOX(10.16,43.18,218.44,167.64,"POWER INPUT & PROTECTION")
     y=73.66
     P("Connector:Barrel_Jack","PS1","12 V 5 A brick",22.86,y+G,conns={"2":"pwr:GNDv"},lab=(0,-8.89,""))
     P("Switch:SW_SPST","SW10","Power switch",43.18,y,lab="t")
@@ -145,7 +145,9 @@ def power():
     P("Device:D_Zener","D2","P6KE15A TVS",81.28,y+3.81,rot=270,conns={"2":"pwr:GND"},lab="r")
     W(pt("PS1","1"),pt("SW10","1")); W(pt("SW10","2"),pt("F1","1")); W(pt("F1","2"),pt("D1","2"))
     W(pt("D1","1"),(91.44,y)); J(81.28,y); PWR("+12V",91.44,y,(0,-1))
-    T("PS1 -> SW10 rocker -> F1 resettable fuse ->\nD1 blocks a reversed brick -> +12V.\nD2 clamps spikes on the 12 V rail.",15.24,96.52)
+    P("Device:C_Polarized","C9","470uF 25V",45.72,88.9,conns={"1":"pwr:+12V","2":"pwr:GND"},lab="r")   # rail reservoir after D1
+    P("Device:C","C10","100nF",66.04,88.9,conns={"1":"pwr:+12V","2":"pwr:GND"},lab="r")
+    T("PS1 -> SW10 rocker -> F1 resettable fuse ->\nD1 blocks a reversed brick -> +12V.\nD2 clamps spikes on the 12 V rail.",15.24,104.14)
     # 12 V monitor on A2: +12V / 11
     P("Device:R_US","R6","100k",106.68,80.01,conns={"1":"pwr:+12V"},lab="l")
     P("Device:R_US","R7","10k",106.68,90.17,conns={"2":"pwr:GND"},lab="l")
@@ -154,9 +156,12 @@ def power():
     # buck 12 -> 5 V
     P("carnival:Buck_Module","U2","Buck 12 V -> 5 V (XL4015, 3 A)",144.78,76.2,conns={"1":"pwr:+12V^","2":"pwr:GNDv","3":"pwr:+5V^","4":"pwr:GNDv"},lab=(0,10.16,""))
     P("Device:C","C2","10uF",167.64,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
-    P("Connector_Generic:Conn_01x02","J3","5 V rail out",187.96,73.66,conns={"1":"pwr:+5V^","2":"pwr:GNDv"},lab=(2.54,1.27,"left"))
+    P("Device:C","C11","100nF",180.34,77.47,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
+    P("Connector_Generic:Conn_01x02","J3","5 V rail out",198.12,73.66,conns={"1":"pwr:+5V^","2":"pwr:GNDv"},lab=(2.54,1.27,"left"))
     T("ERC power flags (mark each rail as driven):",15.24,119.38)
     for i,n in enumerate(("+12V","+5V","GND")): flagged(n,25.4+i*15.24,129.54)
+    T(CAPS_TITLE,15.24,142.24,1.5,True)
+    T(CAPS_WHY,15.24,146.05)
 
 def driver(t):
     xd,u,c,dd,tv={1:(248.92,"U1","C1","D3","D5"),2:(477.52,"U4","C5","D4","D6")}[t]
@@ -167,19 +172,24 @@ def driver(t):
         "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":"NC","18":"NC","19":"NC",
         "10":"~~~~~pwr:GND","11":f"M{t}_A2","12":f"M{t}_A1","13":f"M{t}_B1","14":f"M{t}_B2","15":"pwr:+3V3","16":"pwr:GNDv"},lab=(0,-25.4,""))
     vm=pt(u,"9"); yr=yd-30.48
-    W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+62.23,yr))
+    W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+77.47,yr))
     P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
-    P("Device:D_Zener",tv,"P6KE18A TVS",xd+43.18,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+43.18,yr)
-    P("Diode:1N5822",dd,"1N5822",xd+66.04,yr,conns={"2":"pwr:+12V^"},lab="t")
-    GL(f"VM{t}",xd+53.34,yr,0,-1)   # global: the VM LED on the troubleshooting page taps it
+    cv,cl={1:("C12","C14"),2:("C13","C15")}[t]
+    P("Device:C",cv,"100nF",xd+40.64,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+40.64,yr)       # fast spikes; the 100uF stays the bulk cap
+    P("Device:D_Zener",tv,"P6KE18A TVS",xd+55.88,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+55.88,yr)
+    P("Diode:1N5822",dd,"1N5822",xd+81.28,yr,conns={"2":"pwr:+12V^"},lab="t")
+    GL(f"VM{t}",xd+50.8,yr,0,-1)   # global: the VM LED on the troubleshooting page taps it
+    P("Device:C",cl,"100nF",xd+30.48,yd+12.7,conns={"1":"pwr:+3V3","2":"pwr:GND"},lab="r")     # logic decoupling at VIO
     T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
     if t==2:
         T("D4 / D6 / C5: same back-feed protection as driver 1,\nsee page 3 (WHY THESE 3 PARTS).",xd+25.4,yd-5.08,1.27,True)
+        T("C13 100nF on VM2: fast spikes.\nC15 100nF on +3V3 at VIO: logic\ndecoupling. See page 2 (WHY THE CAPS).",xd+45.72,yd+12.7)
         T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",xd-22.86,yd+30.48)
     else:
-        T("WHY THESE 3 PARTS (per driver)",330.2,50.8,1.5,True)
-        T(WHY,330.2,55.88)
-        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",330.2,88.9)
+        T("WHY THESE 3 PARTS (per driver)",342.9,50.8,1.5,True)
+        T(WHY,342.9,55.88)
+        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",342.9,88.9)
+        T("C12 100nF on VM1: fast spikes the 100uF is too slow for (C1 stays the bulk cap).\nC14 100nF on +3V3 at VIO: logic decoupling. See page 2 (WHY THE CAPS).",342.9,99.06)
 
 WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back\n"
      "through the driver onto the 12 V rail and can half-power the GIGA, LEDs and the other driver.\n"
@@ -191,6 +201,17 @@ WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage
      "    small spikes; stepsticks without one die from supply spikes.\n"
      "Still never plug/unplug a motor with power on.")
 
+CAPS_TITLE="WHY THE CAPS (rev E.6): two TMC2209 drivers died on the bench. Each cap runs from its net to GND."
+CAPS_WHY=("C9 470uF 25V on +12V, after D1: rail reservoir. Damps the ringing when the brick is plugged in; feeds the buck and both drivers.\n"
+          "C10 100nF on +12V: the fast spikes the electrolytic is too slow for.   C11 100nF on +5V, next to C2: buck output decoupling.\n"
+          "C12 / C13 100nF on VM1 / VM2 (pages 3, 4): fast spikes at the driver. C1 / C5 stay the bulk caps.\n"
+          "C14 / C15 100nF on +3V3 at U1 / U4 VIO (pages 3, 4): logic decoupling at the driver.\n"
+          "C16 100uF 10V + C17 100nF on +5V at the MP3 module (page 10): its amp pulls current spikes. Stops pops and brownout resets.\n"
+          "C18 100nF on +5V at the LCD (page 7): no garbage characters from motor noise on 5 V.\n"
+          "C19-C22 100nF on the limit lines, GIGA side of the 1k (page 5): RC filter (~0.1 ms) with the 1k, since the switch cables\n"
+          "    run beside the motor wires; also debounces. INPUT_PULLUP (~40k) + 100nF: the pin rises in ~4 ms. Fine for the firmware.\n"
+          "C23-C27 100nF on the five button lines (page 6): debounce + ESD (people touch these buttons).")
+
 def motors():
     BOX(347.98,149.86,584.2,269.24,"MOTORS + LIMIT SWITCHES")
     for t,xa,m,rows in ((1,350.52,"M1",(("SW6","R9","LIM_HOME1","START / HOME (pin 25)"),("SW7","R10","LIM_END1","FINISH / END (pin 23)"))),
@@ -200,12 +221,16 @@ def motors():
         for i,(sw,r,net,what) in enumerate(rows):
             yl=203.2+i*20.32; xr=xa+27.94
             P("Device:R_US",r,"1k",xr,yl,rot=90,conns={"1":net},lab="t")
+            xc=pt(r,"1")[0]-G; cr="C"+str(19+int(r[1:])-9)     # GIGA side of the 1k: RC filter + debounce
+            P("Device:C",cr,"100nF",xc,yl+6.35,conns={"2":"pwr:GND"},lab="l"); W((xc,yl),pt(cr,"1")); J(xc,yl)
             xs=xr+13.97
             P("carnival:Limit_Microswitch",sw,what,xs,yl+G,conns={"3":"NC","1":"pwr:GNDv"},lab=(11.43,-G,"left"))
             W(pt(r,"2"),pt(sw,"2"))
     T("Limit switches CONFIRMED 2026-10-02, wired NC: C -> GND, NC -> 1k -> GIGA pin, NO unused.\n"
       "Closed at rest (pin LOW), open when pressed (pin HIGH, INPUT_PULLUP): fail-safe, a cut wire reads as pressed.\n"
-      "Track 1: pin 25 = start/home, pin 23 = finish/end; DIR HIGH drives toward 23. Coils: A = black + green, B = red + blue.",350.52,251.46)
+      "Track 1: pin 25 = start/home, pin 23 = finish/end; DIR HIGH drives toward 23. Coils: A = black + green, B = red + blue.\n"
+      "C19-C22 100nF on the GIGA side of each 1k: an RC filter (~0.1 ms) against motor noise on the long switch cables, and debounce.\n"
+      "With INPUT_PULLUP (~40k) the pin rises in ~4 ms when a switch opens: fine for the firmware.",350.52,251.46)
 
 def plates():
     BOX(10.16,149.86,137.16,269.24,"PRESSURE PLATES (A0 / A1)")
@@ -225,9 +250,10 @@ def lcd():
         "7":"NC","8":"NC","9":"NC","10":"NC","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7","15":"LCD_LED_A","16":"~~~~pwr:GND"},lab=(3.81,-21.59,"left"))
     P("Device:R_Potentiometer_US","RV1","10k contrast",xl+40.64,yl-6.35,conns={"1":"pwr:+5V","2":"LCD_V0","3":"pwr:GND"},lab="l")
     P("Device:R_US","R2","330R",xl+71.12,yl-6.35,conns={"1":"pwr:+5V","2":"LCD_LED_A"},lab="r")
+    P("Device:C","C18","100nF",xl+30.48,yl+22.86,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")   # 5 V decoupling at the LCD: motor noise = garbage characters
     for i,n in enumerate(("LCD_V0","LCD_LED_A")):   # VO and A are power-input pins on the stock symbol: flag the nets that feed them
         x,y=106.68,365.76+i*0; x+=i*20.32; W((x,y),(x+G,y)); LBL(n,x+G,y); PWR("PWR_FLAG",x,y)
-    T("RW -> GND (write only). D0-D3 unused in 4-bit mode.\nV0 contrast from RV1 (bench: fixed 12k). R2 limits the backlight.",15.24,375.92)
+    T("RW -> GND (write only). D0-D3 unused in 4-bit mode.\nV0 contrast from RV1 (bench: fixed 12k). R2 limits the backlight.\nC18 100nF on +5V at the LCD: no garbage characters from motor noise.",15.24,375.92)
 
 def audio():
     BOX(154.94,276.86,284.48,401.32,"AUDIO (MP3-TF-16P on Serial1)")
@@ -236,8 +262,10 @@ def audio():
         "16":"NC","15":"NC","14":"NC","13":"NC","12":"NC","11":"NC","10":"pwr:GNDv","9":"NC"},lab=(0,-17.78,""))
     P("Device:R_US","R3","1k",182.88,304.8,rot=90,conns={"1":"UART1_TX","2":"MP3_RX"},lab="t")
     P("Device:R_US","R8","1k",182.88,317.5,rot=90,conns={"1":"UART1_RX","2":"MP3_TX"},lab="t")
+    P("Device:C_Polarized","C16","100uF 10V",xu-7.62,yu+27.94,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="l")   # the amp's current spikes
+    P("Device:C","C17","100nF",xu+2.54,yu+27.94,conns={"1":"pwr:+5V","2":"pwr:GND"},lab="r")
     P("Device:Speaker","LS1","Speaker 8R 3W",187.96,349.25,conns={"1":"SPK_P","2":"SPK_N"},lab=(5.08,-6.35,"left"))
-    T("D1/TX0 -> 1k -> MP3 RX, MP3 TX -> 1k -> D0/RX0\n(1k protects the 3.3 V GIGA pins).",160.02,375.92)
+    T("D1/TX0 -> 1k -> MP3 RX, MP3 TX -> 1k -> D0/RX0\n(1k protects the 3.3 V GIGA pins).\nC16 100uF + C17 100nF on +5V at U5: the amp pulls\ncurrent spikes; stops pops and brownout resets.",160.02,375.92)
 
 def leds():
     BOX(292.1,276.86,414.02,401.32,"LED STRIPS (WS2812B)")
@@ -266,14 +294,16 @@ def debug_leds():
       "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,76.2)
 
 def controls():
-    BOX(421.64,276.86,584.2,368.3,"CONTROLS (buttons to GND, INPUT_PULLUP)")
+    BOX(421.64,276.86,584.2,414.02,"CONTROLS (buttons to GND, INPUT_PULLUP)")
     for i,(sw,v) in enumerate((("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE"))):
-        y=294.64+i*12.7
-        P("Switch:SW_Push",sw,v,477.52,y,conns={"1":"BTN_"+v,"2":"pwr:GNDv"},lab=(12.7,-1.27,"left"))
-    T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.",426.72,358.14)
+        y=294.64+i*22.86
+        P("Switch:SW_Push",sw,v,477.52,y,conns={"1":"~~~BTN_"+v,"2":"pwr:GNDv"},lab=(12.7,-1.27,"left"))
+        c=f"C{23+i}"; xc=pt(sw,"1")[0]-2*G       # debounce + ESD on the line people touch
+        P("Device:C",c,"100nF",xc,y+6.35,conns={"2":"pwr:GND"},lab="r"); W((xc,y),pt(c,"1")); J(xc,y)
+    T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,403.86)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.5)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.6)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -283,7 +313,8 @@ def header():
       "Pin 25 = start/home, pin 23 = finish/end; DIR HIGH drives toward 23.\n"
       "LED strips 1 and 2: 29 LEDs each. Not yet confirmed on hardware: EN 31/33, the A2 monitor, Track 2, LCD and MP3 pins. "
       "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.\n"
-      "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).",15.24,31.75)
+      "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).\n"
+      "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
@@ -296,7 +327,7 @@ def build(OUT):
     # root = overview page (header notes + one sheet symbol per block); each block is its own A4 page
     global sh
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ=PROJ; root=str(uuid.uuid4())
-    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-10-05"
+    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-10-06"
     sh=rs; header()
     T("Each box is a page (double-click it in KiCad, or see the next PDF pages). Signals cross pages by GLOBAL LABEL name; rails by power symbol.",15.24,42.0,1.5,True)
     grid={"power":(20.32,60.96),"plates":(20.32,111.76),"buttons":(20.32,162.56),"lcd":(20.32,213.36),
@@ -304,10 +335,10 @@ def build(OUT):
     w,h=76.2,22.86
     for n,(name,title,fn) in enumerate(PAGES,2):
         su=str(uuid.uuid4()); x,y=grid[name]; hh=50.8 if name=="giga" else h
-        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-10-05"
+        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-10-06"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.5",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.6",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -319,7 +350,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.5",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.6",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":

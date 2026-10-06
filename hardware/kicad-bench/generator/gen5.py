@@ -48,6 +48,16 @@ WHY_BODY=("Pushing the carriage by hand turns the motor into a generator; its vo
           "stepsticks without one die from supply spikes.\n"
           "Still never plug/unplug a motor with power on.")
 
+CAPS_TITLE="WHY THE CAPS (rev E.6): two TMC2209 drivers died on the bench. Each cap runs from its net to GND."
+CAPS_BODY=("C9 470uF 25V on +12V, after D1: rail reservoir. Damps the ringing when the brick is plugged in; feeds the buck and both drivers.\n"
+           "C10 100nF on +12V: the fast spikes the electrolytic is too slow for.   C11 100nF on +5V, next to C2: high-frequency decoupling of the buck output.\n"
+           "C12 / C13 100nF on VM1 / VM2, at each driver: fast spikes. C1 / C5 stay the bulk caps.   C14 / C15 100nF on +3V3 at U1 / U4 VIO: logic decoupling.\n"
+           "C16 100uF 10V + C17 100nF on +5V at the MP3 module (U5): its amp pulls current spikes. Stops pops and brownout resets.\n"
+           "C18 100nF on +5V at the LCD: no garbage characters from motor noise on 5 V.\n"
+           "C19-C22 100nF on LIM_HOME1 / LIM_END1 / LIM_HOME2 / LIM_END2, on the GIGA side of the 1k: with the 1k an RC filter (~0.1 ms).\n"
+           "    The switch cables run beside the motor wires; it also debounces. With INPUT_PULLUP (~40k) the pin rises in ~4 ms when a switch opens: fine for the firmware.\n"
+           "C23-C27 100nF on the five button lines: debounce + ESD (people touch these buttons).")
+
 # troubleshooting LEDs: (resistor, value, LED, what it shows), fed from -> net name
 TLEDS=[("R14","4.7k","D7","12V green"),("R15","1k","D8","5V green"),("R16","470R","D9","3V3 green"),
        ("R17","4.7k","D10","VM1 yellow"),("R18","4.7k","D11","VM2 yellow"),("R19","470R","D12","STATUS red (D34)"),("R20","470R","D13","FAULT red (D36)")]
@@ -65,24 +75,30 @@ def build(OUT,order=None):
         P("carnival:GIGA_R1_WiFi","A1","GIGA header",x,y,unit=u)
     # --- controls, drivers, motors, limit switches ----------------------------------------
     for i,(r,v) in enumerate([("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE")]):
-        P("Switch:SW_Push",r,v,487.68,139.7+i*15.24)
+        P("Switch:SW_Push",r,v,487.68,139.7+i*25.4)
+        P("carnival:C_V",f"C{23+i}","100nF",472.44,139.7+i*25.4+10.16)     # debounce + ESD on each button line
     for t,(y,u,m,c,sa,sb,dd,tv) in {1:(254.0,"U1","M1","C1","SW6","SW7","D3","D5"),2:(365.76,"U4","M2","C5","SW8","SW9","D4","D6")}.items():
         P("carnival:TMC2209_StepStick",u,f"TMC2209 driver {t}",574.04,y,stub=3)
         P("carnival:Stepper_NEMA17",m,f"Track {t} motor",678.18,y+2.54,stub=3)
         P("carnival:CP_V",c,"100uF 25V",538.48,y-33.02)
         P("carnival:D_H",dd,"1N5822",510.54,y-45.72)
         P("carnival:TVS_V",tv,"P6KE18A",523.24,y-33.02)
+        P("carnival:C_V",{"U1":"C12","U4":"C13"}[u],"100nF",551.18,y-33.02)   # fast spikes at the driver; C1/C5 stay the bulk cap
+        P("carnival:C_V",{"U1":"C14","U4":"C15"}[u],"100nF",596.9,y+25.4)     # +3V3 logic decoupling at VIO
         P("carnival:Microswitch",sa,f"Track {t} HOME limit",764.54,y-20.32,stub=3)
         P("carnival:Microswitch",sb,f"Track {t} END limit",764.54,y+30.48,stub=3)
     for r,y in (("R9",254.0-20.32),("R10",254.0+30.48),("R11",365.76-20.32),("R12",365.76+30.48)):
         P("carnival:R_H",r,"1k",741.68,y+15.24)
+        P("carnival:C_V","C"+str(19+int(r[1:])-9),"100nF",728.98,y+25.4)   # GIGA side of the 1k: RC filter + debounce
     # --- screen, audio, LED strip -------------------------------------------------------------
     P("carnival:LCD1602_Module","DS1","16x2 LCD",149.86,165.1,stub=6)
     P("carnival:POT_V","RV1","10k contrast",78.74,114.3)
     P("carnival:R_V","R2","330R",99.06,114.3)
+    P("carnival:C_V","C18","100nF",101.6,139.7)       # +5V decoupling at the LCD
     P("carnival:MP3_TF_16P_Module","U5","MP3-TF-16P",139.7,370.84)
     P("carnival:R_H","R3","1k",99.06,342.9)
     P("carnival:R_H","R8","1k",99.06,355.6)
+    P("carnival:CP_V","C16","100uF 10V",111.76,401.32); P("carnival:C_V","C17","100nF",121.92,401.32)   # the MP3 amp's current spikes
     P("Device:Speaker","LS1","Speaker 8R 3W",78.74,393.7)
     P("carnival:R_H","R1","330R",561.34,99.06)
     P("carnival:WS2812B_Strip","J1","WS2812B strip 1 (29 LEDs)",604.52,99.06)
@@ -103,9 +119,11 @@ def build(OUT,order=None):
     P("carnival:F_H","F1","PTC 4A",114.3,444.5)
     P("carnival:D_H","D1","1N5822",134.62,444.5)
     P("carnival:TVS_V","D2","P6KE15A",154.94,500.38)
+    P("carnival:CP_V","C9","470uF 25V",127.0,500.38); P("carnival:C_V","C10","100nF",139.7,500.38)   # +12V reservoir + fast spikes
     P("carnival:Buck_Module_Phys","U2","XL4015 buck, set 5.0 V",182.88,480.06)
     P("power:PWR_FLAG","#FLG03","PWR_FLAG",226.06,457.2,textpad=False)
     P("carnival:C_V","C2","10uF",256.54,505.46)
+    P("carnival:C_V","C11","100nF",266.7,505.46)
     P("Connector_Generic:Conn_01x02","J3","5V rail out",368.3,480.06)
     # --- troubleshooting LEDs: each one lit = that part of the circuit is alive ------------------------------
     for i,(r,rv,d,dv) in enumerate(TLEDS):
@@ -113,12 +131,14 @@ def build(OUT,order=None):
     for f in ("#FLG01","#FLG02","#FLG03"):     # a flag's wire leaves downward, under the flag
         gx,gy,_,_=D.pinpos[(f,"1")]; D.pinpos[(f,"1")]=(gx,gy,0,1)
 
+    D.block(645.16,147.32,812.8,177.8)      # keep wires off the WHY THE CAPS note
+    D.block(548.64,308.61,594.36,312.42)    # ... and off "D4 / D6 / C5: same for Track 2"
     A=lambda name,i=0:("A1",NUM[name][i])
     N=D.net
-    for d,sw in (("D43","SW1"),("D41","SW2"),("D39","SW3"),("D37","SW4"),("D35","SW5")): N("BTN_"+{"SW1":"FORWARD","SW2":"STOP","SW3":"SLOWER","SW4":"FASTER","SW5":"REVERSE"}[sw],A(d),(sw,"1"))
+    for d,sw in (("D43","SW1"),("D41","SW2"),("D39","SW3"),("D37","SW4"),("D35","SW5")): N("BTN_"+{"SW1":"FORWARD","SW2":"STOP","SW3":"SLOWER","SW4":"FASTER","SW5":"REVERSE"}[sw],A(d),(sw,"1"),("C"+str(22+int(sw[2:])),"1"))
     N("STEP1",A("D53"),("U1","2")); N("DIR1",A("D51"),("U1","1")); N("STEP2",A("D49"),("U4","2")); N("DIR2",A("D47"),("U4","1"))
     for n,d,r,sw in (("LIM_HOME1","D25","R9","SW6"),("LIM_END1","D23","R10","SW7"),("LIM_HOME2","D29","R11","SW8"),("LIM_END2","D27","R12","SW9")):
-        N(n,A(d),(r,"1")); N(n+"_SW",(r,"2"),(sw,"2"))   # wired NC (confirmed 2026-10-02): signal on NC, C to GND
+        N(n,A(d),(r,"1"),("C"+str(19+int(r[1:])-9),"1")); N(n+"_SW",(r,"2"),(sw,"2"))   # wired NC (confirmed 2026-10-02): signal on NC, C to GND
     N("EN1",A("D31"),("U1","8")); N("EN2",A("D33"),("U4","8"))
     N("VSENSE",A("A2/D78"),("R6","2"),("R7","1"))
     for d,p in (("D22","4"),("D24","6"),("D26","11"),("D28","12"),("D30","13"),("D32","14")): N({"4":"LCD_RS","6":"LCD_E","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7"}[p],A(d),("DS1",p))
@@ -131,18 +151,18 @@ def build(OUT,order=None):
     for t,u,m in ((1,"U1","M1"),(2,"U4","M2")):
         for dp,mp,c in (("12","1","A1"),("11","2","A2"),("13","3","B1"),("14","4","B2")): N(f"M{t}_{c}",(u,dp),(m,mp))
     N("+12V_IN",("PS1","1"),("#FLG01","1"),("SW10","1")); N("+12V_SW",("SW10","2"),("F1","1")); N("+12V_F",("F1","2"),("D1","2"))
-    N("+12V",("D1","1"),("D2","1"),("R6","1"),("U2","1"),("A1","L11"),("D3","2"),("D4","2"),("R14","1"))
-    N("VM1",("D3","1"),("D5","1"),("C1","1"),("U1","9"),("R17","1")); N("VM2",("D4","1"),("D6","1"),("C5","1"),("U4","9"),("R18","1"))
+    N("+12V",("D1","1"),("D2","1"),("R6","1"),("U2","1"),("A1","L11"),("D3","2"),("D4","2"),("R14","1"),("C9","1"),("C10","1"))
+    N("VM1",("D3","1"),("D5","1"),("C1","1"),("U1","9"),("R17","1"),("C12","1")); N("VM2",("D4","1"),("D6","1"),("C5","1"),("U4","9"),("R18","1"),("C13","1"))
     N("STATUS",A("D34"),("R19","1")); N("FAULT",A("D36"),("R20","1"))
     for r,_,d,_ in TLEDS: N(TLED_NET[r],(r,"2"),(d,"2"))
-    N("+5V",("U2","3"),("#FLG03","1"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"),("C8","1"),("J2","1"),("R15","1"))
-    N("+3V3",A("3V3"),("U1","15"),("U4","15"),("R4","1"),("R5","1"),("R16","1"))
+    N("+5V",("U2","3"),("#FLG03","1"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"),("C8","1"),("J2","1"),("R15","1"),("C11","1"),("C16","1"),("C17","1"),("C18","1"))
+    N("+3V3",A("3V3"),("U1","15"),("U4","15"),("R4","1"),("R5","1"),("R16","1"),("C14","1"),("C15","1"))
     N("GND",("PS1","2"),("#FLG02","1"),("U2","2"),("U2","4"),("C2","2"),("J3","2"),("D2","2"),("R7","2"),("A1","L9"),
       ("RV1","3"),("DS1","1"),("DS1","5"),("DS1","16"),("U5","7"),("U5","10"),
       *[(sw,"2") for sw in ("SW1","SW2","SW3","SW4","SW5")],
       *[(u,p) for u in ("U1","U4") for p in ("7","6","10","16")],("C1","2"),("C5","2"),
       *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("J2","3"),("C8","2"),("D5","2"),("D6","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"),
-      *[(d,"1") for _,_,d,_ in TLEDS])
+      *[(d,"1") for _,_,d,_ in TLEDS],*[(f"C{i}","2") for i in range(9,28)])
     sig=[n for n in D.nets if n not in ("+12V","+5V","+3V3","GND")]
     D.symnets={"GND"}
     fails=D.run(order or sig+["+12V","+3V3","+5V"])
@@ -173,11 +193,15 @@ def build(OUT,order=None):
             "Track 1: pin 25 = start/home switch, pin 23 = finish/end switch. DIR HIGH drives the carriage toward 23 (the finish end). LED strips 1 and 2: 29 LEDs each (the count is set per build in the firmware).\n"
             "TROUBLESHOOTING LEDS (rev E.5): lit = alive. 12V (after fuse + polarity diode), 5V (buck out), 3V3 (GIGA), VM1 / VM2 (each driver's motor supply, after its back-feed diode;\n"
             "they also glow when a carriage is pushed by hand). STATUS on D34 and FAULT on D36 are the firmware's: HIGH = on. Dark 12V = PSU, switch, fuse or a reversed plug; 12V lit but VM dark = that driver's 1N5822.\n"
+            "PROTECTION CAPS (rev E.6, 2026-10-06): 470uF + 100nF on +12V, 100nF on +5V, VM1, VM2 and each driver's 3V3, 100uF + 100nF at the MP3 module, 100nF at the LCD,\n"
+            "100nF on every limit-switch and button line (GIGA side). Why each one: see WHY THE CAPS, top right.\n"
             "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 31/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
     # why-note for the per-driver back-feed parts (owner asked "why we do this"), right above Track 1's D3 / D5 / C1
     sh.text(WHY_TITLE,515.62,157.48,1.5,True)
     sh.text(WHY_BODY,515.62,161.29)
     sh.text("D4 / D6 / C5: same for Track 2",548.64,309.88,1.5,True)
+    sh.text(CAPS_TITLE,647.7,149.86,1.5,True)
+    sh.text(CAPS_BODY,647.7,153.67)
     # colour key for the bus wires: each name printed in its wire's colour
     sh.text("BUS WIRE COLOURS (each wire in a bus has its own colour; its name is printed at both ends of every straight run)",330.2,20.32,1.5,True)
     groups=[[n for n in K.BUSCOL if n.startswith(p)] for p in ("LCD_","BTN_","LIM_")]+[["STEP1","DIR1","EN1"],["STEP2","DIR2","EN2"]]
@@ -187,8 +211,8 @@ def build(OUT,order=None):
             sh.items.append(f'(text "{n}" (exclude_from_sim no) (at {330.2+col*27.94:.2f} {26.67+row*4.445:.2f} 0) (effects (font (size 1.8 1.8) (bold yes) (color {r} {gc_} {b} 1)) (justify left top)) (uuid {K.U()}))')
             x0,y0=330.2+col*27.94,26.67+row*4.445+0.9     # a short drawn swatch (graphic line, not a wire)
             sh.items.append(f'(polyline (pts (xy {x0-5.08:.2f} {y0:.2f}) (xy {x0-1.27:.2f} {y0:.2f})) (stroke (width 0.6) (type default) (color {r} {gc_} {b} 1)) (uuid {K.U()}))')
-    sh.date="2026-10-05"
-    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.5",c1="Rev E.5: troubleshooting LEDs (12V, 5V, 3V3, VM1, VM2, STATUS D34, FAULT D36)")
+    sh.date="2026-10-06"
+    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.6",c1="Rev E.6: 19 protection caps C9-C27 (rails, drivers, MP3, LCD, limit and button lines)")
     finish(OUT,"carnival_full")
     json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"expected_full.json"),"w"),indent=1)
     return fails
