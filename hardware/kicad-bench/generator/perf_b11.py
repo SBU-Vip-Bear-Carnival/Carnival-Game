@@ -16,13 +16,13 @@ MP3_X = 5                 # left pin row
 MP3_X2 = MP3_X + MP3_ROW_GAP  # right pin row
 
 b = Board("B11", DESIGN, TITLE, 14, 13,
-          {"+5V": (0, 0, 13), "GND": (2, 0, 13)},
+          {"+5V": (0, 0, 13), "GND": (2, 6, 11)},
           build_note=(
               f"Count the holes between the MP3 module's pin rows before soldering (drawn: {MP3_ROW_GAP}). "
-              "VCC must sit over the marked hole, or stop."))
+              "VCC over the marked hole, or stop."))
 
 # Power in from the rail board: screw terminal, then 100nF and 100uF across +5V and GND.
-b.header(0, 0, loom="PWR5_B11", d="d", kind="SCREW", title="+5V/GND (B2)")
+b.header(0, 0, loom="PWR5_B11", d="d", kind="SCREW", title="B2 in")
 b.part("C17", "C", 6, 0, d="d", value="100nF 50V")
 b.part("C16", "CP", 11, 0, d="d", value="100uF 10V")
 
@@ -32,14 +32,26 @@ for k in range(1, 9):
     cells[(MP3_X, 3 + k)] = str(k)
 for p in range(9, 17):
     cells[(MP3_X2, 20 - p)] = str(p)
-b.socket2("U5", cells, kind="F", title="U5 MP3 module")
+b.socket2("U5", cells, kind="F", title="U5")
 
-# Serial resistors: RX side and TX side of the module.
-b.part("R3", "R", 0, 5, d="r", value="1k")  # pin 2 next to U5.2 (MP3_RX)
-b.part("R8", "R", 0, 7, d="r", value="1k")
+# Serial resistors: RX side (row 5) and TX side (row 6, so R8.2 meets U5.3 square).
+b.part("R3", "R", 0, 5, d="r", value="1k")
+b.part("R8", "R", 0, 6, d="r", value="1k")
 
-# Loom to B5 and the speaker header.
+# Loom from the GIGA and the speaker header (vertical, inside the GND loop).
 b.header(1, 9, loom="MP3", d="d", title="MP3 loom")
-b.header(3, 12, part="LS1", part_pins=["1", "2"], d="r", title="Speaker LS1")
+b.header(3, 9, part="LS1", part_pins=["1", "2"], d="d", title="Speaker LS1")
+
+# Underside runs. Each leg is horizontal or vertical; bends are points.
+b.run("+5V", [(5, 4), (5, 0)])
+b.run("GND", [(0, 2), (0, 3), (2, 3), (2, 12), (13, 12), (13, 2), (11, 2)])
+b.run("GND", [(5, 10), (13, 10)])
+b.run("GND", [(1, 11), (2, 11)])
+b.run("MP3_RX", [(4, 5), (5, 5)])
+b.run("MP3_TX", [(4, 6), (5, 6)])
+b.run("SPK_P", [(5, 9), (3, 9)])
+b.run("SPK_N", [(5, 11), (4, 11), (4, 10), (3, 10)])
+b.run("UART1_TX", [(1, 9), (1, 5), (0, 5)])
+b.run("UART1_RX", [(1, 10), (0, 10), (0, 6)])
 
 BOARDS = [b]
