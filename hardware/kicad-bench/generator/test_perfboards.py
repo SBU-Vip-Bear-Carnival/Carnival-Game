@@ -1,0 +1,271 @@
+"""Tests for the rev E.7 perfboard layouts (perf_common, check_perfboards, gen_perfboards).
+
+Run from this folder:  python3 -m unittest -v test_perfboards
+Real-board tests skip until every perf_bN.py exists; at integration there must be 0 skips.
+"""
+import copy
+import os
+import random
+import re
+import unittest
+import xml.etree.ElementTree as ET
+
+import perf_common as pc
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+README = os.path.join(HERE, "..", "..", "perfboard", "README.md")
+
+
+def b8_fixture(part_pins=("1", "2")):
+    """A B8-P1-shaped board on the real refs R4, C6, PP1 and the PLATE1 loom (clean)."""
+    b = pc.Board("B8-P1", "B8", "fixture", 8, 5,
+                 {"+3V3": (0, 0, 7), "GND": (2, 0, 7)})
+    b.header(0, 0, loom="PLATE1", d="d")
+    b.part("R4", "R", 2, 0, d="d", value="10k")
+    b.part("C6", "C", 4, 4, d="u", value="100nF")
+    b.header(6, 4, part="PP1", part_pins=list(part_pins), d="u")
+    return b
+
+
+def mini_world():
+    """Two boards and injected tables: a VSENSE loom (2 signals) joins B5 (Q1) to B8-P1 (PP1)."""
+    nets = {"VSENSE": ["PP1.1", "Q1.1"], "GND": ["PP1.2", "Q1.2"]}
+    t = pc.tables(nets=nets, looms={"VSENSE": ["VSENSE", "GND"]},
+                  loom_ends={"VSENSE": ("B5", "B8-P1")}, assign={"B5": ["Q1"], "B8-P1": []},
+                  external={}, off_board_at={"PP1": "B8-P1"},
+                  part_order={"PP1": ["1", "2"]}, a1_direct={})
+
+    def b5(q1_row=4, with_loom=True):
+        b = pc.Board("B5", "B5", "mini", 10, 6, {"GND": (5, 0, 9)})
+        if with_loom:
+            b.header(0, 4, loom="VSENSE", d="d")
+        b.part("Q1", "R", 2, q1_row, d="r", value="1k")
+        return b
+
+    def b8():
+        b = pc.Board("B8-P1", "B8", "mini", 10, 6, {"GND": (5, 0, 9)})
+        b.header(0, 4, loom="VSENSE", d="d")
+        b.header(6, 4, part="PP1", part_pins=["1", "2"], d="u")
+        return b
+
+    return t, b5, b8
+
+
+def real_boards():
+    """All BOARDS, or None while any design file is still missing."""
+    mods = pc.load_designs()
+    if {m.DESIGN for m in mods} != set(pc.DESIGNS):
+        return None
+    return [b for m in mods for b in m.BOARDS]
+
+
+def mutate(boards, rng, t):
+    """Return (mutated copy, kind) for one plausible coder mistake."""
+    boards = copy.deepcopy(boards)
+    kinds = ["move", "delete", "swap", "loom"]
+    rng.shuffle(kinds)
+    for kind in kinds:
+        if MUTATIONS[kind](boards, rng, t):
+            return boards, kind
+    raise AssertionError("no mutation was applicable")
+
+
+def _shift(item, dx, dy):
+    item["x"] += dx
+    item["y"] += dy
+    item["pins"] = [(p, x + dx, y + dy) for p, x, y in item["pins"]]
+
+
+def _move(boards, rng, t):
+    cands = []
+    for b in boards:
+        occupied = {(e["x"], e["y"]) for e in pc._entries(b, t)}
+        for item in b.items:
+            if item["type"] != "part":
+                continue
+            for pin, x, y in item["pins"]:
+                net = t["net_of"].get(f"{item['ref']}.{pin}")
+                if not net:
+                    continue
+                for other, (row, x0, x1) in b.rails.items():
+                    if other == net:
+                        continue
+                    for col in range(x0, x1 + 1):
+                        if (col, row) not in occupied:
+                            cands.append((item, x, y, col, row))
+    if not cands:
+        return False
+    item, x, y, col, row = rng.choice(cands)
+    _shift(item, col - x, row - y)
+    return True
+
+
+def _delete(boards, rng, t):
+    cands = []
+    for b in boards:
+        for item in b.items:
+            if item["type"] == "part" and any(t["net_of"].get(f"{item['ref']}.{p}") for p, _, _ in item["pins"]):
+                cands.append((b, item))
+    if not cands:
+        return False
+    b, item = rng.choice(cands)
+    b.items.remove(item)
+    return True
+
+
+def _swap(boards, rng, t):
+    cands = []
+    for b in boards:
+        for item in b.items:
+            if item["type"] == "header" and item.get("part"):
+                a, c = item["part_pins"][:2]
+                if t["net_of"].get(f"{item['part']}.{a}") != t["net_of"].get(f"{item['part']}.{c}"):
+                    cands.append(item)
+    if not cands:
+        return False
+    item = rng.choice(cands)
+    item["part_pins"] = list(reversed(item["part_pins"]))
+    return True
+
+
+def _loom(boards, rng, t):
+    cands = []
+    for b in boards:
+        in_use = {it.get("loom") for it in b.items if it["type"] == "header"}
+        for item in b.items:
+            if item["type"] != "header" or not item.get("loom"):
+                continue
+            size = len(t["looms"][item["loom"]])
+            for other, sig in t["looms"].items():
+                if other != item["loom"] and len(sig) == size and other not in in_use:
+                    cands.append((item, other))
+    if not cands:
+        return False
+    item, other = rng.choice(cands)
+    item["loom"] = other
+    return True
+
+
+MUTATIONS = {"move": _move, "delete": _delete, "swap": _swap, "loom": _loom}
+
+
+class FixtureChecks(unittest.TestCase):
+    def test_clean_fixture_passes(self):
+        self.assertEqual(pc.check_board(b8_fixture()), [])
+
+    def test_rail_short_caught(self):
+        b = pc.Board("B9-S1", "B9", "fixture", 10, 5,
+                     {"+5V": (0, 0, 9), "GND": (2, 0, 9)})
+        b.header(0, 0, loom="PWR5_B9-S1", d="r", kind="SCREW")
+        errs = pc.check_board(b)
+        self.assertTrue(any("rail" in e for e in errs), errs)
+
+    def test_two_pins_one_hole_caught(self):
+        b = b8_fixture()
+        b.part("R5", "R", 4, 4, d="r")  # lands on C6.1 at (4,4)
+        errs = pc.check_board(b)
+        self.assertTrue(any("hole" in e for e in errs), errs)
+
+    def test_dangling_header_caught(self):
+        b = pc.Board("B8-P1", "B8", "fixture", 8, 5, {})
+        b.header(0, 0, loom="PLATE1", d="r")
+        errs = pc.check_board(b)
+        self.assertTrue(any("dangling" in e for e in errs), errs)
+
+    def test_12v_neighbour_caught(self):
+        b = pc.Board("B5", "B5", "fixture", 25, 20, {})
+        b.header(2, 13, loom="PWR12_B5", d="d", kind="SCREW")  # +12V at (2,13), GND at (2,15)
+        b.part("C9", "C", 1, 13, d="r", value="fixture")      # C9.2 is GND, at (3,13)
+        errs = pc.check_board(b)
+        self.assertTrue(any("+12V" in e for e in errs), errs)
+
+    def test_offboard_header_order_caught(self):
+        errs = pc.check_board(b8_fixture(part_pins=("2", "1")))
+        self.assertTrue(any("order" in e for e in errs), errs)
+
+    def test_check_all_split_and_join(self):
+        t, b5, b8 = mini_world()
+        self.assertEqual(pc.check_all([b5(), b8()], t), [])
+        split = pc.check_all([b5(with_loom=False), b8()], t)
+        self.assertTrue(any("split" in e for e in split), split)
+        joined = pc.check_all([b5(q1_row=5), b8()], t)
+        self.assertTrue(any("joins" in e for e in joined), joined)
+
+    def test_property_mutations_fixture_world(self):
+        t, b5, b8 = mini_world()
+        base = [b5(), b8()]
+        self.assertEqual(pc.check_all(base, t), [])
+        self._run_rounds(base, t)
+
+    def test_svg_credit_and_wellformed(self):
+        svg = pc.render_svg([b8_fixture()])
+        root = ET.fromstring(svg)
+        texts = {el.text for el in root.iter("{http://www.w3.org/2000/svg}text")}
+        for line in pc.CREDIT:
+            self.assertIn(line, texts)
+        for net in ("+3V3", "PLATE1", "GND", "PP1"):
+            self.assertIn(net, svg)
+
+    def test_board_size_rule(self):
+        self.assertEqual(pc.stock_for(16, 11)[0], "4×6 cm")
+        self.assertEqual(pc.stock_for(14, 20)[0], "4×6 cm")
+        self.assertEqual(pc.stock_for(20, 14)[0], "4×6 cm")
+        self.assertEqual(pc.stock_for(21, 7)[0], "5×7 cm")
+        self.assertEqual(pc.stock_for(22, 10)[0], "5×7 cm")
+        self.assertEqual(pc.stock_for(25, 20)[0], "7×9 cm")
+        self.assertIsNone(pc.stock_for(26, 20))
+        self.assertIsNone(pc.size_note(16, 11))
+        self.assertIn("5×7", pc.size_note(21, 7))
+
+    def test_credit_strings(self):
+        self.assertEqual(pc.CREDIT, ("Designed by Lionel Weng", "VIP Bear Carnival", "Director: Dr. Chan"))
+
+    def test_readme_section(self):
+        with open(README, encoding="utf-8") as fh:
+            self.assertIn("## Hole-level layouts (rev E.7)", fh.read())
+
+    def _run_rounds(self, base, t, rounds=200):
+        rng = random.Random(7)
+        for _ in range(rounds):
+            boards, kind = mutate(base, rng, t)
+            errs = []
+            for b in boards:
+                errs += pc.check_board(b, t)
+            errs += pc.check_all(boards, t)
+            self.assertTrue(errs, f"mutation {kind} produced no error")
+
+
+class RealBoards(unittest.TestCase):
+    def setUp(self):
+        self.boards = real_boards()
+        if self.boards is None:
+            self.skipTest("not every perf_bN.py exists yet")
+
+    def test_real_boards_match_schematic(self):
+        for b in self.boards:
+            self.assertEqual(pc.check_board(b), [], b.id)
+        self.assertEqual(pc.check_all(self.boards), [])
+
+    def test_property_mutations_real_boards(self):
+        self.assertEqual(pc.check_all(self.boards), [])
+        FixtureChecks._run_rounds(self, self.boards, pc.tables())
+
+    def test_svg_credit_and_wellformed(self):
+        for m in pc.load_designs():
+            root = ET.fromstring(pc.render_svg(m.BOARDS))
+            texts = {el.text for el in root.iter("{http://www.w3.org/2000/svg}text")}
+            for line in pc.CREDIT:
+                self.assertIn(line, texts, m.DESIGN)
+
+    def test_b5_giga_pin_map(self):
+        b5 = [b for b in self.boards if b.id == "B5"][0]
+        h = pc.holes(b5)
+        self.assertEqual(h[(23, 15)], ("A1.H31", "EN1"))
+        self.assertEqual(h[(24, 5)][1], None)  # D31: never wired
+        self.assertEqual(h[(23, 16)][1], None)  # D52: never wired
+        self.assertNotIn((4, 18), h)
+        self.assertNotIn((5, 19), h)
+
+
+if __name__ == "__main__":
+    unittest.main()
