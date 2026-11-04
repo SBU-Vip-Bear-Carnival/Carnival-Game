@@ -21,6 +21,28 @@ fitted.**
 
 ---
 
+## Hole-level layouts (rev E.7)
+
+Hole-by-hole pictures for every board, one per design:
+[B5](layouts/B5.svg) · [B6](layouts/B6.svg) · [B7](layouts/B7.svg) · [B8](layouts/B8.svg) ·
+[B9](layouts/B9.svg) · [B10](layouts/B10.svg) · [B11](layouts/B11.svg) · [B12](layouts/B12.svg)
+
+- **Header rule:** boards are female, plugs are male. Everything that plugs in has male pins.
+- **Rails:** row 0 is the supply rail, row 2 is GND, both bare bus wire on the underside (the rails team solders them). Parts whose leg goes to a rail put that leg in the rail row.
+- **Board size:** a design uses 4×6 cm (14×20 holes) when it fits in either orientation. Otherwise 5×7 cm (18×24). B5 is 7×9 cm (25×20). The drawing prints the size and why, when it isn't 4×6 cm.
+- **Regenerate:** `python3 gen_perfboards.py ../../perfboard/layouts` from `hardware/kicad-bench/generator`.
+- **Check:** `python3 check_perfboards.py` (every board), or `python3 check_perfboards.py --board B6-T1` (one board).
+
+Corrections to the prose below this section:
+
+- B1 and B2 belong to the rails team. They have no layout here.
+- B5 is a shield that plugs **onto** the GIGA. The GIGA's headers are female and it has no pins underneath, so B5's pins point down into them.
+- E.7 puts R21/R22 on B5. The DIAG1/DIAG2 LEDs (R25/D16, R26/D17) are on B10, as optional spots.
+- Strip data comes straight from the GIGA's own D13/D12 sockets.
+- B6, B8 and B9 are each built twice.
+
+---
+
 ## The rules that make it swappable
 
 1. **Everything that can die sits in female headers.** TMC2209s, the XL4015 buck,
