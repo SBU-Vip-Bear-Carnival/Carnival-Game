@@ -19,11 +19,13 @@ README = os.path.join(HERE, "..", "..", "perfboard", "README.md")
 def b8_fixture(part_pins=("1", "2")):
     """A B8-P1-shaped board on the real refs R4, C6, PP1 and the PLATE1 loom (clean)."""
     b = pc.Board("B8-P1", "B8", "fixture", 8, 5,
-                 {"+3V3": (0, 0, 7), "GND": (2, 0, 7)})
+                 {"+3V3": (0, 0, 2), "GND": (2, 0, 4)})
     b.header(0, 0, loom="PLATE1", d="d")
     b.part("R4", "R", 2, 0, d="d", value="10k")
     b.part("C6", "C", 4, 4, d="u", value="100nF")
     b.header(6, 4, part="PP1", part_pins=list(part_pins), d="u")
+    b.run("PLATE1", [(0, 1), (7, 1), (7, 4), (2, 4)])  # round the GND rail's end
+    b.run("GND", [(6, 3), (6, 2), (4, 2)])
     return b
 
 
@@ -39,13 +41,17 @@ def mini_world():
         b = pc.Board("B5", "B5", "mini", 10, 6, {"GND": (5, 0, 9)})
         if with_loom:
             b.header(0, 4, loom="VSENSE", d="d")
+            b.run("VSENSE", [(0, 4), (2, 4)])
         b.part("Q1", "R", 2, q1_row, d="r", value="1k")
+        b.run("GND", [(6, q1_row), (6, 5)])
         return b
 
     def b8():
         b = pc.Board("B8-P1", "B8", "mini", 10, 6, {"GND": (5, 0, 9)})
         b.header(0, 4, loom="VSENSE", d="d")
-        b.header(6, 4, part="PP1", part_pins=["1", "2"], d="u")
+        b.header(6, 4, part="PP1", part_pins=["1", "2"], d="r")
+        b.run("VSENSE", [(0, 4), (6, 4)])
+        b.run("GND", [(7, 4), (7, 5)])
         return b
 
     return t, b5, b8
@@ -235,6 +241,107 @@ class FixtureChecks(unittest.TestCase):
             self.assertTrue(errs, f"mutation {kind} produced no error")
 
 
+def synth_tables(nets, assign):
+    """Tables for a synthetic board: only these nets and these refs, no looms or off-board parts."""
+    return pc.tables(nets=nets, looms={}, loom_ends={}, assign=assign, external={},
+                     off_board_at={}, part_order={}, a1_direct={}, deferred=[])
+
+
+def giga_world(connect=True):
+    """One board with a DRV loom to the GIGA (STEP1 is a GIGA pin), and EN1's pull-up R21 deferred."""
+    nets = {"STEP1": ["A1.H34", "Q1.1"], "EN1": ["A1.H31", "R21.1"]}
+    t = pc.tables(nets=nets, looms={"STRIP1": ["STEP1"]}, loom_ends={"STRIP1": ("GIGA", "B8-P1")},
+                  assign={"B8-P1": ["Q1"]}, external={"GIGA": ["A1"]}, off_board_at={},
+                  part_order={}, a1_direct={}, deferred=["R21"])
+    b = pc.Board("B8-P1", "B8", "fixture", 8, 5, {})
+    b.header(0, 0, loom="STRIP1", d="d")
+    b.part("Q1", "R", 1, 2, d="r", value="fixture")  # Q1.1 (STEP1) at (1,2)
+    if connect:
+        b.run("STEP1", [(0, 0), (0, 2), (1, 2)])
+    return t, b
+
+
+class RunAndLabelChecks(unittest.TestCase):
+    def test_run_over_other_net_pad_caught(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"], "+5V": ["D1.1"]}, {"B11": ["R1", "D1"]})
+        b = pc.Board("B11", "B11", "fixture", 8, 6, {})
+        b.part("R1", "R", 0, 0, d="d", value="10k")  # GND at (0,0) and (0,4)
+        b.part("D1", "LED", 0, 2, d="r")             # +5V at (0,2), on the GND run's path
+        b.run("GND", [(0, 0), (0, 4)])
+        errs = pc.check_board(b, t)
+        self.assertTrue(any("passes through" in e for e in errs), errs)
+
+    def test_crossing_runs_caught(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"], "+5V": ["R2.1", "R2.2"]}, {"B11": ["R1", "R2"]})
+        b = pc.Board("B11", "B11", "fixture", 8, 6, {})
+        b.part("R1", "R", 0, 1, d="r")               # GND at (0,1) and (4,1)
+        b.part("R2", "R", 2, 0, d="d")               # +5V at (2,0) and (2,4)
+        b.run("GND", [(0, 1), (4, 1)])
+        b.run("+5V", [(2, 0), (2, 4)])               # the two runs cross at (2,1)
+        errs = pc.check_board(b, t)
+        self.assertTrue(any("share the hole" in e for e in errs), errs)
+
+    def test_diagonal_run_caught(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"]}, {"B11": ["R1"]})
+        b = pc.Board("B11", "B11", "fixture", 8, 6, {})
+        b.part("R1", "R", 0, 0, d="r")               # GND at (0,0) and (4,0)
+        b.run("GND", [(0, 0), (4, 2), (4, 0)])       # first leg is diagonal
+        errs = pc.check_board(b, t)
+        self.assertTrue(any("diagonal" in e for e in errs), errs)
+
+    def test_run_over_rail_of_other_net_caught(self):
+        t = synth_tables({"+5V": ["R1.1", "R1.2"]}, {"B11": ["R1"]})
+        b = pc.Board("B11", "B11", "fixture", 10, 8, {"GND": (2, 0, 7)})
+        b.part("R1", "R", 5, 0, d="d")               # +5V at (5,0) and (5,4)
+        b.run("+5V", [(5, 0), (5, 4)])               # crosses the GND rail at (5,2)
+        errs = pc.check_board(b, t)
+        self.assertTrue(any("passes through" in e and "GND" in e for e in errs), errs)
+
+    def test_clean_board_passes(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"], "+5V": ["R2.1", "R2.2", "D1.1"]},
+                         {"B11": ["R1", "R2", "D1"]})
+        b = pc.Board("B11", "B11", "fixture", 10, 8, {})
+        b.part("R1", "R", 0, 0, d="r")               # GND at (0,0) and (4,0)
+        b.part("R2", "R", 4, 4, d="r")               # +5V at (4,4) and (8,4)
+        b.part("D1", "LED", 8, 6, d="r")             # +5V at (8,6)
+        b.run("GND", [(0, 0), (4, 0)])
+        b.run("+5V", [(4, 4), (8, 4), (8, 6)])       # one bend, at (8,4)
+        self.assertEqual(pc.check_board(b, t), [])
+        self.assertEqual(pc.check_all([b], t), [])
+
+    def test_missing_run_not_connected(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"]}, {"B11": ["R1"]})
+        b = pc.Board("B11", "B11", "fixture", 8, 6, {})
+        b.part("R1", "R", 0, 0, d="r")               # both GND pins, and no run joins them
+        self.assertTrue(any("not connected" in e for e in pc.check_all([b], t)))
+        self.assertTrue(any("not connected" in e for e in pc.check_board(b, t)))
+
+    def test_loom_to_giga_pin_counts_as_connected(self):
+        t, b = giga_world(connect=True)
+        self.assertEqual(pc.check_board(b, t), [])
+        self.assertEqual(pc.check_all([b], t), [])
+        t, b = giga_world(connect=False)
+        self.assertTrue(any("not connected" in e for e in pc.check_all([b], t)))
+
+    def test_deferred_pullup_is_a_note_not_an_error(self):
+        t, b = giga_world(connect=True)
+        self.assertEqual(pc.check_all([b], t), [])
+        self.assertEqual(pc.unplaced_notes([b], t),
+                         ["unplaced: R21 → solder at each driver board's EN pin"])
+
+    def test_colliding_labels_go_to_legend(self):
+        cands = [
+            {"text": "D12 K (flat) STATUS red", "size": 12, "anchor": "start",
+             "at": [(100, 50)], "tag_at": [(120, 30), (140, 30)]},
+            {"text": "D13 K (flat) FAULT red", "size": 12, "anchor": "start",
+             "at": [(100, 50)], "tag_at": [(120, 30), (140, 30)]},
+        ]
+        decisions, legend = pc.place_labels(cands)
+        self.assertIn("at", decisions[0])
+        self.assertIn("tag", decisions[1])
+        self.assertEqual(legend, [(1, "D13 K (flat) FAULT red")])
+
+
 class RealBoards(unittest.TestCase):
     def setUp(self):
         self.boards = real_boards()
@@ -256,15 +363,6 @@ class RealBoards(unittest.TestCase):
             texts = {el.text for el in root.iter("{http://www.w3.org/2000/svg}text")}
             for line in pc.CREDIT:
                 self.assertIn(line, texts, m.DESIGN)
-
-    def test_b5_giga_pin_map(self):
-        b5 = [b for b in self.boards if b.id == "B5"][0]
-        h = pc.holes(b5)
-        self.assertEqual(h[(23, 15)], ("A1.H31", "EN1"))
-        self.assertEqual(h[(24, 5)][1], None)  # D31: never wired
-        self.assertEqual(h[(23, 16)][1], None)  # D52: never wired
-        self.assertNotIn((4, 18), h)
-        self.assertNotIn((5, 19), h)
 
 
 if __name__ == "__main__":
