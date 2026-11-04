@@ -20,19 +20,19 @@ STRIPS = {
 
 def strip_board(k):
     s = STRIPS[k]
-    b = pc.Board(f"B9-S{k}", DESIGN, TITLE, 10, 5, RAILS,
-                 build_note="Count the holes before soldering. C4 +1000uF: the + leg goes "
-                            "in the +5V row (pin 1, marked +). The - leg goes in the GND row.")
+    b = pc.Board(f"B9-S{k}", DESIGN, TITLE, 10, 9, RAILS,
+                 build_note="Count the holes first. +5V from the rail board, never GIGA 5V. "
+                            "C4: + leg in the +5V row (pin 1, marked +).")
     # Power in from the rail board: +5V at (0,0), GND at (0,2).
     b.header(0, 0, loom=f"PWR5_B9-S{k}", d="d", kind="SCREW",
-             title="+5V and GND from rail board (not GIGA 5V)")
-    # Data in from the GIGA header, one hole left of R1 so there is a gap between them.
-    b.header(1, 4, loom=f"STRIP{k}", d="r", title=f"from GIGA pin {s['giga']}")
+             title="from rail board")
+    # Data in from the GIGA header on row 7, one empty hole before R1 (labels stay clear of row 3).
+    b.header(1, 7, loom=f"STRIP{k}", d="r", title=f"from GIGA pin {s['giga']}")
     # Bulk cap across the rails: pin 1 (+) on the +5V row, pin 2 (-) on the GND row.
     b.part(s["c"], "CP", 4, 0, d="d", value="1000uF 10V")
-    b.outline(2, -1, 4, 4, f"{s['c']} body")
+    b.outline(2, -2, 4, 4, f"{s['c']} body")
     # Resistor on the data row, with one empty hole after the header.
-    b.part(s["r"], "R", 3, 4, d="r", value="330R")
+    b.part(s["r"], "R", 3, 7, d="r", value="330R")
     # Strip socket: 1 = +5V, 2 = DIN out, 3 = GND.
     b.socket(s["j"], 8, 0, ["1", "2", "3"], d="d", title=f"strip {k} socket")
     return b
