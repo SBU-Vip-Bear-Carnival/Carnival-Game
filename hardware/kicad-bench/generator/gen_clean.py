@@ -181,7 +181,9 @@ def driver(t):
     P("Device:C",cv,"100nF 50V",xd+40.64,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+40.64,yr)       # fast spikes; the 100uF stays the bulk cap
     P("Device:D_Zener",tv,"P6KE18A TVS",xd+55.88,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+55.88,yr)
     P("Diode:1N5822",dd,"1N5822",xd+81.28,yr,conns={"2":"pwr:+12V^"},lab="t")
-    GL(f"VM{t}",xd+50.8,yr,0,-1)   # global: the VM LED on the troubleshooting page taps it
+    # VM label at the end of a short side stub off the C1 junction, horizontal: not inline on the rail (where it reads as a series part)
+    sx=xd+22.86; sh.wire((sx,yr),(sx,yr-7.62)); sh.wire((sx,yr-7.62),(sx+7.62,yr-7.62))
+    GL(f"VM{t}",sx+7.62,yr-7.62,1,0); T("→ VM LED (page 12)",sx+15.24,yr-8.89)   # global: the VM LED on the troubleshooting page taps it
     P("Device:C",cl,"100nF 50V",xd+30.48,yd+12.7,conns={"1":"pwr:+3V3","2":"pwr:GND"},lab="r")     # logic decoupling at VIO
     T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
     if t==2:
