@@ -24,8 +24,7 @@ board = Board("B7", DESIGN, TITLE, 15, 8, {"GND": (2, 0, 14)})
 for i, (cap, sw, signal) in enumerate(GROUPS):
     x = 1 + 3 * i
     board.part(cap, "C", x, 4, d="u", value="100nF 50V")
-    board.header(x + 1, 4, part=sw, part_pins=["1", "2"], d="u",
-                 title=f"{sw} {signal[4:].lower()}")
+    board.header(x + 1, 4, part=sw, part_pins=["1", "2"], d="u", title=sw)
 
 board.header(1, 7, loom="BTN", d="r", title="BTN loom (to B5)")
 
