@@ -1,0 +1,653 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1149" height="1151" viewBox="0 0 1149 1151" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1149" height="1151" fill="#ffffff"/>
+<text x="230.0" y="24.0" font-size="16" text-anchor="start">B12: LCD (socketed) (rev E.7) · top view · 0.1 in grid · 24×12 holes</text>
+<text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 5×7 cm, drawn as 24×18 holes</text>
+<text x="230.0" y="64.0" font-size="12" text-anchor="start">Board: 5×7 cm (24×18 holes), because the design is 24×12 holes and 4×6 cm (14×20 holes, either way round) cannot hold it.</text>
+<text x="230.0" y="82.0" font-size="12" text-anchor="start">Note: Check pin 1 = VSS printed on your LCD. Some 1602s put A/K first.</text>
+<rect x="230.0" y="150.0" width="480" height="360" fill="#f3e3c3" stroke="#b8a27a" stroke-width="2"/>
+<circle cx="240.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="160.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="180.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="200.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="220.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="240.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="260.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="280.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="300.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="320.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="340.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="360.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="380.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="400.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="420.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="440.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="460.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="480.0" r="3" fill="#9e9e9e"/>
+<circle cx="240.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="260.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="280.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="300.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="320.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="340.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="360.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="380.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="400.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="420.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="440.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="460.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="480.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="500.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="520.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="540.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="560.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="580.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="600.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="620.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="640.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="660.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="680.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<circle cx="700.0" cy="500.0" r="3" fill="#9e9e9e"/>
+<rect x="232.0" y="154.0" width="436" height="12" fill="#d20000" fill-opacity="0.35"/>
+<text x="190.0" y="164.0" font-size="12" text-anchor="end">+5V rail (rails team)</text>
+<rect x="232.0" y="194.0" width="436" height="12" fill="#000000" fill-opacity="0.35"/>
+<text x="190.0" y="204.0" font-size="12" text-anchor="end">GND rail (rails team)</text>
+<text x="240.0" y="142.0" font-size="12" text-anchor="middle">0</text>
+<text x="260.0" y="142.0" font-size="12" text-anchor="middle">1</text>
+<text x="280.0" y="142.0" font-size="12" text-anchor="middle">2</text>
+<text x="300.0" y="142.0" font-size="12" text-anchor="middle">3</text>
+<text x="320.0" y="142.0" font-size="12" text-anchor="middle">4</text>
+<text x="340.0" y="142.0" font-size="12" text-anchor="middle">5</text>
+<text x="360.0" y="142.0" font-size="12" text-anchor="middle">6</text>
+<text x="380.0" y="142.0" font-size="12" text-anchor="middle">7</text>
+<text x="400.0" y="142.0" font-size="12" text-anchor="middle">8</text>
+<text x="420.0" y="142.0" font-size="12" text-anchor="middle">9</text>
+<text x="440.0" y="142.0" font-size="12" text-anchor="middle">10</text>
+<text x="460.0" y="142.0" font-size="12" text-anchor="middle">11</text>
+<text x="480.0" y="142.0" font-size="12" text-anchor="middle">12</text>
+<text x="500.0" y="142.0" font-size="12" text-anchor="middle">13</text>
+<text x="520.0" y="142.0" font-size="12" text-anchor="middle">14</text>
+<text x="540.0" y="142.0" font-size="12" text-anchor="middle">15</text>
+<text x="560.0" y="142.0" font-size="12" text-anchor="middle">16</text>
+<text x="580.0" y="142.0" font-size="12" text-anchor="middle">17</text>
+<text x="600.0" y="142.0" font-size="12" text-anchor="middle">18</text>
+<text x="620.0" y="142.0" font-size="12" text-anchor="middle">19</text>
+<text x="640.0" y="142.0" font-size="12" text-anchor="middle">20</text>
+<text x="660.0" y="142.0" font-size="12" text-anchor="middle">21</text>
+<text x="680.0" y="142.0" font-size="12" text-anchor="middle">22</text>
+<text x="700.0" y="142.0" font-size="12" text-anchor="middle">23</text>
+<text x="222.0" y="164.0" font-size="12" text-anchor="end">0</text>
+<text x="222.0" y="184.0" font-size="12" text-anchor="end">1</text>
+<text x="222.0" y="204.0" font-size="12" text-anchor="end">2</text>
+<text x="222.0" y="224.0" font-size="12" text-anchor="end">3</text>
+<text x="222.0" y="244.0" font-size="12" text-anchor="end">4</text>
+<text x="222.0" y="264.0" font-size="12" text-anchor="end">5</text>
+<text x="222.0" y="284.0" font-size="12" text-anchor="end">6</text>
+<text x="222.0" y="304.0" font-size="12" text-anchor="end">7</text>
+<text x="222.0" y="324.0" font-size="12" text-anchor="end">8</text>
+<text x="222.0" y="344.0" font-size="12" text-anchor="end">9</text>
+<text x="222.0" y="364.0" font-size="12" text-anchor="end">10</text>
+<text x="222.0" y="384.0" font-size="12" text-anchor="end">11</text>
+<text x="222.0" y="404.0" font-size="12" text-anchor="end">12</text>
+<text x="222.0" y="424.0" font-size="12" text-anchor="end">13</text>
+<text x="222.0" y="444.0" font-size="12" text-anchor="end">14</text>
+<text x="222.0" y="464.0" font-size="12" text-anchor="end">15</text>
+<text x="222.0" y="484.0" font-size="12" text-anchor="end">16</text>
+<text x="222.0" y="504.0" font-size="12" text-anchor="end">17</text>
+<rect x="236.0" y="308.0" width="630.0" height="284.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
+<text x="240.0" y="322.0" font-size="12" text-anchor="start" fill="#555555">LCD 16x2: hangs over the bottom edge, display up</text>
+<line x1="280.0" y1="180.0" x2="280.0" y2="160.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="280.0" y1="220.0" x2="280.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="180.0" x2="600.0" y2="160.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="260.0" x2="600.0" y2="280.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="280.0" x2="580.0" y2="280.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="580.0" y1="280.0" x2="580.0" y2="320.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="320.0" y1="260.0" x2="320.0" y2="320.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="340.0" y1="260.0" x2="340.0" y2="320.0" stroke="#17becf" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="360.0" y1="260.0" x2="380.0" y2="260.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="660.0" y1="160.0" x2="680.0" y2="160.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="680.0" y1="160.0" x2="680.0" y2="360.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="680.0" y1="360.0" x2="320.0" y2="360.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="320.0" y1="360.0" x2="320.0" y2="320.0" stroke="#d20000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="300.0" y1="320.0" x2="300.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="380.0" y1="320.0" x2="380.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="320.0" x2="600.0" y2="300.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="300.0" x2="620.0" y2="300.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="620.0" y1="300.0" x2="620.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="240.0" x2="540.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="240.0" x2="420.0" y2="340.0" stroke="#bcbd22" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="340.0" x2="360.0" y2="340.0" stroke="#bcbd22" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="360.0" y1="340.0" x2="360.0" y2="320.0" stroke="#bcbd22" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="440.0" y1="240.0" x2="440.0" y2="220.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="440.0" y1="220.0" x2="400.0" y2="220.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="220.0" x2="400.0" y2="320.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="240.0" x2="460.0" y2="340.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="340.0" x2="500.0" y2="340.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="340.0" x2="500.0" y2="320.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="480.0" y1="240.0" x2="480.0" y2="300.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="480.0" y1="300.0" x2="520.0" y2="300.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="520.0" y1="300.0" x2="520.0" y2="320.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="240.0" x2="500.0" y2="280.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="280.0" x2="540.0" y2="280.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="280.0" x2="540.0" y2="320.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="520.0" y1="240.0" x2="520.0" y2="260.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="520.0" y1="260.0" x2="560.0" y2="260.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="560.0" y1="260.0" x2="560.0" y2="320.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
+<text x="230.0" y="546.0" font-size="12" text-anchor="start">coloured lines are wires on the underside; flip the board and left/right swap.</text>
+<rect x="232.0" y="152.0" width="16.0" height="56.0" fill="#2e7d32" rx="3"/>
+<rect x="236.0" y="156.0" width="8" height="8" fill="#dddddd"/>
+<rect x="236.0" y="196.0" width="8" height="8" fill="#dddddd"/>
+<line x1="280.0" y1="180.0" x2="280.0" y2="220.0" stroke="#666666" stroke-width="2"/>
+<rect x="274.0" y="186.0" width="12.0" height="28.0" fill="#5b8fd6" stroke="#444444"/>
+<line x1="600.0" y1="180.0" x2="600.0" y2="260.0" stroke="#666666" stroke-width="2"/>
+<rect x="594.0" y="186.0" width="12.0" height="68.0" fill="#e8c99b" stroke="#444444"/>
+<line x1="320.0" y1="260.0" x2="360.0" y2="260.0" stroke="#666666" stroke-width="2"/>
+<rect x="349.0" y="249.0" width="22" height="22" fill="#c9a227" stroke="#7a6010"/>
+<rect x="412.0" y="232.0" width="136.0" height="16.0" fill="#222222" rx="3"/>
+<rect x="416.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="436.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="456.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="476.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="496.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="516.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="536.0" y="236.0" width="8" height="8" fill="#dddddd"/>
+<rect x="292.0" y="312.0" width="316.0" height="16.0" fill="#222222" rx="3"/>
+<rect x="296.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="316.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="336.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="356.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="376.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="396.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="416.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="436.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="456.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="476.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="496.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="516.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="536.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="556.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="576.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<rect x="596.0" y="316.0" width="8" height="8" fill="#dddddd"/>
+<circle cx="252.0" cy="148.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="252.0" y="152.0" font-size="11" text-anchor="middle" font-weight="bold">1</text>
+<text x="244.0" y="192.0" font-size="12" text-anchor="start" transform="rotate(-45 244.0 192.0)">GND</text>
+<circle cx="250.0" cy="240.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="250.0" y="244.0" font-size="11" text-anchor="middle" font-weight="bold">2</text>
+<circle cx="280.0" cy="242.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="280.0" y="246.0" font-size="11" text-anchor="middle" font-weight="bold">3</text>
+<circle cx="600.0" cy="282.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="600.0" y="286.0" font-size="11" text-anchor="middle" font-weight="bold">4</text>
+<circle cx="340.0" cy="238.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="340.0" y="242.0" font-size="11" text-anchor="middle" font-weight="bold">5</text>
+<text x="430.0" y="244.0" font-size="12" text-anchor="start">LCD_RS</text>
+<circle cx="452.0" cy="228.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="452.0" y="232.0" font-size="11" text-anchor="middle" font-weight="bold">6</text>
+<circle cx="472.0" cy="228.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="472.0" y="232.0" font-size="11" text-anchor="middle" font-weight="bold">7</text>
+<text x="490.0" y="244.0" font-size="12" text-anchor="start">LCD_D5</text>
+<circle cx="512.0" cy="228.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="512.0" y="232.0" font-size="11" text-anchor="middle" font-weight="bold">8</text>
+<circle cx="532.0" cy="228.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="532.0" y="232.0" font-size="11" text-anchor="middle" font-weight="bold">9</text>
+<text x="550.0" y="244.0" font-size="12" text-anchor="start">GND</text>
+<text x="420.0" y="266.0" font-size="12" text-anchor="start">LCD signals from B5</text>
+<text x="304.0" y="312.0" font-size="12" text-anchor="start" transform="rotate(-45 304.0 312.0)">GND</text>
+<text x="330.0" y="324.0" font-size="12" text-anchor="start">+5V</text>
+<text x="344.0" y="312.0" font-size="12" text-anchor="start" transform="rotate(-45 344.0 312.0)">LCD_V0</text>
+<text x="370.0" y="324.0" font-size="12" text-anchor="start">LCD_RS</text>
+<text x="384.0" y="312.0" font-size="12" text-anchor="start" transform="rotate(-45 384.0 312.0)">GND</text>
+<circle cx="412.0" cy="308.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="412.0" y="312.0" font-size="11" text-anchor="middle" font-weight="bold">10</text>
+<text x="504.0" y="312.0" font-size="12" text-anchor="start" transform="rotate(-45 504.0 312.0)">LCD_D4</text>
+<text x="530.0" y="324.0" font-size="12" text-anchor="start">LCD_D5</text>
+<text x="544.0" y="312.0" font-size="12" text-anchor="start" transform="rotate(-45 544.0 312.0)">LCD_D6</text>
+<circle cx="572.0" cy="308.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="572.0" y="312.0" font-size="11" text-anchor="middle" font-weight="bold">11</text>
+<text x="590.0" y="324.0" font-size="12" text-anchor="start">LCD_LED_A</text>
+<circle cx="612.0" cy="308.0" r="8" fill="#ffffff" stroke="#444444"/>
+<text x="612.0" y="312.0" font-size="11" text-anchor="middle" font-weight="bold">12</text>
+<text x="300.0" y="346.0" font-size="12" text-anchor="start">LCD 1x16 socket, pin 1 = VSS</text>
+<text x="906.0" y="130.0" font-size="14" text-anchor="start">Labels tagged on the board</text>
+<text x="906.0" y="148.0" font-size="12" text-anchor="start">1. +5V at hole (0,0)</text>
+<text x="906.0" y="166.0" font-size="12" text-anchor="start">2. +5V / GND in (screw)</text>
+<text x="906.0" y="184.0" font-size="12" text-anchor="start">3. C18 100nF 50V</text>
+<text x="906.0" y="202.0" font-size="12" text-anchor="start">4. R2 330R</text>
+<text x="906.0" y="220.0" font-size="12" text-anchor="start">5. RV1 10k contrast</text>
+<text x="906.0" y="238.0" font-size="12" text-anchor="start">6. LCD_E at hole (10,4)</text>
+<text x="906.0" y="256.0" font-size="12" text-anchor="start">7. LCD_D4 at hole (11,4)</text>
+<text x="906.0" y="274.0" font-size="12" text-anchor="start">8. LCD_D6 at hole (13,4)</text>
+<text x="906.0" y="292.0" font-size="12" text-anchor="start">9. LCD_D7 at hole (14,4)</text>
+<text x="906.0" y="310.0" font-size="12" text-anchor="start">10. LCD_E at hole (8,8)</text>
+<text x="906.0" y="328.0" font-size="12" text-anchor="start">11. LCD_D7 at hole (16,8)</text>
+<text x="906.0" y="346.0" font-size="12" text-anchor="start">12. GND at hole (18,8)</text>
+<text x="906.0" y="382.0" font-size="14" text-anchor="start">Wires on the underside</text>
+<text x="906.0" y="400.0" font-size="12" text-anchor="start">1. (2,1) → (2,0)  +5V</text>
+<text x="906.0" y="418.0" font-size="12" text-anchor="start">2. (2,3) → (2,2)  GND</text>
+<text x="906.0" y="436.0" font-size="12" text-anchor="start">3. (18,1) → (18,0)  +5V</text>
+<text x="906.0" y="454.0" font-size="12" text-anchor="start">4. (18,5) → (18,6)  LCD_LED_A</text>
+<text x="906.0" y="472.0" font-size="12" text-anchor="start">5. (18,6) → (17,6)  LCD_LED_A</text>
+<text x="906.0" y="490.0" font-size="12" text-anchor="start">6. (17,6) → (17,8)  LCD_LED_A</text>
+<text x="906.0" y="508.0" font-size="12" text-anchor="start">7. (4,5) → (4,8)  +5V</text>
+<text x="906.0" y="526.0" font-size="12" text-anchor="start">8. (5,5) → (5,8)  LCD_V0</text>
+<text x="906.0" y="544.0" font-size="12" text-anchor="start">9. (6,5) → (7,5)  GND</text>
+<text x="906.0" y="562.0" font-size="12" text-anchor="start">10. (21,0) → (22,0)  +5V</text>
+<text x="906.0" y="580.0" font-size="12" text-anchor="start">11. (22,0) → (22,10)  +5V</text>
+<text x="906.0" y="598.0" font-size="12" text-anchor="start">12. (22,10) → (4,10)  +5V</text>
+<text x="906.0" y="616.0" font-size="12" text-anchor="start">13. (4,10) → (4,8)  +5V</text>
+<text x="906.0" y="634.0" font-size="12" text-anchor="start">14. (3,8) → (3,2)  GND</text>
+<text x="906.0" y="652.0" font-size="12" text-anchor="start">15. (7,8) → (7,2)  GND</text>
+<text x="906.0" y="670.0" font-size="12" text-anchor="start">16. (18,8) → (18,7)  GND</text>
+<text x="906.0" y="688.0" font-size="12" text-anchor="start">17. (18,7) → (19,7)  GND</text>
+<text x="906.0" y="706.0" font-size="12" text-anchor="start">18. (19,7) → (19,2)  GND</text>
+<text x="906.0" y="724.0" font-size="12" text-anchor="start">19. (15,4) → (15,2)  GND</text>
+<text x="906.0" y="742.0" font-size="12" text-anchor="start">20. (9,4) → (9,9)  LCD_RS</text>
+<text x="906.0" y="760.0" font-size="12" text-anchor="start">21. (9,9) → (6,9)  LCD_RS</text>
+<text x="906.0" y="778.0" font-size="12" text-anchor="start">22. (6,9) → (6,8)  LCD_RS</text>
+<text x="906.0" y="796.0" font-size="12" text-anchor="start">23. (10,4) → (10,3)  LCD_E</text>
+<text x="906.0" y="814.0" font-size="12" text-anchor="start">24. (10,3) → (8,3)  LCD_E</text>
+<text x="906.0" y="832.0" font-size="12" text-anchor="start">25. (8,3) → (8,8)  LCD_E</text>
+<text x="906.0" y="850.0" font-size="12" text-anchor="start">26. (11,4) → (11,9)  LCD_D4</text>
+<text x="906.0" y="868.0" font-size="12" text-anchor="start">27. (11,9) → (13,9)  LCD_D4</text>
+<text x="906.0" y="886.0" font-size="12" text-anchor="start">28. (13,9) → (13,8)  LCD_D4</text>
+<text x="906.0" y="904.0" font-size="12" text-anchor="start">29. (12,4) → (12,7)  LCD_D5</text>
+<text x="906.0" y="922.0" font-size="12" text-anchor="start">30. (12,7) → (14,7)  LCD_D5</text>
+<text x="906.0" y="940.0" font-size="12" text-anchor="start">31. (14,7) → (14,8)  LCD_D5</text>
+<text x="906.0" y="958.0" font-size="12" text-anchor="start">32. (13,4) → (13,6)  LCD_D6</text>
+<text x="906.0" y="976.0" font-size="12" text-anchor="start">33. (13,6) → (15,6)  LCD_D6</text>
+<text x="906.0" y="994.0" font-size="12" text-anchor="start">34. (15,6) → (15,8)  LCD_D6</text>
+<text x="906.0" y="1012.0" font-size="12" text-anchor="start">35. (14,4) → (14,5)  LCD_D7</text>
+<text x="906.0" y="1030.0" font-size="12" text-anchor="start">36. (14,5) → (16,5)  LCD_D7</text>
+<text x="906.0" y="1048.0" font-size="12" text-anchor="start">37. (16,5) → (16,8)  LCD_D7</text>
+<text x="1133.0" y="1093.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
+<text x="1133.0" y="1113.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
+<text x="1133.0" y="1133.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
+</svg>
