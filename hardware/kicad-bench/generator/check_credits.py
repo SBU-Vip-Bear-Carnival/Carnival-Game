@@ -1,6 +1,6 @@
 # Credit check: every generated .kicad_sch must carry the designer and director in its title block
-# (the title_block comment fields that kicore.py writes). Covers clean/ and full/ (the sheets gen_clean.py
-# and gen5.py emit). Exit 1 and list every miss if any sheet lacks a line.
+# (the title_block comment fields that kicore.py writes). Covers clean/, full/ and simplified/ (the sheets
+# gen_clean.py, gen5.py and gen4.py emit). Exit 1 and list every miss if any sheet lacks a line.
 #   python3 check_credits.py
 import glob, os, sys
 
@@ -10,7 +10,8 @@ WANT = ["Designed by Lionel Weng", "Director: Dr. Chan"]
 
 def main():
     sheets = sorted(glob.glob(os.path.join(BENCH, "clean", "*.kicad_sch")) +
-                    glob.glob(os.path.join(BENCH, "full", "*.kicad_sch")))
+                    glob.glob(os.path.join(BENCH, "full", "*.kicad_sch")) +
+                    glob.glob(os.path.join(BENCH, "simplified", "*.kicad_sch")))
     if not sheets:
         print("no generated .kicad_sch found"); sys.exit(1)
     bad = []

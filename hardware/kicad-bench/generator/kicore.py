@@ -164,7 +164,8 @@ class Sheet:
         s.power(name,x+5.08,y); s.wire((x,y),(x+5.08,y),name); s.label("hl",name,x,y,-1,0,shape)
     def write(s,fn,title,page,extra="",rev="D",c1="Carnival Game - GIGA controller, two tracks"):
         tb=(f'(title_block (title "{title}") (date "{getattr(s,'date','2026-09-30')}") (rev "{rev}") (company "SBU VIP Bear Carnival")'
-            f'(comment 1 "{c1}") (comment 2 "Matches tests/test_track_homing/track_homing.ino"){extra})')
+            f'(comment 1 "{c1}") (comment 2 "Matches tests/test_track_homing/track_homing.ino")'
+            f'(comment 3 "Designed by Lionel Weng") (comment 4 "Director: Dr. Chan"){extra})')
         body=(f'(kicad_sch (version 20250114) (generator "eeschema") (generator_version "10.0") (uuid "{s.uuid}") (paper "{getattr(s,'paper','A3')}") {tb}'
               f'(lib_symbols {" ".join(dump(v) for v in s.libs.values())}) {" ".join(s.items)} {s.tail})')
         open(os.path.join(OUT,fn),"w").write(body)

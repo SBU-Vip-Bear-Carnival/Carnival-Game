@@ -295,7 +295,11 @@ def debug_leds():
       "VM1 / VM2: each driver's motor supply, after its 1N5822. 12V lit but VM dark = that diode is open. Both also glow\n"
       "    when a carriage is pushed by hand (the motor generating): that is the back-feed the diodes block.\n"
       "STATUS (D34) and FAULT (D36) belong to the firmware: pin HIGH = LED on. Suggested: STATUS blinks once a second\n"
-      "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,76.2)
+      "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,80.01)
+    # plain-words note right under the VM1 / VM2 LEDs (text only, no net touched)
+    T("VM1 / VM2 = each driver's motor power: the 12 V rail AFTER that driver's\n"
+      "1N5822 diode (pages 3 and 4). Tap it at the driver's VM pin.\n"
+      "Tapping the 12 V rail directly also lights it, but then it can't show a dead diode.",97.5,73.0,1.27,True)
 
     # --- driver status LEDs (rev E.7). DIAG1/DIAG2 red: DIAG -> 1k -> LED -> GND (lit = driver error).
     # R21/R22 10k: EN -> +3V3 keeps the drivers off during boot.
