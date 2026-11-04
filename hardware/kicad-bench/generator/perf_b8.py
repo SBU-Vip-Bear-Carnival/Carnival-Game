@@ -16,13 +16,13 @@ def build(board_id, loom, r_ref, c_ref, plate_ref):
     b = Board(board_id, DESIGN, TITLE, 8, 5, RAILS,
               build_note="3.3 V only, never 5 V. Count the holes before soldering.")
     # Loom from B5: pin 1 +3V3 on rail row 0, pin 2 plate signal, pin 3 GND on rail row 2.
-    b.header(0, 0, loom=loom, d="d", title=f"{loom} from B5")
-    # Pull-up: +3V3 (rail row 0) to the plate node. One empty hole before the next part.
-    b.part(r_ref, "R", 2, 0, d="d", value="10k")
-    # Filter: plate node to GND (rail row 2). One empty hole (3,4) separates it from R's lower leg.
-    b.part(c_ref, "C", 4, 4, d="u", value="100nF")
-    # Plate header: pin 1 plate node, pin 2 GND. Male pins from the off-board plate loom.
-    b.header(6, 4, part=plate_ref, part_pins=["1", "2"], d="u",
+    b.header(0, 0, loom=loom, d="d", title="from B5")
+    # Pull-up: +3V3 (rail row 0) to the plate node. Column 3 keeps the loom label clear.
+    b.part(r_ref, "R", 3, 0, d="d", value="10k")
+    # Filter: plate node to GND (rail row 2). Hole (4,4) stays empty between R and C.
+    b.part(c_ref, "C", 5, 4, d="u", value="100nF")
+    # Plate header: pin 1 plate node, pin 2 GND. Hole (6,4) stays empty between C and plate.
+    b.header(7, 4, part=plate_ref, part_pins=["1", "2"], d="u",
              title=f"{plate_ref} plate (off board)")
     return b
 
