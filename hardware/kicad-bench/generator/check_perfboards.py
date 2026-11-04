@@ -55,6 +55,8 @@ def main(argv=None):
     print(summary)
     for e in errs:
         print(e)
+    for note in pc.unplaced_notes(boards):
+        print(note)
     if missing_designs or missing_boards:
         print(f"INCOMPLETE: designs missing: {' '.join(missing_designs) or 'none'}; "
               f"boards missing: {' '.join(missing_boards) or 'none'}. "
