@@ -121,6 +121,9 @@ PALETTE = ["#1f77b4", "#2ca02c", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f",
 
 # Stock boards: (name, long side, short side) in holes. 4x6 cm is 14x20 holes.
 STOCK = [("4×6 cm", 20, 14), ("5×7 cm", 24, 18), ("7×9 cm", 25, 20)]
+# Lionel's own labelled board (2026-11-04). Used only when a Board names it (Board(..., stock=...));
+# stock_for() never picks it on its own, so no other board's stock changes. Either orientation.
+NAMED_STOCK = {"24 × A–J perfboard": (24, 10)}
 
 DIRS = {"r": (1, 0), "l": (-1, 0), "d": (0, 1), "u": (0, -1)}
 SPAN = {"R": 4, "C": 2, "CP": 2, "LED": 1}
@@ -154,12 +157,20 @@ def tables(nets=None, looms=None, loom_ends=None, assign=None, external=None,
 DEFAULT = tables()
 
 
-def stock_for(w, h):
+def stock_for(w, h, stock=None):
     """(name, board_w, board_h) for a design of w x h holes, or None if nothing holds it.
 
     A design uses 4x6 cm (14x20 holes) if it fits in either orientation, else 5x7 cm
-    (18x24), else B5's 7x9 cm (25x20).
+    (18x24), else B5's 7x9 cm (25x20). stock: a NAMED_STOCK key, used only when named,
+    in either orientation (returned turned to suit the design).
     """
+    if stock is not None:
+        long_side, short_side = NAMED_STOCK[stock]
+        if w <= long_side and h <= short_side:
+            return stock, long_side, short_side
+        if w <= short_side and h <= long_side:
+            return stock, short_side, long_side
+        return None
     for name, long_side, short_side in STOCK:
         if w <= long_side and h <= short_side:
             return name, long_side, short_side
@@ -168,13 +179,15 @@ def stock_for(w, h):
     return None
 
 
-def size_note(w, h):
+def size_note(w, h, stock=None):
     """The one line the drawing prints when the board isn't 4x6 cm, else None."""
-    st = stock_for(w, h)
+    st = stock_for(w, h, stock)
     if st is None:
+        if stock is not None:
+            return f"{stock} cannot hold {w}×{h} holes."
         return f"No stock board holds {w}×{h} holes."
     name, bw, bh = st
-    if name == "4×6 cm":
+    if name == "4×6 cm" or stock is not None:
         return None
     return (f"Board: {name} ({bw}×{bh} holes), because the design is {w}×{h} holes "
             f"and 4×6 cm (14×20 holes, either way round) cannot hold it.")
@@ -183,19 +196,33 @@ def size_note(w, h):
 class Board:
     """One physical perfboard: its placed parts, sockets, headers and rails.
 
-    rails: {net: (row, x0, x1)} for the bus rows (inclusive span).
+    rails: {net: (row, x0, x1)} for the bus rows (inclusive span). rail_axis="col": {net: (col, y0, y1)}
+    for bus columns instead.
+    stock: a NAMED_STOCK key, else the smallest STOCK board that fits. labels: "xy" (0-based numbers) or
+    "a1" (columns lettered A.. from the left, rows numbered from 1, as printed on a labelled board).
     Item positions are holes. Parts: R/C/CP span 4/2/2 holes, LED span 1; pin 1 at (x,y),
     pin 2 that many holes away in direction d (r/l/d/u; u is toward row 0).
     """
 
-    def __init__(self, id, design, title, w, h, rails, build_note=""):
+    def __init__(self, id, design, title, w, h, rails, build_note="", stock=None, labels="xy", rail_axis="row"):
+        if stock is not None and stock not in NAMED_STOCK:
+            raise ValueError(f"unknown stock {stock!r}")
+        if labels not in ("xy", "a1"):
+            raise ValueError(f"unknown labels {labels!r}")
+        if labels == "a1" and w > 26:
+            raise ValueError("a1 labels letter the columns A-Z: at most 26 columns")
+        if rail_axis not in ("row", "col"):
+            raise ValueError(f"unknown rail_axis {rail_axis!r}")
         self.id = id
         self.design = design
         self.title = title
         self.w = w
         self.h = h
         self.rails = dict(rails)
+        self.rail_axis = rail_axis
         self.build_note = build_note
+        self.stock = stock
+        self.labels = labels
         self.items = []
         self.outlines = []
         self.keepouts = []
@@ -261,6 +288,18 @@ class Board:
         The run joins every pad and rail hole it passes over, so it must not pass over another net.
         """
         self.runs.append({"net": net, "path": [tuple(p) for p in points]})
+
+
+def _on_rail(board, x, y, row, x0, x1):
+    """True when hole (x, y) lies on the rail at `row` spanning x0..x1 along the board's rail axis."""
+    if board.rail_axis == "col":
+        return x == row and x0 <= y <= x1
+    return y == row and x0 <= x <= x1
+
+
+def _rail_hole(board, row, k):
+    """Hole at position k along the rail at `row`."""
+    return (row, k) if board.rail_axis == "col" else (k, row)
 
 
 def _entry(x, y, owner, net, ref, kind, sock):
@@ -386,7 +425,7 @@ def _join_board(board, t, j):
         for k in keys[1:]:
             j.union(keys[0], k)
     for net, (row, x0, x1) in board.rails.items():
-        keys = [_hole_key(board.id, col, row) for col in range(x0, x1 + 1)]
+        keys = [_hole_key(board.id, *_rail_hole(board, row, k)) for k in range(x0, x1 + 1)]
         for k in keys[1:]:
             j.union(keys[0], k)
 
@@ -414,7 +453,7 @@ def _holder(board, p, grid):
     if e is not None and e["net"]:
         return e["net"], e["owner"]
     for net, (row, x0, x1) in board.rails.items():
-        if p[1] == row and x0 <= p[0] <= x1:
+        if _on_rail(board, p[0], p[1], row, x0, x1):
             return net, f"the {net} rail"
     if e is not None:  # any occupied hole with no net (part leg, socket pin, header pin, unused socket pad)
         return "?", e["owner"]
@@ -429,7 +468,7 @@ def check_board(board, t=None):
     ents = _entries(board, t)
 
     # (a) bounds and stock size
-    if stock_for(board.w, board.h) is None:
+    if stock_for(board.w, board.h, board.stock) is None:
         errs.append(f"{bid}: {board.w}x{board.h} holes fit no stock board")
     for e in ents:
         if not (0 <= e["x"] < board.w and 0 <= e["y"] < board.h):
@@ -461,7 +500,7 @@ def check_board(board, t=None):
     # (d) rail rule: a bus row carries only its own net
     for net, (row, x0, x1) in board.rails.items():
         for e in ents:
-            if e["y"] == row and x0 <= e["x"] <= x1 and e["net"] != net:
+            if _on_rail(board, e["x"], e["y"], row, x0, x1) and e["net"] != net:
                 errs.append(f"{bid}: rail {net} (row {row}) holds {e['owner']} on {e['net']} at ({e['x']},{e['y']})")
 
     # (e) dangling: a header pin needs a part pin or a second header pin of its net
@@ -706,7 +745,7 @@ def _draw(boards):
     """(svg text, boxes) for render_svg and render_boxes."""
     b = boards[0]
     t = DEFAULT
-    st = stock_for(b.w, b.h)
+    st = stock_for(b.w, b.h, b.stock)
     if st is None:
         stock_name, bw, bh = "no stock board", b.w, b.h
     else:
@@ -754,7 +793,7 @@ def _draw(boards):
     text(ML, 24, f"{b.design}: {b.title} (rev E.7) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
-    size_line = size_note(b.w, b.h)
+    size_line = size_note(b.w, b.h, b.stock)
     if size_line:
         text(ML, line, size_line)
         line += 18
@@ -777,8 +816,18 @@ def _draw(boards):
 
     # rail bands and labels
     glob = []  # solid areas no label may touch: (box, owner, kind)
+    rail_no = 0
     for net, (row, x0, x1) in b.rails.items():
         col = RAIL_COLORS.get(net, "#888888")
+        if b.rail_axis == "col":
+            # a bus column: its band runs down the column, its label sits under the board
+            rx = X(row)
+            add(f'<rect x="{rx - 6:.1f}" y="{Y(x0) - 8:.1f}" width="12" height="{(x1 - x0) * PITCH + 16}" '
+                f'fill="{col}" fill-opacity="0.35"/>')
+            glob.append(((rx - 6, Y(x0) - 8, rx + 6, Y(x1) + 8), None, "global"))
+            rail_no += 1
+            text(rx - 6, Y(bh - 0.5) + 18 * rail_no, f"{net} rail (rails team)", 12, "start")
+            continue
         add(f'<rect x="{X(x0) - 8:.1f}" y="{Y(row) - 6:.1f}" width="{(x1 - x0) * PITCH + 16}" '
             f'height="12" fill="{col}" fill-opacity="0.35"/>')
         glob.append(((X(x0) - 8, Y(row) - 6, X(x1) + 8, Y(row) + 6), None, "global"))
@@ -786,10 +835,11 @@ def _draw(boards):
 
     # column numbers along the top, row numbers along the left
     ruler_base = Y(-0.5)
+    a1 = b.labels == "a1"
     for x in range(bw):
-        text(X(x), ruler_base - 8, x, 12, "middle")
+        text(X(x), ruler_base - 8, chr(ord("A") + x) if a1 else x, 12, "middle")
     for y in range(bh):
-        text(X(-0.5) - 8, Y(y) + 4, y, 12, "end")
+        text(X(-0.5) - 8, Y(y) + 4, y + 1 if a1 else y, 12, "end")
     glob.append(((X(-0.5) - 12, ruler_base - 19, X(bw - 0.5) + 12, ruler_base - 4), None, "global"))
 
     # outlines (decoration only)
@@ -892,7 +942,7 @@ def _draw(boards):
     text(right, cur, "Wires on the underside", 14, owner="table:right")
     cur += 18
     for i, (p, c, net) in enumerate(wl, 1):
-        text(right, cur, f"{i}. ({p[0]},{p[1]}) → ({c[0]},{c[1]})  {net}", owner="table:right")
+        text(right, cur, f"{i}. {hole_name(b, *p)} → {hole_name(b, *c)}  {net}", owner="table:right")
         cur += 18
     if len(boards) == 2:
         cur += 18
@@ -943,6 +993,13 @@ def _pin_list(it):
 def _net_label(at, x, y):
     e = at.get((x, y))
     return e["net"] if e and e["net"] else "-"
+
+
+def hole_name(board, x, y):
+    """How the drawing names hole (x, y): "(x,y)" from 0, or "A1" style on a labels="a1" board (column letter, row from 1)."""
+    if board.labels == "a1":
+        return f"{chr(ord('A') + x)}{y + 1}"
+    return f"({x},{y})"
 
 
 def _text_w(s, size):
