@@ -8,7 +8,7 @@ the game. Every setting lives in `config.h`. Work down this page in order at the
 | What | Pin | Status |
 |---|---|---|
 | T1 STEP / DIR | 53 / 51 | CONFIRMED 2026-09-30 |
-| T1 EN | not driven (`T1_EN_PIN -1`), EN tied to GND | proposed D31 |
+| T1 EN | not driven (`T1_EN_PIN -1`), EN tied to GND | proposed D50 |
 | T1 HOME (= game start) / END (= finish) switch | 25 / 23, wired **NC**: LOW at rest, HIGH pressed (`LIMIT_PRESSED`) | CONFIRMED 2026-10-02 |
 | T1 direction | `T1_HOME_DIR LOW` drives toward 25 (DIR HIGH toward 23) | CONFIRMED 2026-10-02 |
 | T1 length | 33,549 steps switch to switch, repeatable | CONFIRMED 2026-10-02 |
@@ -134,8 +134,8 @@ Serial prints why and the sketch re-homes (and re-measures).
 
 ## 8. EN pin
 
-The default is `T1_EN_PIN -1` because EN is tied to GND today, and driving D31 would short the
-pin. Once EN is rewired to D31 **and the GND tie is removed**, set `#define T1_EN_PIN 31`. Never
+The default is `T1_EN_PIN -1` because EN is tied to GND today, and driving D50 would short the
+pin. Once EN is rewired to D50 **and the GND tie is removed**, set `#define T1_EN_PIN 50`. Never
 do both. With EN driven, the motor powers off 2 s after the last step outside a game.
 
 ## 9. Buttons in the menu and games
@@ -162,7 +162,7 @@ Manual drive, Buttons, Re-home.
 make -C tests/test_game_basics/sim test
 ```
 It runs the real sketch against a fake track: boot, faults, games, STOP, manual drive and
-menu scenarios. There are three builds: one track with EN on D31, two tracks, and one track
+menu scenarios. There are three builds: one track with EN on D50, two tracks, and one track
 with the shipped EN default (-1).
 
 ## If this happens

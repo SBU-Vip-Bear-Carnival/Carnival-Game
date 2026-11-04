@@ -7,7 +7,7 @@ const int NUM_TRACKS = TRACK_COUNT;
 // Track 1 (STEP/DIR CONFIRMED 2026-09-30; limits + direction CONFIRMED 2026-10-02; EN proposed)
 const int T1_STEP = 53, T1_DIR = 51;
 #ifndef T1_EN_PIN
-#define T1_EN_PIN -1   // -1 = EN still tied to GND on the bench (do not drive D31 then - it would short the pin). Set 31 once EN is moved to D31.
+#define T1_EN_PIN -1   // -1 = EN still tied to GND on the bench (do not drive D50 then - it would short the pin). Set 50 once EN is moved to D50.
 #endif
 #ifndef T2_EN_PIN
 #define T2_EN_PIN -1   // proposed 33

@@ -171,7 +171,7 @@ R18, D11, C15, U4 socket, motor M2)**
 - [ ] **GND:** C1 −, C12, D5 anode, D10 cathode, C14, U1 GND (motor side), U1 GND (logic side), U1 **MS1** and **MS2** (1/8 microstep)
 - [ ] R17 → D10 anode
 - [ ] **+3V3:** U1 **VIO** pin, C14
-- [ ] Signal edge: U1 STEP ← **D53**, DIR ← **D51**, EN ← **D31** (track 2: D49, D47, D33)
+- [ ] Signal edge: U1 STEP ← **D53**, DIR ← **D51**, EN ← **D50** (track 2: D49, D47, D33)
 - [ ] motor header → U1 **A1, A2, B1, B2** (coil A = black + green, coil B = red + blue)
 - [ ] fit C1 and C12 **right next to** the VM pin, with short leads; that's where they do their job
 
@@ -183,7 +183,7 @@ R18, D11, C15, U4 socket, motor M2)**
    socket: **VM → GND ≈ 11 V**, VIO → GND = **3.3 V**.
 4. Power **off**. Wait for the VM LED to go dark (the caps have drained).
 5. **Only now** insert the driver: EN end to EN, VM end to VM, matching your marker.
-6. Flash `tests/test_track_bounce` (it drives EN1 on D31 and EN2 on D33 LOW at
+6. Flash `tests/test_track_bounce` (it drives EN1 on D50 and EN2 on D33 LOW at
    startup), then power on the 12 V. The **shaft should lock immediately.** If it
    doesn't, measure EN at the socket: it must read 0 V. Vref on the pot: 0.5–1.2 V.
 7. Click both limit switches to arm it, and it should run.
@@ -196,7 +196,7 @@ then 12 V. Power-down: 12 V first.
 - [ ] Seat the GIGA on **shield-footprint female headers** — the same footprint a
   Mega shield uses. Nothing on the GIGA is soldered; lift it out to reflash or swap.
 - [ ] Break every used pin out to a female edge header, grouped the way the loom
-  runs: `D51/D53/D31` (driver 1), `D47/D49/D33` (driver 2), `D23/D25` and
+  runs: `D51/D53/D50` (driver 1), `D47/D49/D33` (driver 2), `D23/D25` and
   `D27/D29` (limits), `D35/D37/D39/D41/D43` (buttons), `D13/D12` (strips),
   `D1/D0` (MP3), `A0/A1` (plates), `A2` (VSENSE), `D34/D36` (status LEDs),
   `D22/D24/D26/D28/D30/D32` (LCD), `3V3`, `GND`, `VIN`.

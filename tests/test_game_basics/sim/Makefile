@@ -2,7 +2,7 @@ ifeq ($(origin CXX),default)
 CXX := clang++
 endif
 CXXFLAGS = -std=c++17 -Wall -Wextra -Wno-unused-parameter -I stubs
-EN = -DT1_EN_PIN=31 -DT2_EN_PIN=33
+EN = -DT1_EN_PIN=50 -DT2_EN_PIN=33
 DEPS = sim.cpp $(wildcard ../*.h) ../test_game_basics.ino $(wildcard stubs/*.h)
 
 # macOS: if the default SDK cannot link (CLT 27 tapi error), pick the newest SDK that can.
@@ -17,7 +17,7 @@ endif
 test: build/sim build/sim2 build/sim_noen
 	./build/sim && ./build/sim2 && ./build/sim_noen
 
-# One track, EN driven (31/33) so the EN logic is tested.
+# One track, EN driven (50/33) so the EN logic is tested.
 build/sim: $(DEPS)
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $(EN) -DTRACK_COUNT=1 -o $@ sim.cpp

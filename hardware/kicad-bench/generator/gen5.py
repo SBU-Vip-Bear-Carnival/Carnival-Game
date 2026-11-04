@@ -159,7 +159,7 @@ def build(OUT,order=None):
     N("STEP1",A("D53"),("U1","2")); N("DIR1",A("D51"),("U1","1")); N("STEP2",A("D49"),("U4","2")); N("DIR2",A("D47"),("U4","1"))
     for n,d,r,sw in (("LIM_HOME1","D25","R9","SW6"),("LIM_END1","D23","R10","SW7"),("LIM_HOME2","D29","R11","SW8"),("LIM_END2","D27","R12","SW9")):
         N(n,A(d),(r,"1"),("C"+str(19+int(r[1:])-9),"1")); N(n+"_SW",(r,"2"),(sw,"2"))   # wired NC (confirmed 2026-10-02): signal on NC, C to GND
-    N("EN1",A("D31"),("U1","8"),("R21","1")); N("EN2",A("D33"),("U4","8"),("R22","1"))
+    N("EN1",A("D50"),("U1","8"),("R21","1")); N("EN2",A("D33"),("U4","8"),("R22","1"))
     N("DIAG1",("U1","17"),("R25","1")); N("DIAG2",("U4","17"),("R26","1"))
     for r,_,d,_,_,ln in DLEDS: N(ln,(r,"2"),(d,"2"))
     N("VSENSE",A("A2/D78"),("R6","2"),("R7","1"))
@@ -203,7 +203,7 @@ def build(OUT,order=None):
             "The top of the divider is 3.3 V, never 5 V: GIGA analog pins are 3.3 V max. The 100nF cap at each pin steadies the jumpy Velostat reading.\n"
             "SAFETY: one plug. PSU -> power switch -> resettable fuse (resets itself after power-off) -> 1N5822 (wrong-polarity brick blocked) -> +12V, P6KE15A clamps spikes.\n"
             "+12V -> 100k -> A2 -> 10k -> GND lets the firmware see a weak brick (divides by 11: a wrong 24 V brick still only puts 2.2 V on A2).\n"
-            "EN on D31/D33 so the firmware powers the motors down when idle. 1k in series on the limit-switch lines and the MP3 TX line protects the GIGA pins.\n"
+            "EN on D50/D33 so the firmware powers the motors down when idle. 1k in series on the limit-switch lines and the MP3 TX line protects the GIGA pins.\n"
             "+3V3 comes from the GIGA's own 3V3 pin (drivers' logic + plates + nothing else, under 10 mA). Plug/unplug motor leads only with the power OFF.\n"
             "LED STRIPS: strip 1 data D13 -> 330R -> DIN, strip 2 data D12 -> 330R -> DIN. Both strips take +5V from the buck (never the GIGA 5V pin), 1000uF across each strip's input.\n"
             "Two strips share the 5 V buck: at brightness 120 / 29 LEDs each it is fine; full white on long strips can exceed the buck's 3 A.\n"
@@ -215,10 +215,10 @@ def build(OUT,order=None):
             "Track 1: pin 25 = start/home switch, pin 23 = finish/end switch. DIR HIGH drives the carriage toward 23 (the finish end). LED strips 1 and 2: 29 LEDs each (the count is set per build in the firmware).\n"
             "TROUBLESHOOTING LEDS (rev E.5): lit = alive. 12V (after fuse + polarity diode), 5V (buck out), 3V3 (GIGA), VM1 / VM2 (drawn beside each driver: its motor supply, after its back-feed diode;\n"
             "they also glow when a carriage is pushed by hand). STATUS on D34 and FAULT on D36 are the firmware's: HIGH = on. Dark 12V = PSU, switch, fuse or a reversed plug; 12V lit but VM dark = that driver's 1N5822.\n"
-            "DRIVER LEDS (rev E.7): DIAG1/DIAG2 red = driver error (overtemp or shorted coil), latched until EN goes high. 10k pull-ups R21/R22 keep EN high (driver off) while the GIGA boots.\n"
+            "DRIVER LEDS (rev E.7): DIAG1/DIAG2 red = driver error (overtemp or shorted coil), latched until EN goes high. 10k pull-ups R21/R22 keep EN high (driver off) while the GIGA boots. EN1 moved D31 -> D50 (rev E.7): D31 (PJ_3) is dead on the bench GIGA; D50 tested healthy.\n"
             "PROTECTION CAPS (rev E.6, 2026-10-06): 470uF + 100nF on +12V, 100nF on +5V, VM1, VM2 and each driver's 3V3, 100uF + 100nF at the MP3 module, 100nF at the LCD,\n"
             "100nF on every limit-switch and button line (GIGA side). Why each one: see WHY THE CAPS, top right.\n"
-            "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 31/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
+            "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 50/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
     # why-note for the per-driver back-feed parts (owner asked "why we do this"), right above Track 1's D3 / D5 / C1
     sh.text(WHY_TITLE,515.62,157.48,1.5,True)
     sh.text(WHY_BODY,515.62,161.29)
@@ -235,7 +235,7 @@ def build(OUT,order=None):
             x0,y0=330.2+col*27.94,26.67+row*4.445+0.9     # a short drawn swatch (graphic line, not a wire)
             sh.items.append(f'(polyline (pts (xy {x0-5.08:.2f} {y0:.2f}) (xy {x0-1.27:.2f} {y0:.2f})) (stroke (width 0.6) (type default) (color {r} {gc_} {b} 1)) (uuid {K.U()}))')
     sh.date="2026-11-03"
-    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.7",c1="Rev E.7: driver DIAG LEDs (DIAG1/DIAG2 red) + EN pull-ups")
+    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.7",c1="Rev E.7: driver DIAG LEDs (DIAG1/DIAG2 red) + EN pull-ups; EN1 moved D31 -> D50 (D31 dead)")
     finish(OUT,"carnival_full")
     json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"expected_full.json"),"w"),indent=1)
     return fails
