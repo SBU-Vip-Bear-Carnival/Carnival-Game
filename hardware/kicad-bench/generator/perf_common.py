@@ -130,6 +130,7 @@ PITCH = 20  # px per hole in the SVG
 def tables(nets=None, looms=None, loom_ends=None, assign=None, external=None,
            off_board_at=None, part_order=None, a1_direct=None, deferred=None):
     """Every table the checks read. Defaults are the real schematic; tests inject their own."""
+    deferred_default = DEFERRED if nets is None else []  # read before nets is replaced below
     nets = NETS if nets is None else nets
     net_of = _reverse(nets)
     members = {}
@@ -146,7 +147,7 @@ def tables(nets=None, looms=None, loom_ends=None, assign=None, external=None,
         "off_board_at": OFF_BOARD_AT if off_board_at is None else off_board_at,
         "part_order": PART_ORDER if part_order is None else part_order,
         "a1_direct": A1_DIRECT if a1_direct is None else a1_direct,
-        "deferred": (DEFERRED if nets is None else []) if deferred is None else deferred,
+        "deferred": deferred_default if deferred is None else deferred,
     }
 
 
@@ -407,14 +408,14 @@ def _board_pieces(board, t):
 
 
 def _holder(board, p, grid):
-    """(net, what) for what sits in hole p: a pin's net, else a rail's net. A leg with no net gives ("?", owner)."""
+    """(net, what) for what sits in hole p: a pin's net, else a rail's net. Any occupied hole with no net gives ("?", owner)."""
     e = grid.get(p)
     if e is not None and e["net"]:
         return e["net"], e["owner"]
     for net, (row, x0, x1) in board.rails.items():
         if p[1] == row and x0 <= p[0] <= x1:
             return net, f"the {net} rail"
-    if e is not None and e["kind"] in ("part", "hdr"):
+    if e is not None:  # any occupied hole with no net (part leg, socket pin, header pin, unused socket pad)
         return "?", e["owner"]
     return None
 
