@@ -19,11 +19,13 @@ README = os.path.join(HERE, "..", "..", "perfboard", "README.md")
 def b8_fixture(part_pins=("1", "2")):
     """A B8-P1-shaped board on the real refs R4, C6, PP1 and the PLATE1 loom (clean)."""
     b = pc.Board("B8-P1", "B8", "fixture", 8, 5,
-                 {"+3V3": (0, 0, 7), "GND": (2, 0, 7)})
+                 {"+3V3": (0, 0, 2), "GND": (2, 0, 4)})
     b.header(0, 0, loom="PLATE1", d="d")
     b.part("R4", "R", 2, 0, d="d", value="10k")
     b.part("C6", "C", 4, 4, d="u", value="100nF")
     b.header(6, 4, part="PP1", part_pins=list(part_pins), d="u")
+    b.run("PLATE1", [(0, 1), (7, 1), (7, 4), (2, 4)])  # round the GND rail's end
+    b.run("GND", [(6, 3), (6, 2), (4, 2)])
     return b
 
 
@@ -39,13 +41,17 @@ def mini_world():
         b = pc.Board("B5", "B5", "mini", 10, 6, {"GND": (5, 0, 9)})
         if with_loom:
             b.header(0, 4, loom="VSENSE", d="d")
+            b.run("VSENSE", [(0, 4), (2, 4)])
         b.part("Q1", "R", 2, q1_row, d="r", value="1k")
+        b.run("GND", [(6, q1_row), (6, 5)])
         return b
 
     def b8():
         b = pc.Board("B8-P1", "B8", "mini", 10, 6, {"GND": (5, 0, 9)})
         b.header(0, 4, loom="VSENSE", d="d")
-        b.header(6, 4, part="PP1", part_pins=["1", "2"], d="u")
+        b.header(6, 4, part="PP1", part_pins=["1", "2"], d="r")
+        b.run("VSENSE", [(0, 4), (6, 4)])
+        b.run("GND", [(7, 4), (7, 5)])
         return b
 
     return t, b5, b8
@@ -244,11 +250,11 @@ def synth_tables(nets, assign):
 def giga_world(connect=True):
     """One board with a DRV loom to the GIGA (STEP1 is a GIGA pin), and EN1's pull-up R21 deferred."""
     nets = {"STEP1": ["A1.H34", "Q1.1"], "EN1": ["A1.H31", "R21.1"]}
-    t = pc.tables(nets=nets, looms={"DRV": ["STEP1"]}, loom_ends={"DRV": ("GIGA", "B8-P1")},
+    t = pc.tables(nets=nets, looms={"STRIP1": ["STEP1"]}, loom_ends={"STRIP1": ("GIGA", "B8-P1")},
                   assign={"B8-P1": ["Q1"]}, external={"GIGA": ["A1"]}, off_board_at={},
                   part_order={}, a1_direct={}, deferred=["R21"])
     b = pc.Board("B8-P1", "B8", "fixture", 8, 5, {})
-    b.header(0, 0, loom="DRV", d="d")
+    b.header(0, 0, loom="STRIP1", d="d")
     b.part("Q1", "R", 1, 2, d="r", value="fixture")  # Q1.1 (STEP1) at (1,2)
     if connect:
         b.run("STEP1", [(0, 0), (0, 2), (1, 2)])
@@ -357,15 +363,6 @@ class RealBoards(unittest.TestCase):
             texts = {el.text for el in root.iter("{http://www.w3.org/2000/svg}text")}
             for line in pc.CREDIT:
                 self.assertIn(line, texts, m.DESIGN)
-
-    def test_b5_giga_pin_map(self):
-        b5 = [b for b in self.boards if b.id == "B5"][0]
-        h = pc.holes(b5)
-        self.assertEqual(h[(23, 15)], ("A1.H31", "EN1"))
-        self.assertEqual(h[(24, 5)][1], None)  # D31: never wired
-        self.assertEqual(h[(23, 16)][1], None)  # D52: never wired
-        self.assertNotIn((4, 18), h)
-        self.assertNotIn((5, 19), h)
 
 
 if __name__ == "__main__":

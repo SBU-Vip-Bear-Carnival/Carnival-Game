@@ -11,6 +11,7 @@ import glob
 import html
 import importlib.util
 import json
+import math
 import os
 import re
 from collections import Counter
@@ -33,8 +34,8 @@ NET_OF = _reverse(NETS)
 
 CREDIT = ("Designed by Lionel Weng", "VIP Bear Carnival", "Director: Dr. Chan")
 
-DESIGNS = ["B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
-EXPECTED_BOARDS = ["B5", "B6-T1", "B6-T2", "B7", "B8-P1", "B8-P2", "B9-S1", "B9-S2",
+DESIGNS = ["B6", "B7", "B8", "B9", "B10", "B11", "B12"]
+EXPECTED_BOARDS = ["B6-T1", "B6-T2", "B7", "B8-P1", "B8-P2", "B9-S1", "B9-S2",
                    "B10", "B11", "B12"]
 
 # Loom name -> signals, pin 1 first.
@@ -60,21 +61,21 @@ LOOMS = {
 }
 
 # Loom name -> (end A, end B). Board ids, B1/B3/B4 (external), GIGA, RAILS.
+# The GIGA shield (old B5) is dropped: every loom plugs straight into the GIGA's own headers.
 LOOM_ENDS = {
-    "DRV1": ("B5", "B3"), "DRV2": ("B5", "B4"),
-    "LIM1": ("B5", "B6-T1"), "LIM2": ("B5", "B6-T2"),
-    "BTN": ("B5", "B7"), "LCD": ("B5", "B12"), "LEDS": ("B5", "B10"),
-    "PLATE1": ("B5", "B8-P1"), "PLATE2": ("B5", "B8-P2"),
-    "MP3": ("B5", "B11"), "VSENSE": ("B1", "B5"),
+    "DRV1": ("GIGA", "B3"), "DRV2": ("GIGA", "B4"),
+    "LIM1": ("GIGA", "B6-T1"), "LIM2": ("GIGA", "B6-T2"),
+    "BTN": ("GIGA", "B7"), "LCD": ("GIGA", "B12"), "LEDS": ("GIGA", "B10"),
+    "PLATE1": ("GIGA", "B8-P1"), "PLATE2": ("GIGA", "B8-P2"),
+    "MP3": ("GIGA", "B11"), "VSENSE": ("B1", "GIGA"),
     "STRIP1": ("GIGA", "B9-S1"), "STRIP2": ("GIGA", "B9-S2"),
-    "PWR12_B5": ("RAILS", "B5"),
+    "PWR12_B5": ("RAILS", "GIGA"),
     "PWR5_B9-S1": ("RAILS", "B9-S1"), "PWR5_B9-S2": ("RAILS", "B9-S2"),
     "PWR5_B11": ("RAILS", "B11"), "PWR5_B12": ("RAILS", "B12"),
 }
 
 # Board id -> refs it places.
 ASSIGN = {
-    "B5": ["A1", "R21", "R22"],
     "B6-T1": ["R9", "C19", "R10", "C20"], "B6-T2": ["R11", "C21", "R12", "C22"],
     "B7": ["C23", "C24", "C25", "C26", "C27"],
     "B8-P1": ["R4", "C6"], "B8-P2": ["R5", "C7"],
@@ -91,15 +92,19 @@ OFF_BOARD_AT = {
     "PP1": "B8-P1", "PP2": "B8-P2", "LS1": "B11",
 }
 
-# Board-level refs that sit off the layouts (rails team or drivers).
+# Board-level refs that sit off the layouts (rails team, drivers, the GIGA's own pins).
 EXTERNAL = {
+    "GIGA": ["A1"],
     "B1": ["PS1", "SW10", "F1", "D1", "D2", "C9", "C10", "R6", "R7", "R14", "D7"],
     "B2": ["U2", "C2", "C11", "R15", "D8", "J3"],
     "B3": ["U1", "D3", "D5", "C1", "C12", "C14", "R17", "D10", "M1"],
     "B4": ["U4", "D4", "D6", "C5", "C13", "C15", "R18", "D11", "M2"],
 }
 
-# GIGA socket pins that go straight to a loom (never placed on B5).
+# Refs that are not placed yet: they stay in the netlist, and each one is a note, not an error.
+DEFERRED = ["R21", "R22"]
+
+# GIGA socket pins that go straight to a loom.
 A1_DIRECT = {"R5": "STRIP1", "R6": "STRIP2"}
 
 # Physical lead order of each off-board part, as the header must list it.
@@ -123,7 +128,7 @@ PITCH = 20  # px per hole in the SVG
 
 
 def tables(nets=None, looms=None, loom_ends=None, assign=None, external=None,
-           off_board_at=None, part_order=None, a1_direct=None):
+           off_board_at=None, part_order=None, a1_direct=None, deferred=None):
     """Every table the checks read. Defaults are the real schematic; tests inject their own."""
     nets = NETS if nets is None else nets
     net_of = _reverse(nets)
@@ -141,6 +146,7 @@ def tables(nets=None, looms=None, loom_ends=None, assign=None, external=None,
         "off_board_at": OFF_BOARD_AT if off_board_at is None else off_board_at,
         "part_order": PART_ORDER if part_order is None else part_order,
         "a1_direct": A1_DIRECT if a1_direct is None else a1_direct,
+        "deferred": (DEFERRED if nets is None else []) if deferred is None else deferred,
     }
 
 
@@ -192,6 +198,7 @@ class Board:
         self.items = []
         self.outlines = []
         self.keepouts = []
+        self.runs = []
 
     def part(self, ref, kind, x, y, d="r", value=""):
         if kind not in SPAN:
@@ -245,6 +252,14 @@ class Board:
     def keepout_rows(self, rows, allow_ref):
         self.keepouts.append((tuple(rows), allow_ref))
 
+    def run(self, net, points):
+        """One underside run of `net` through these holes, in order.
+
+        Each leg between two points must be horizontal or vertical; a bend is a point in the list.
+        The run joins every pad and rail hole it passes over, so it must not pass over another net.
+        """
+        self.runs.append({"net": net, "path": [tuple(p) for p in points]})
+
 
 def _entry(x, y, owner, net, ref, kind, sock):
     return {"x": x, "y": y, "owner": owner, "net": net, "ref": ref, "kind": kind, "sock": sock}
@@ -293,50 +308,115 @@ def holes(board, t=None):
     return out
 
 
-def _dist2(a, b):
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+def _covered(a, b):
+    """The holes a straight run from a to b passes over, both ends included.
+
+    A diagonal gives just its two ends; check_board reports it as an error.
+    """
+    (x1, y1), (x2, y2) = a, b
+    if x1 == x2:
+        step = 1 if y2 >= y1 else -1
+        return [(x1, y) for y in range(y1, y2 + step, step)]
+    if y1 == y2:
+        step = 1 if x2 >= x1 else -1
+        return [(x, y1) for x in range(x1, x2 + step, step)]
+    return [a, b]
+
+
+def _run_holes(path):
+    """Every hole a run's path passes over, in order. A one-point path is that hole."""
+    if len(path) == 1:
+        return [path[0]]
+    out = []
+    for a, b in zip(path, path[1:]):
+        out += _covered(a, b)
+    return out
 
 
 def wires(board, t=None):
-    """Underside wires as [((x1, y1), (x2, y2), net)]. Per net: a minimum spanning tree.
+    """The underside wires as [((x1, y1), (x2, y2), net)]: one per segment of each run the board declares.
 
-    A railed net is seeded by its free or same-net holes in the rail span, so each
-    pin wires to the nearest point of the bus. Ties break on the pin's (y, x), then
-    the target's (y, x).
+    Nothing is routed for the author. A wire exists only where board.run() was called.
     """
-    t = t or DEFAULT
-    ents = _entries(board, t)
-    occ = {}
-    for e in ents:
-        occ.setdefault((e["x"], e["y"]), e)
     out = []
-    for net in sorted({e["net"] for e in ents if e["net"]}):
-        pins = [(e["x"], e["y"]) for e in ents if e["net"] == net]
-        conn = set()
-        rail = board.rails.get(net)
-        if rail:
-            row, x0, x1 = rail
-            for col in range(x0, x1 + 1):
-                o = occ.get((col, row))
-                if o is None or o["net"] == net:
-                    conn.add((col, row))
-        todo = [p for p in pins if p not in conn]
-        if not conn:
-            start = min(pins, key=lambda p: (p[1], p[0]))
-            conn.add(start)
-            todo.remove(start)
-        while todo:
-            best = None
-            for p in todo:
-                for c in conn:
-                    key = (_dist2(p, c), p[1], p[0], c[1], c[0])
-                    if best is None or key < best[0]:
-                        best = (key, p, c)
-            _, p, c = best
-            out.append((p, c, net))
-            conn.add(p)
-            todo.remove(p)
+    for run in board.runs:
+        for a, b in zip(run["path"], run["path"][1:]):
+            if a != b:
+                out.append((a, b, run["net"]))
     return out
+
+
+class _Joins:
+    """Union-find over holes and pin owners: what the copper and the pins join up."""
+
+    def __init__(self):
+        self.parent = {}
+
+    def add(self, a):
+        self.parent.setdefault(a, a)
+
+    def find(self, a):
+        self.add(a)
+        while self.parent[a] != a:
+            self.parent[a] = self.parent[self.parent[a]]
+            a = self.parent[a]
+        return a
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[ra] = rb
+
+
+def _hole_key(bid, x, y):
+    return f"HOLE:{bid}:{x},{y}"
+
+
+def _join_board(board, t, j):
+    """Join one board's pins and headers to their holes, the holes along each run, and each whole rail span.
+
+    Nothing is joined by name: two pins of one net are one piece only if a run or a rail reaches both.
+    """
+    for e in _entries(board, t):
+        j.union(e["owner"], _hole_key(board.id, e["x"], e["y"]))
+    for run in board.runs:
+        keys = [_hole_key(board.id, x, y) for x, y in _run_holes(run["path"])]
+        for k in keys[1:]:
+            j.union(keys[0], k)
+    for net, (row, x0, x1) in board.rails.items():
+        keys = [_hole_key(board.id, col, row) for col in range(x0, x1 + 1)]
+        for k in keys[1:]:
+            j.union(keys[0], k)
+
+
+def _board_pieces(board, t):
+    """{net: [piece, ...]} for the pins and header pins here. A piece is a list of entries this board joins."""
+    j = _Joins()
+    _join_board(board, t, j)
+    by_net = {}
+    for e in _entries(board, t):
+        if e["net"] and e["kind"] in ("part", "pin", "hdr"):
+            by_net.setdefault(e["net"], []).append(e)
+    out = {}
+    for net, es in by_net.items():
+        pieces = {}
+        for e in es:
+            pieces.setdefault(j.find(e["owner"]), []).append(e)
+        out[net] = list(pieces.values())
+    return out
+
+
+def _holder(board, p, grid):
+    """(net, what) for what sits in hole p: a pin's net, else a rail's net. A leg with no net gives ("?", owner)."""
+    e = grid.get(p)
+    if e is not None and e["net"]:
+        return e["net"], e["owner"]
+    for net, (row, x0, x1) in board.rails.items():
+        if p[1] == row and x0 <= p[0] <= x1:
+            return net, f"the {net} rail"
+    if e is not None and e["kind"] in ("part", "hdr"):
+        return "?", e["owner"]
+    return None
 
 
 def check_board(board, t=None):
@@ -442,30 +522,43 @@ def check_board(board, t=None):
         want_order = t["part_order"].get(ref)
         if want_order is not None and order != want_order:
             errs.append(f"{bid}: {ref} header pins {order} but the part's order is {want_order}")
+    # (k) runs: straight, on the board, never through another net; and each net's pieces here reach a header
+    cover = {}
+    for a, b, net in wires(board, t):
+        if a[0] != b[0] and a[1] != b[1]:
+            errs.append(f"{bid}: {net} run from {a} to {b} is diagonal; a run goes horizontal or vertical (add a bend point)")
+            continue
+        for p in _covered(a, b):
+            if not (0 <= p[0] < board.w and 0 <= p[1] < board.h):
+                errs.append(f"{bid}: {net} run passes {p}, outside the {board.w}x{board.h} board")
+            else:
+                cover.setdefault(p, set()).add(net)
+    for p, nets in sorted(cover.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        if len(nets) > 1:
+            errs.append(f"{bid}: runs of {' and '.join(sorted(nets))} share the hole {p}")
+        for net in sorted(nets):
+            holder = _holder(board, p, grid)
+            if holder and holder[0] != net:
+                errs.append(f"{bid}: {net} run passes through {p}, which holds {holder[1]}")
+    for net, pieces in sorted(_board_pieces(board, t).items()):
+        if len(pieces) > 1:
+            for piece in pieces:
+                if not any(e["kind"] == "hdr" for e in piece):
+                    owners = ", ".join(e["owner"] for e in piece)
+                    errs.append(f"{bid}: not connected: {net} at {owners} has no run or rail to the rest of {net} here")
     return errs
 
 
 def _analyse(boards, t):
-    """Union-find over pins, headers, external ends and rails. Returns (errors, ok_nets)."""
+    """Union-find over holes, pins, headers, external ends and rails. Returns (errors, ok_nets).
+
+    A net is whole when its pins form one piece: runs and rails join them on each board, and looms
+    join the boards. A loom pin that reaches the GIGA joins the GIGA's pin for that net (an A1 member).
+    """
     t = t or DEFAULT
     errs = []
-    parent = {}
-
-    def add(a):
-        parent.setdefault(a, a)
-
-    def find(a):
-        while parent[a] != a:
-            parent[a] = parent[parent[a]]
-            a = parent[a]
-        return a
-
-    def union(a, b):
-        add(a)
-        add(b)
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[ra] = rb
+    j = _Joins()
+    add, find, union, parent = j.add, j.find, j.union, j.parent
 
     ids = [b.id for b in boards]
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
@@ -473,20 +566,7 @@ def _analyse(boards, t):
     board_ids = set(ids)
 
     for b in boards:
-        ents = _entries(b, t)
-        for e in ents:
-            add(e["owner"])
-        by_net = {}
-        for e in ents:
-            if e["net"]:
-                by_net.setdefault(e["net"], []).append(e["owner"])
-        for owners in by_net.values():
-            for o in owners[1:]:
-                union(owners[0], o)
-        for net, (row, x0, x1) in b.rails.items():
-            on = [e["owner"] for e in ents if e["y"] == row and x0 <= e["x"] <= x1]
-            for o in on[1:]:
-                union(on[0], o)
+        _join_board(b, t, j)
 
     def end_node(end, loom, i, sig):
         if end in board_ids:
@@ -526,20 +606,18 @@ def _analyse(boards, t):
             if node in parent:
                 union(node, f"RAILS:{net}")
 
+    deferred = set(t["deferred"])
     ok = {}
     comp_nets = {}
     for net, ms in t["nets"].items():
-        missing = [m for m in ms if m not in parent]
+        missing = [m for m in ms if m not in parent and m.split(".")[0] not in deferred]
         if missing:
             errs.append(f"unplaced: {net}: {', '.join(missing)}")
         present = [m for m in ms if m in parent]
         roots = {find(m) for m in present}
-        if not missing and len(roots) == 1:
-            ok[net] = True
-        else:
-            ok[net] = False
+        ok[net] = not missing and len(roots) == 1
         if len(roots) > 1:
-            errs.append(f"split: {net} is in {len(roots)} pieces that are not wired together")
+            errs.append(f"split: {net} is not connected: {len(roots)} pieces that no run, rail or loom joins")
         for m in present:
             comp_nets.setdefault(find(m), set()).add(net)
     for root, nets in sorted(comp_nets.items(), key=lambda kv: sorted(kv[1])):
@@ -555,10 +633,11 @@ def _analyse(boards, t):
     for refs in t["external"].values():
         table_refs.update(refs)
     table_refs.update(t["off_board_at"].keys())
+    table_refs.update(deferred)
     netlist_refs = set(t["members"])
     for ref in sorted(netlist_refs):
         if table_refs[ref] != 1:
-            errs.append(f"ref {ref} is listed {table_refs[ref]} times across ASSIGN, EXTERNAL and OFF_BOARD_AT (want 1)")
+            errs.append(f"ref {ref} is listed {table_refs[ref]} times across ASSIGN, EXTERNAL, OFF_BOARD_AT and DEFERRED (want 1)")
     for ref in sorted(set(table_refs) - netlist_refs):
         errs.append(f"ref {ref} is in the layout tables but has no netlist pins")
     return errs, ok
@@ -567,6 +646,15 @@ def _analyse(boards, t):
 def check_all(boards, t=None):
     """The global rules: every net is one piece, joins no other net, and each ref sits in one place."""
     return _analyse(boards, t)[0]
+
+
+def unplaced_notes(boards, t=None):
+    """Notes, not errors: the deferred refs that have netlist pins and so stay unplaced for now."""
+    t = t or DEFAULT
+    refs = [r for r in t["deferred"] if r in t["members"]]
+    if not refs:
+        return []
+    return [f"unplaced: {', '.join(refs)} → solder at each driver board's EN pin"]
 
 
 def nets_connected(boards, t=None):
@@ -585,7 +673,12 @@ def _net_colours(board):
 
 
 def render_svg(boards):
-    """One picture for one design, drawn from boards[0]. A second board adds a build table."""
+    """One picture for one design, drawn from boards[0]. A second board adds a build table.
+
+    The canvas is sized to its content. Every label (part values, pad nets, socket titles) goes where
+    it fits: no label covers another label, a part or socket, the column ruler or a rail. A label that
+    fits nowhere becomes a numbered tag beside its part or pad, and its full text goes in the legend.
+    """
     b = boards[0]
     t = DEFAULT
     st = stock_for(b.w, b.h)
@@ -601,9 +694,8 @@ def render_svg(boards):
     gx0 = min([-0.5] + [o[0] for o in b.outlines])
     gy0 = min([-0.5] + [o[1] for o in b.outlines])
     gx1 = max([bw - 0.5] + [o[0] + o[2] for o in b.outlines])
-    gy1 = max([bh - 0.5] + [o[1] + o[3] for o in b.outlines])
 
-    ML, MT, MR, MB = 230, 150, 420, 170
+    ML, MT = 230, 150
 
     def X(x):
         return ML + (x - gx0) * PITCH
@@ -611,22 +703,21 @@ def render_svg(boards):
     def Y(y):
         return MT + (y - gy0) * PITCH
 
-    out = []
-    add = out.append
+    body = []
+    add = body.append
+    ext = [math.inf, math.inf, -math.inf, -math.inf]  # x0, y0, x1, y1 of everything drawn as text
 
-    def text(x, y, s, size=12, anchor="start", extra=""):
-        add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(str(s))}</text>')
+    def grow(x0, y0, x1, y1):
+        ext[0] = min(ext[0], x0)
+        ext[1] = min(ext[1], y0)
+        ext[2] = max(ext[2], x1)
+        ext[3] = max(ext[3], y1)
 
-    wlines = len(wl) + 4
-    if len(boards) == 2:
-        wlines += len(boards[0].items) + 2
-    width = X(gx1) + MR
-    height = max(Y(gy1) + MB, MT + 18 * wlines + 80)
-    right = X(gx1) + 40
-
-    add(f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
-        f'viewBox="0 0 {width:.0f} {height:.0f}" font-family="Helvetica, Arial, sans-serif">')
-    add(f'<rect x="0" y="0" width="{width:.0f}" height="{height:.0f}" fill="#ffffff"/>')
+    def text(x, y, s, size=12, anchor="start", extra="", rot=False):
+        s = str(s)
+        box = _box_at(s, size, anchor, x, y, rot)
+        grow(*box)
+        add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
     # title block
     text(ML, 24, f"{b.design}: {b.title} (rev E.7) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
@@ -647,17 +738,21 @@ def render_svg(boards):
             add(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3" fill="#9e9e9e"/>')
 
     # rail bands and labels
+    rail_boxes = []
     for net, (row, x0, x1) in b.rails.items():
         col = RAIL_COLORS.get(net, "#888888")
         add(f'<rect x="{X(x0) - 8:.1f}" y="{Y(row) - 6:.1f}" width="{(x1 - x0) * PITCH + 16}" '
             f'height="12" fill="{col}" fill-opacity="0.35"/>')
+        rail_boxes.append(((X(x0) - 8, Y(row) - 6, X(x1) + 8, Y(row) + 6), None))
         text(X(-0.5) - 40, Y(row) + 4, f"{net} rail (rails team)", 12, "end")
 
     # column numbers along the top, row numbers along the left
+    ruler_base = Y(-0.5)
     for x in range(bw):
-        text(X(x), Y(-0.5) - 8, x, 12, "middle")
+        text(X(x), ruler_base - 8, x, 12, "middle")
     for y in range(bh):
         text(X(-0.5) - 8, Y(y) + 4, y, 12, "end")
+    ruler = ((X(-0.5) - 12, ruler_base - 19, X(bw - 0.5) + 12, ruler_base - 4), None)
 
     # outlines (decoration only)
     for ox, oy, ow, oh, label in b.outlines:
@@ -665,41 +760,91 @@ def render_svg(boards):
             f'fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>')
         text(X(ox) + 4, Y(oy) + 14, label, 12, extra=' fill="#555555"')
 
-    # underside wires, drawn under the parts
+    # underside wires, drawn under the parts: only the runs the board declares
     for p, c, net in wl:
         add(f'<line x1="{X(p[0]):.1f}" y1="{Y(p[1]):.1f}" x2="{X(c[0]):.1f}" y2="{Y(c[1]):.1f}" '
             f'stroke="{colours.get(net, "#444444")}" stroke-width="3" stroke-dasharray="3 3"/>')
     text(X(-0.5), Y(bh - 0.5) + 36,
          "coloured lines are wires on the underside; flip the board and left/right swap.", 12)
 
-    # parts and headers
+    # parts, sockets and headers
     for it in b.items:
         if it["type"] == "part":
             _draw_part(add, text, it, X, Y)
         elif it["type"] == "socket":
-            cells = [(x, y) for x, y, _ in it["cells"]]
-            _draw_pins(add, text, cells, it["kind"], it["title"] or it["ref"], X, Y, "r", at)
+            _draw_pins(add, [(x, y) for x, y, _ in it["cells"]], it["kind"], X, Y)
         elif it["type"] == "header":
-            cells = list(it["pos"])
-            title = it["title"] or (it["loom"] or it["part"])
-            _draw_pins(add, text, cells, it["kind"], title, X, Y, it["d"], at)
+            _draw_pins(add, list(it["pos"]), it["kind"], X, Y)
 
-    # right column: wire list, and the second build's swaps
-    text(right, MT - 20, "Wires on the underside", 14)
+    # labels: part values, pad nets, socket titles. Each goes where it fits, else it is tagged
+    cands = []
+    for idx, it in enumerate(b.items):
+        if it["type"] == "part":
+            cands.append(_part_label(it, X, Y, ruler_base, idx))
+        elif it["type"] in ("socket", "header"):
+            if it["type"] == "socket":
+                cells, d = [(x, y) for x, y, _ in it["cells"]], "r"
+                title = it["title"] or it["ref"]
+            else:
+                cells, d = list(it["pos"]), it["d"]
+                title = it["title"] or (it["loom"] or it["part"])
+            for x, y in cells:
+                net = at[(x, y)]["net"] if (x, y) in at else None
+                if net:
+                    cands.append(_pad_label(net, x, y, X(x), Y(y), d, idx))
+            xs, ys = [X(x) for x, _ in cells], [Y(y) for _, y in cells]
+            cands.append(_title_label(title, xs, ys, idx))
+            if it["type"] == "socket" and it["kind"] == "M":
+                cands.append({"text": "pins go DOWN into the GIGA", "size": 12, "anchor": "start",
+                              "body": idx, "at": [(min(xs), min(ys) - 22)],
+                              "tag_at": [(min(xs) + 10, min(ys) - 22)]})
+    right = X(gx1) + 40  # the legend and wire list column: no label may reach into it
+    fixed = [ruler, ((right - 6, -math.inf, math.inf, math.inf), None)] + rail_boxes + _body_boxes(b, X, Y)
+    decisions, legend = place_labels(cands, fixed)
+    for cand, dec in zip(cands, decisions):
+        if "at" in dec:
+            x, y, rot = dec["at"]
+            extra = f' transform="rotate(-45 {x:.1f} {y:.1f})"' if rot else ""
+            text(x, y, cand["text"], 12, extra=extra, rot=rot)
+        else:
+            cx, cy = dec["tag"]
+            add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" fill="#ffffff" stroke="#444444"/>')
+            text(cx, cy + 4, dec["n"], 11, "middle", extra=' font-weight="bold"')
+
+    # right column: the legend, the wire list, and the second build's swaps
+    right = X(gx1) + 40
+    cur = MT - 20
+    if legend:
+        text(right, cur, "Labels tagged on the board", 14)
+        cur += 18
+        for n, s in legend:
+            text(right, cur, f"{n}. {s}")
+            cur += 18
+        cur += 18
+    text(right, cur, "Wires on the underside", 14)
+    cur += 18
     for i, (p, c, net) in enumerate(wl, 1):
-        text(right, MT + 18 * i, f"{i}. ({p[0]},{p[1]}) → ({c[0]},{c[1]})  {net}")
-    row = MT + 18 * (len(wl) + 2)
+        text(right, cur, f"{i}. ({p[0]},{p[1]}) → ({c[0]},{c[1]})  {net}")
+        cur += 18
     if len(boards) == 2:
-        text(right, row, "Build 2: ref and loom swaps (build 1 → build 2)", 14)
-        row += 18
+        cur += 18
+        text(right, cur, "Build 2: ref and loom swaps (build 1 → build 2)", 14)
+        cur += 18
         for i, (x1, x2) in enumerate(zip(_names(boards[0]), _names(boards[1]))):
-            text(right, row + 18 * i, f"{x1} → {x2}")
+            text(right, cur + 18 * i, f"{x1} → {x2}")
 
-    # credits, bottom-right, one text element per line
+    # canvas: sized to the content; the credits sit bottom-right inside it
+    credit_w = max(_text_w(line, 14) for line in CREDIT)
+    width = max(math.ceil(ext[2]) + 24, math.ceil(credit_w) + 40)
+    height = math.ceil(max(ext[3], Y(bh - 0.5))) + 100
     for i, line in enumerate(CREDIT):
         text(width - 16, height - 58 + 20 * i, line, 14, "end")
 
-    add("</svg>")
+    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+            f'viewBox="0 0 {width} {height}" font-family="Helvetica, Arial, sans-serif">')
+    out = [head, f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff"/>']
+    out += body
+    out.append("</svg>")
     return "\n".join(out) + "\n"
 
 
@@ -715,7 +860,124 @@ def _names(board):
     return names
 
 
+def _text_w(s, size):
+    """Rough width in px of a label at this size: about 0.6 em per character."""
+    return len(str(s)) * size * 0.6
+
+
+def _box_at(s, size, anchor, x, y, rot=False):
+    """The box a label covers: its text at baseline (x, y), or rotated -45 degrees about that point."""
+    w = _text_w(s, size)
+    if rot:
+        k = 0.7071
+        return (x - k * size, y - k * (w + size), x + k * w, y)
+    x0 = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
+    return (x0, y - size * 0.8, x0 + w, y + size * 0.25)
+
+
+def _tag_box(centre):
+    cx, cy = centre
+    return (cx - 8, cy - 8, cx + 8, cy + 8)
+
+
+def _overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def place_labels(cands, fixed=()):
+    """Place each label at its first free spot, else as a numbered tag beside its part or pad.
+
+    cands: dicts with text, size, anchor, at (spots, best first: (x, y), or (x, y, True) for -45 degrees),
+    tag_at (tag centres, best first), body (the key of the part, socket or header it labels, or None),
+    and an optional legend (the full text for the legend; default is text).
+    fixed: (box, body) pairs no label may cover. body is None for a global obstacle such as the ruler.
+    A label may cover its own body and nothing else.
+    Returns (decisions, legend). decisions[i] is {"at": (x, y, rot)} or {"tag": (cx, cy), "n": n};
+    legend is [(n, text)] for the tagged labels, numbered in the order they are tagged.
+    """
+    taken = list(fixed)
+
+    def clear(box, body):
+        return not any(_overlap(box, b) and not (bk is not None and bk == body) for b, bk in taken)
+
+    decisions, legend = [], []
+    for c in cands:
+        size, anchor, body = c.get("size", 12), c.get("anchor", "start"), c.get("body")
+        for spot in c["at"]:
+            x, y = spot[0], spot[1]
+            rot = bool(len(spot) > 2 and spot[2])
+            box = _box_at(c["text"], size, anchor, x, y, rot)
+            if clear(box, body):
+                taken.append((box, None))
+                decisions.append({"at": (x, y, rot)})
+                break
+        else:
+            n = len(legend) + 1
+            spots = c["tag_at"]
+            spot = next((s for s in spots if clear(_tag_box(s), body)), spots[0])
+            taken.append((_tag_box(spot), None))
+            decisions.append({"tag": spot, "n": n})
+            legend.append((n, c.get("legend", c["text"])))
+    return decisions, legend
+
+
+def _part_label(it, X, Y, ruler_base, body):
+    """The label for one part: its text, the spots it may sit in (best first), and the spots for its tag."""
+    (_, x1, y1), (_, x2, y2) = it["pins"][0], it["pins"][-1]
+    px1, py1, px2, py2 = X(x1), Y(y1), X(x2), Y(y2)
+    if it["kind"] == "LED":
+        return {"text": f"{it['ref']} K (flat) {it['value']}".strip() + ", A (long leg)", "size": 12,
+                "anchor": "start", "body": body,
+                "at": [(px1 + 10, py1 - 6), (px1 + 10, py1 + 16)],
+                "tag_at": [(px1 + 22, py1), (px1, py1 - 18), (px1, py1 + 22)]}
+    mid = (px1 + px2) / 2
+    top, bottom = min(py1, py2), max(py1, py2)
+    spots = [(mid - 20, top - 14)]
+    if top - 14 < ruler_base + 5:  # on row 0: the label may also sit above the ruler
+        spots.append((mid - 20, ruler_base - 26))
+    return {"text": f"{it['ref']} {it['value']}".strip(), "size": 12, "anchor": "start", "body": body,
+            "at": spots,
+            "tag_at": [(mid, top - 22), (mid, bottom + 22), (mid - 40, top - 22)]}
+
+
+def _pad_label(net, x, y, px, py, d, body):
+    """The label for one pad's net: beside the pad, rotated when the pads run along the row."""
+    if d in ("r", "l"):
+        spots = [(px + 4, py - 8, True), (px + 10, py + 4)]
+    else:
+        spots = [(px + 10, py + 4), (px + 4, py - 8, True)]
+    return {"text": net, "size": 12, "anchor": "start", "body": body, "at": spots,
+            "tag_at": [(px + 12, py - 12), (px - 12, py - 12), (px + 12, py + 12)],
+            "legend": f"{net} at hole ({x},{y})"}
+
+
+def _title_label(title, xs, ys, body):
+    """The title under a socket or header; the tag goes beside it."""
+    return {"text": title, "size": 12, "anchor": "start", "body": body,
+            "at": [(min(xs), max(ys) + 26)],
+            "tag_at": [(min(xs) + 10, max(ys) + 40), (min(xs), min(ys) - 22)]}
+
+
+def _body_boxes(board, X, Y):
+    """(box, body) for each part, socket and header on the board. Only labels for the same body may cover it."""
+    out = []
+    for idx, it in enumerate(board.items):
+        if it["type"] == "part":
+            pts = [(X(x), Y(y)) for _, x, y in it["pins"]]
+        elif it["type"] == "socket":
+            pts = [(X(x), Y(y)) for x, y, _ in it["cells"]]
+        elif it["type"] == "header":
+            pts = [(X(x), Y(y)) for x, y in it["pos"]]
+        else:
+            continue
+        box = (min(p[0] for p in pts) - 8, min(p[1] for p in pts) - 8,
+               max(p[0] for p in pts) + 8, max(p[1] for p in pts) + 8)
+        out.append((box, idx))
+    return out
+
+
 def _draw_part(add, text, it, X, Y):
+    """The part's body and leads. Its label is placed by render_svg, not drawn here."""
     (_, x1, y1), (_, x2, y2) = it["pins"][0], it["pins"][-1]
     px1, py1, px2, py2 = X(x1), Y(y1), X(x2), Y(y2)
     horiz = py1 == py2
@@ -723,8 +985,6 @@ def _draw_part(add, text, it, X, Y):
     add(f'<line x1="{px1:.1f}" y1="{py1:.1f}" x2="{px2:.1f}" y2="{py2:.1f}" stroke="#666666" stroke-width="2"/>')
     if kind == "LED":
         add(f'<circle cx="{px1:.1f}" cy="{py1:.1f}" r="8" fill="#e53935" stroke="#555555"/>')
-        text(px1 + 10, py1 - 6, f"{it['ref']} K (flat) {it['value']}".strip())
-        text(px2 + 10, py2 + 14, "A (long leg)")
         return
     if kind == "POT":
         add(f'<rect x="{px2 - 11:.1f}" y="{py2 - 11:.1f}" width="22" height="22" fill="#c9a227" stroke="#7a6010"/>')
@@ -743,11 +1003,10 @@ def _draw_part(add, text, it, X, Y):
             else:
                 add(f'<rect x="{px2 - 6:.1f}" y="{py2 - 12:.1f}" width="12" height="4" fill="#ffffff"/>')
                 text(px1 + 10, py1 + 4, "+", 14, extra=' font-weight="bold"')
-    text((px1 + px2) / 2 - 20, min(py1, py2) - 14, f"{it['ref']} {it['value']}".strip(), 12)
 
 
-def _draw_pins(add, text, cells, kind, title, X, Y, d, at):
-    """Draw one socket or header: a body over the holes, each pad labelled with its net."""
+def _draw_pins(add, cells, kind, X, Y):
+    """One socket or header's body over its holes, with a grey pad in each hole. Labels are placed separately."""
     if not cells:
         return
     xs = [X(x) for x, _ in cells]
@@ -756,19 +1015,8 @@ def _draw_pins(add, text, cells, kind, title, X, Y, d, at):
     pad = 8
     add(f'<rect x="{min(xs) - pad:.1f}" y="{min(ys) - pad:.1f}" width="{max(xs) - min(xs) + 2 * pad:.1f}" '
         f'height="{max(ys) - min(ys) + 2 * pad:.1f}" fill="{fill}" rx="3"/>')
-    for (x, y), px, py in zip(cells, xs, ys):
+    for px, py in zip(xs, ys):
         add(f'<rect x="{px - 4:.1f}" y="{py - 4:.1f}" width="8" height="8" fill="#dddddd"/>')
-        net = at[(x, y)]["net"] if (x, y) in at else None
-        if not net:
-            continue
-        if d in ("r", "l"):
-            add(f'<text x="{px + 4:.1f}" y="{py - 8:.1f}" font-size="12" '
-                f'transform="rotate(-45 {px + 4:.1f} {py - 8:.1f})">{html.escape(net)}</text>')
-        else:
-            text(px + 10, py + 4, net)
-    text(min(xs), max(ys) + 26, title, 12)
-    if kind == "M":
-        text(min(xs), min(ys) - 22, "pins go DOWN into the GIGA", 12)
 
 
 def load_designs():
