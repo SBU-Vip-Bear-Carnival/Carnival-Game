@@ -30,7 +30,7 @@ def strip_board(k):
     b.header(1, 7, loom=f"STRIP{k}", d="r", title=f"from GIGA pin {s['giga']}")
     # Bulk cap across the rails: pin 1 (+) on the +5V row, pin 2 (-) on the GND row.
     b.part(s["c"], "CP", 4, 0, d="d", value="1000uF 10V")
-    b.outline(2, -2, 4, 4, f"{s['c']} body")
+    b.outline(2, -2, 4, 4, "")  # the can; its ref is drawn by the part
     # Resistor on the data row, with one empty hole after the header.
     b.part(s["r"], "R", 3, 7, d="r", value="330R")
     # Strip socket: 1 = +5V, 2 = DIN out, 3 = GND.

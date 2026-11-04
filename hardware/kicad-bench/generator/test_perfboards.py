@@ -470,6 +470,10 @@ def _inside(a, b, tol=0.0):
     return a[0] >= b[0] - tol and a[1] >= b[1] - tol and a[2] <= b[2] + tol and a[3] <= b[3] + tol
 
 
+def _pt_in(cx, cy, box):
+    return box[0] <= cx <= box[2] and box[1] <= cy <= box[3]
+
+
 def _hits(a, b):
     return pc._overlap(a, b)
 
@@ -478,8 +482,9 @@ def label_problems(svg, boxes):
     """Every way a drawn label touches something it must not, as strings. Empty means readable.
 
     A label may not touch another label, a hole, a wire, a tag, a part body or a table (other than its
-    own). The one allowance: a ref or pin number lying wholly inside its own body (tol 2 px), and holes
-    hidden under its own body or tag. Also: no rotated text, and every box inside the canvas.
+    own). The allowances: a ref or pin number lying wholly inside its own body (tol 2 px), and a hole
+    under its own tag, or under its own body when the label lies inside that body. Also: no rotated
+    text, and every box inside the canvas.
     """
     problems = []
     root = ET.fromstring(svg)
@@ -508,8 +513,11 @@ def label_problems(svg, boxes):
                 continue
             if ob[0] == "hole" and t[1] is not None:
                 cx, cy = (ob[2] + ob[4]) / 2, (ob[3] + ob[5]) / 2
-                hidden = any(o[1] == t[1] and o[2] <= cx <= o[4] and o[3] <= cy <= o[5] for o in owned)
-                if hidden:
+                own = [o for o in owned if o[1] == t[1]]
+                under_tag = any(o[0] == "tag" and _pt_in(cx, cy, o[2:]) for o in own)
+                under_body = any(o[0] == "body" and _pt_in(cx, cy, o[2:]) for o in own)
+                in_body = any(o[0] == "body" and _inside(tb, o[2:], 2.0) for o in own)
+                if under_tag or (under_body and in_body):
                     continue
             problems.append(f"label {t[1]!r} touches {ob[0]} {ob[1]!r} at ({ob[2]:.0f},{ob[3]:.0f})")
     for tab in [b for b in boxes if b[0] == "table"]:

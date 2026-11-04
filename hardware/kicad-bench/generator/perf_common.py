@@ -201,19 +201,20 @@ class Board:
         self.keepouts = []
         self.runs = []
 
-    def part(self, ref, kind, x, y, d="r", value=""):
+    def part(self, ref, kind, x, y, d="r", value="", rng="", note=""):
+        """rng: the range the value may be in, printed in the Parts table. note: the job word, also in the table."""
         if kind not in SPAN:
             raise ValueError(f"unknown part kind {kind}")
         span = SPAN[kind]
         dx, dy = DIRS[d]
         pins = [("1", x, y), ("2", x + span * dx, y + span * dy)]
-        self.items.append({"type": "part", "ref": ref, "kind": kind, "value": value,
+        self.items.append({"type": "part", "ref": ref, "kind": kind, "value": value, "rng": rng, "note": note,
                            "x": x, "y": y, "d": d, "span": span, "pins": pins})
 
-    def pot(self, ref, x, y, d="r", value=""):
+    def pot(self, ref, x, y, d="r", value="", rng="", note=""):
         dx, dy = DIRS[d]
         pins = [(str(k + 1), x + k * dx, y + k * dy) for k in range(3)]
-        self.items.append({"type": "part", "ref": ref, "kind": "POT", "value": value,
+        self.items.append({"type": "part", "ref": ref, "kind": "POT", "value": value, "rng": rng, "note": note,
                            "x": x, "y": y, "d": d, "span": 2, "pins": pins})
 
     def socket(self, ref, x, y, pins, d="r", kind="F", title=""):
@@ -673,12 +674,20 @@ def _net_colours(board):
     return colours
 
 
+LABEL = 11   # size of the refs drawn on the board
+PIN_NO = 8   # size of the pin numbers in a socket or header
+TAG_R = 8    # radius of a numbered tag
+DIR_WORDS = {"r": "left to right", "l": "right to left", "d": "top to bottom", "u": "bottom to top"}
+
+
 def render_svg(boards):
     """One picture for one design, drawn from boards[0]. A second board adds a build table.
 
-    The canvas is sized to its content. Every label (part values, pad nets, socket titles) goes where
-    it fits: no label covers another label, a part or socket, the column ruler or a rail. A label that
-    fits nowhere becomes a numbered tag beside its part or pad, and its full text goes in the legend.
+    The canvas is sized to its content. On the board: holes, rails, part and socket bodies, the wires
+    underneath, and each part's ref. A ref goes inside its body when it fits, else in the nearest free
+    spot beside it, else in a numbered tag (its number is in the table). Values, job words, header pin
+    names and titles are not on the board: they are in the tables to the right (Parts, Headers and
+    sockets, Wires on the underside). No label touches another label, a hole, a wire, a tag or a part.
     """
     return _draw(boards)[0]
 
@@ -687,8 +696,8 @@ def render_boxes(boards):
     """Every box render_svg draws, as (kind, owner, x0, y0, x1, y1).
 
     Kinds: text (owner: the part, socket or header it labels, or None), hole, wire (a thin box
-    round each run segment), body (a part, socket or header body; owner is its key), tag (owner
-    "tag:<key>" of the label it stands for), table (owner "table:right") and board.
+    round each run segment or leader), body (a part, socket or header body; owner is its key),
+    tag (owner "tag:<key>" of the label it stands for), table (owner "table:right") and board.
     """
     return _draw(boards)[1]
 
@@ -725,6 +734,7 @@ def _draw(boards):
 
     def rec(kind, owner, x0, y0, x1, y1):
         boxes.append((kind, owner, x0, y0, x1, y1))
+
     ext = [math.inf, math.inf, -math.inf, -math.inf]  # x0, y0, x1, y1 of everything drawn as text
 
     def grow(x0, y0, x1, y1):
@@ -733,14 +743,14 @@ def _draw(boards):
         ext[2] = max(ext[2], x1)
         ext[3] = max(ext[3], y1)
 
-    def text(x, y, s, size=12, anchor="start", extra="", rot=False, owner=None):
+    def text(x, y, s, size=12, anchor="start", extra="", owner=None):
         s = str(s)
-        box = _box_at(s, size, anchor, x, y, rot)
+        box = _box_at(s, size, anchor, x, y)
         grow(*box)
         rec("text", owner, *box)
         add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
-    # title block
+    # title block and notes (outline labels are notes too: they are not drawn on the board)
     text(ML, 24, f"{b.design}: {b.title} (rev E.7) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
@@ -750,23 +760,28 @@ def _draw(boards):
         line += 18
     if b.build_note:
         text(ML, line, f"Note: {b.build_note}")
+        line += 18
+    for _, _, _, _, label in b.outlines:
+        if label:
+            text(ML, line, label)
+            line += 18
+    text(ML, line, "Coloured lines are wires on the underside; flip the board and left/right swap.")
 
     # board and holes
     add(f'<rect x="{X(-0.5):.1f}" y="{Y(-0.5):.1f}" width="{bw * PITCH}" height="{bh * PITCH}" '
         f'fill="#f3e3c3" stroke="#b8a27a" stroke-width="2"/>')
     rec("board", None, X(-0.5), Y(-0.5), X(-0.5) + bw * PITCH, Y(-0.5) + bh * PITCH)
-    for y in range(bh):
-        for x in range(bw):
-            add(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3" fill="#9e9e9e"/>')
-            rec("hole", None, X(x) - 3, Y(y) - 3, X(x) + 3, Y(y) + 3)
+    hole_pts = [(X(x), Y(y)) for y in range(bh) for x in range(bw)]
+    for px, py in hole_pts:
+        add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3" fill="#9e9e9e"/>')
 
     # rail bands and labels
-    rail_boxes = []
+    glob = []  # solid areas no label may touch: (box, owner, kind)
     for net, (row, x0, x1) in b.rails.items():
         col = RAIL_COLORS.get(net, "#888888")
         add(f'<rect x="{X(x0) - 8:.1f}" y="{Y(row) - 6:.1f}" width="{(x1 - x0) * PITCH + 16}" '
             f'height="12" fill="{col}" fill-opacity="0.35"/>')
-        rail_boxes.append(((X(x0) - 8, Y(row) - 6, X(x1) + 8, Y(row) + 6), None))
+        glob.append(((X(x0) - 8, Y(row) - 6, X(x1) + 8, Y(row) + 6), None, "global"))
         text(X(-0.5) - 40, Y(row) + 4, f"{net} rail (rails team)", 12, "end")
 
     # column numbers along the top, row numbers along the left
@@ -775,79 +790,105 @@ def _draw(boards):
         text(X(x), ruler_base - 8, x, 12, "middle")
     for y in range(bh):
         text(X(-0.5) - 8, Y(y) + 4, y, 12, "end")
-    ruler = ((X(-0.5) - 12, ruler_base - 19, X(bw - 0.5) + 12, ruler_base - 4), None)
+    glob.append(((X(-0.5) - 12, ruler_base - 19, X(bw - 0.5) + 12, ruler_base - 4), None, "global"))
 
     # outlines (decoration only)
-    for ox, oy, ow, oh, label in b.outlines:
+    for ox, oy, ow, oh, _ in b.outlines:
         add(f'<rect x="{X(ox):.1f}" y="{Y(oy):.1f}" width="{ow * PITCH:.1f}" height="{oh * PITCH:.1f}" '
             f'fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>')
-        text(X(ox) + 4, Y(oy) + 14, label, 12, extra=' fill="#555555"')
 
     # underside wires, drawn under the parts: only the runs the board declares
     for p, c, net in wl:
         add(f'<line x1="{X(p[0]):.1f}" y1="{Y(p[1]):.1f}" x2="{X(c[0]):.1f}" y2="{Y(c[1]):.1f}" '
             f'stroke="{colours.get(net, "#444444")}" stroke-width="3" stroke-dasharray="3 3"/>')
-        rec("wire", None, min(X(p[0]), X(c[0])) - 1.5, min(Y(p[1]), Y(c[1])) - 1.5,
-            max(X(p[0]), X(c[0])) + 1.5, max(Y(p[1]), Y(c[1])) + 1.5)
-    text(X(-0.5), Y(bh - 0.5) + 36,
-         "coloured lines are wires on the underside; flip the board and left/right swap.", 12)
+        rec("wire", None, *_seg_box((X(p[0]), Y(p[1])), (X(c[0]), Y(c[1]))))
 
-    # parts, sockets and headers
+    # parts, sockets and headers: bodies only; their labels are placed below
+    pins_px = {}  # item index -> [(px, py, name, entry, x, y)] for each socket or header, in pin order
     for idx, it in enumerate(b.items):
         if it["type"] == "part":
-            _draw_part(add, rec, text, it, X, Y, idx)
-        elif it["type"] == "socket":
-            _draw_pins(add, rec, [(x, y) for x, y, _ in it["cells"]], it["kind"], X, Y, idx)
-        elif it["type"] == "header":
-            _draw_pins(add, rec, list(it["pos"]), it["kind"], X, Y, idx)
+            _draw_part(add, rec, it, X, Y, idx)
+        else:
+            pp = [(X(x), Y(y), name, entry, x, y) for x, y, name, entry in _pin_list(it)]
+            pins_px[idx] = pp
+            _draw_pins(add, rec, [(px, py) for px, py, *_ in pp], it["kind"], idx)
 
-    # labels: part values, pad nets, socket titles. Each goes where it fits, else it is tagged
+    # holes: a hole under a body belongs to that body (a label may touch it only inside that body)
+    bodies = {}
+    for bx in boxes:
+        if bx[0] == "body":
+            bodies.setdefault(bx[1], []).append(bx[2:])
+    dots = []
+    for px, py in hole_pts:
+        owner = next((k for k, bl in bodies.items() if any(_pt_in(px, py, bb) for bb in bl)), None)
+        box = (px - 3, py - 3, px + 3, py + 3)
+        rec("hole", owner, *box)
+        dots.append((box, owner))
+
+    # labels: the part refs, the socket and off-board refs, and the pin numbers
+    bottom = Y(bh - 0.5) + 40
     cands = []
     for idx, it in enumerate(b.items):
         if it["type"] == "part":
-            cands.append(_part_label(it, X, Y, ruler_base, idx))
-        elif it["type"] in ("socket", "header"):
-            if it["type"] == "socket":
-                cells, d = [(x, y) for x, y, _ in it["cells"]], "r"
-                title = it["title"] or it["ref"]
-            else:
-                cells, d = list(it["pos"]), it["d"]
-                title = it["title"] or (it["loom"] or it["part"])
-            for x, y in cells:
-                net = at[(x, y)]["net"] if (x, y) in at else None
-                if net:
-                    cands.append(_pad_label(net, x, y, X(x), Y(y), d, idx))
-            xs, ys = [X(x) for x, _ in cells], [Y(y) for _, y in cells]
-            cands.append(_title_label(title, xs, ys, idx))
-            if it["type"] == "socket" and it["kind"] == "M":
-                cands.append({"text": "pins go DOWN into the GIGA", "size": 12, "anchor": "start",
-                              "body": idx, "at": [(min(xs), min(ys) - 22)],
-                              "tag_at": [(min(xs) + 10, min(ys) - 22)]})
-    right = X(gx1) + 40  # the legend and wire list column: no label may reach into it
-    fixed = [ruler, ((right - 6, -math.inf, math.inf, math.inf), None)] + rail_boxes + _body_boxes(b, X, Y)
-    decisions, legend = place_labels(cands, fixed)
+            cands.append(_ref_cand(it["ref"], idx, _part_geo(it, X, Y), bottom))
+            continue
+        pp = pins_px[idx]
+        if it["type"] == "socket":
+            cands.append(_ref_cand(it["ref"], idx, _geo_of(pp), bottom))
+        elif it["part"]:
+            cands.append(_ref_cand(it["part"], idx, _geo_of(pp), bottom))
+        cands += _pin_cands(pp, idx)
+
+    right = X(gx1) + 40  # the table column: no label may reach into it
+    glob.append(((right - 6, -math.inf, math.inf, math.inf), None, "global"))
+    pool = list(glob)
+    pool += [(bx[2:], None, "text") for bx in boxes if bx[0] == "text"]
+    pool += [(bx[2:], None, "wire") for bx in boxes if bx[0] == "wire"]
+    pool += [(bx[2:], bx[1], "body") for bx in boxes if bx[0] == "body"]
+    decisions, _ = place_labels(cands, pool, dots, bodies)
+    tagged = {}  # item index -> its tag number
     for cand, dec in zip(cands, decisions):
         if "at" in dec:
-            x, y, rot = dec["at"]
-            extra = f' transform="rotate(-45 {x:.1f} {y:.1f})"' if rot else ""
-            text(x, y, cand["text"], 12, extra=extra, rot=rot, owner=cand["body"])
-        else:
+            x, y, a = dec["at"]
+            text(x, y, cand["text"], cand["size"], a, cand.get("extra", ""), owner=cand["body"])
+        elif "tag" in dec:
             cx, cy = dec["tag"]
-            add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" fill="#ffffff" stroke="#444444"/>')
-            rec("tag", f"tag:{cand['body']}", cx - 8, cy - 8, cx + 8, cy + 8)
+            if dec.get("leader"):
+                lx, ly = dec["leader"]
+                add(f'<line x1="{lx:.1f}" y1="{ly:.1f}" x2="{cx:.1f}" y2="{cy:.1f}" stroke="#444444"/>')
+                rec("wire", None, *_seg_box((lx, ly), (cx, cy)))
+            add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{TAG_R}" fill="#ffffff" stroke="#444444"/>')
+            rec("tag", f"tag:{cand['body']}", *_tag_box((cx, cy)))
             text(cx, cy + 4, dec["n"], 11, "middle", extra=' font-weight="bold"', owner=f"tag:{cand['body']}")
+            tagged[cand["body"]] = dec["n"]
 
-    # right column: the legend, the wire list, and the second build's swaps
-    right = X(gx1) + 40
+    # right column: the Parts and Headers tables, the wire list, and the second build's swaps
     cur = MT - 20
     first = len(boxes)
-    if legend:
-        text(right, cur, "Labels tagged on the board", 14, owner="table:right")
+    text(right, cur, "Parts (any value in the range shown)", 14, owner="table:right")
+    cur += 18
+    for idx, it in enumerate(b.items):
+        row = _part_row(it)
+        if row is None:
+            continue
+        n = tagged.get(idx)
+        text(right, cur, (f"({n}) " if n else "") + row, owner="table:right")
         cur += 18
-        for n, s in legend:
-            text(right, cur, f"{n}. {s}", owner="table:right")
+    cur += 18
+    text(right, cur, "Headers and sockets (pin 1 is the yellow pad)", 14, owner="table:right")
+    cur += 18
+    for idx, it in enumerate(b.items):
+        if it["type"] == "part":
+            continue
+        pp = pins_px[idx]
+        n = tagged.get(idx)
+        head = f"({n}) " if n else ""
+        head += f"{_header_name(it)}, {_dir_word(it, pp)}: "
+        items = [f"{name} {_net_label(at, x, y)}" for _, _, name, _, x, y in pp if name is not None]
+        for ln in _wrap_items(head, items):
+            text(right, cur, ln, owner="table:right")
             cur += 18
-        cur += 18
+    cur += 18
     text(right, cur, "Wires on the underside", 14, owner="table:right")
     cur += 18
     for i, (p, c, net) in enumerate(wl, 1):
@@ -879,6 +920,36 @@ def _draw(boards):
     return "\n".join(out) + "\n", boxes
 
 
+def _pt_in(px, py, box):
+    return box[0] <= px <= box[2] and box[1] <= py <= box[3]
+
+
+def _seg_box(a, b):
+    """A thin box round the straight segment a-b (a wire or a leader), 1.5 px either side."""
+    return (min(a[0], b[0]) - 1.5, min(a[1], b[1]) - 1.5, max(a[0], b[0]) + 1.5, max(a[1], b[1]) + 1.5)
+
+
+def _pin_list(it):
+    """A socket's or header's holes in pin order, as (x, y, name, entry). name is the number printed
+    on the board (None for an unused or GND-tied hole, which is listed last); entry is the socket's pin."""
+    if it["type"] == "header":
+        return [(x, y, str(i + 1), None) for i, (x, y) in enumerate(it["pos"])]
+    named = [(x, y, e) for x, y, e in it["cells"] if e not in (None, "=GND")]
+    named.sort(key=lambda c: (int(c[2]), 0) if c[2].isdigit() else (10 ** 6, 0))
+    rest = [(x, y, e) for x, y, e in it["cells"] if e in (None, "=GND")]
+    return [(x, y, e, e) for x, y, e in named] + [(x, y, None, e) for x, y, e in rest]
+
+
+def _net_label(at, x, y):
+    e = at.get((x, y))
+    return e["net"] if e and e["net"] else "-"
+
+
+def _text_w(s, size):
+    """Rough width in px of a label at this size: about 0.6 em per character."""
+    return len(str(s)) * size * 0.6
+
+
 def _names(board):
     names = []
     for it in board.items:
@@ -891,130 +962,230 @@ def _names(board):
     return names
 
 
-def _text_w(s, size):
-    """Rough width in px of a label at this size: about 0.6 em per character."""
-    return len(str(s)) * size * 0.6
-
-
-def _box_at(s, size, anchor, x, y, rot=False):
-    """The box a label covers: its text at baseline (x, y), 1.2 em tall (0.9 em above, 0.3 below), or rotated -45 degrees about that point."""
+def _box_at(s, size, anchor, x, y):
+    """The box a label covers: its text at baseline (x, y). It is 1.2 em tall: 0.9 em above the baseline, 0.3 below."""
     w = _text_w(s, size)
-    if rot:
-        k = 0.7071
-        return (x - k * size, y - k * (w + size), x + k * w, y)
     x0 = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
     return (x0, y - size * 0.9, x0 + w, y + size * 0.3)
 
 
 def _tag_box(centre):
     cx, cy = centre
-    return (cx - 8, cy - 8, cx + 8, cy + 8)
+    return (cx - TAG_R, cy - TAG_R, cx + TAG_R, cy + TAG_R)
 
 
 def _overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def place_labels(cands, fixed=()):
-    """Place each label at its first free spot, else as a numbered tag beside its part or pad.
+def _inside(a, b, tol=0.0):
+    """Box a lies inside box b, to within tol."""
+    return a[0] >= b[0] - tol and a[1] >= b[1] - tol and a[2] <= b[2] + tol and a[3] <= b[3] + tol
 
-    cands: dicts with text, size, anchor, at (spots, best first: (x, y), or (x, y, True) for -45 degrees),
-    tag_at (tag centres, best first), body (the key of the part, socket or header it labels, or None),
-    and an optional legend (the full text for the legend; default is text).
-    fixed: (box, body) pairs no label may cover. body is None for a global obstacle such as the ruler.
-    A label may cover its own body and nothing else.
-    Returns (decisions, legend). decisions[i] is {"at": (x, y, rot)} or {"tag": (cx, cy), "n": n};
-    legend is [(n, text)] for the tagged labels, numbered in the order they are tagged.
+
+def place_labels(cands, fixed=(), dots=(), bodies=None):
+    """Place each label at its first free spot, else as a numbered tag, else not at all (a label with tag=False).
+
+    cands: dicts with text, size, anchor, body (the key of the part, socket or header it labels, or None),
+    at (spots, best first: (x, y), or (x, y, anchor)), tag_at (tag spots, best first: (cx, cy), or
+    (cx, cy, (lx, ly)) for a last-resort tag with a leader line to (lx, ly)), tag (False: no tag),
+    extra (SVG attributes for the text) and legend (the text for the legend; default text).
+    fixed: (box, owner, kind) solids no label may touch. kind is body (owner: its body key), tag, text,
+    wire or global. dots: (box, owner) for each hole: no label may touch a hole, except one under its own body.
+    bodies: {owner: [box, ...]}. A label may touch its own body only when it lies wholly inside that body.
+    A tag may cover holes (its white disc hides them) but nothing else.
+    Returns (decisions, legend). decisions[i] is {"at": (x, y, anchor)}, {"tag": (cx, cy), "n": n,
+    "leader": (lx, ly) or None}, or {} when the label is dropped. legend is [(n, text)] in tag order.
     """
-    taken = list(fixed)
+    bodies = bodies or {}
+    solid = list(fixed)
 
-    def clear(box, body):
-        return not any(_overlap(box, b) and not (bk is not None and bk == body) for b, bk in taken)
+    def inside_own(box, owner):
+        return owner is not None and any(_inside(box, bb, 2.0) for bb in bodies.get(owner, ()))
+
+    def clear(box, owner, items):
+        for b, bk, kind in items:
+            if not _overlap(box, b):
+                continue
+            if kind == "body" and bk is not None and bk == owner and inside_own(box, owner):
+                continue
+            return False
+        return True
+
+    def dots_clear(box, owner):
+        for b, bk in dots:
+            if _overlap(box, b) and not (bk is not None and bk == owner and inside_own(box, owner)):
+                return False
+        return True
 
     decisions, legend = [], []
     for c in cands:
-        size, anchor, body = c.get("size", 12), c.get("anchor", "start"), c.get("body")
+        size, anchor, owner = c.get("size", 12), c.get("anchor", "start"), c.get("body")
+        dec = None
         for spot in c["at"]:
             x, y = spot[0], spot[1]
-            rot = bool(len(spot) > 2 and spot[2])
-            box = _box_at(c["text"], size, anchor, x, y, rot)
-            if clear(box, body):
-                taken.append((box, None))
-                decisions.append({"at": (x, y, rot)})
+            a = spot[2] if len(spot) > 2 else anchor
+            box = _box_at(c["text"], size, a, x, y)
+            if clear(box, owner, solid) and dots_clear(box, owner):
+                solid.append((box, owner, "text"))
+                dec = {"at": (x, y, a)}
                 break
-        else:
+        if dec is None and c.get("tag", True):
             n = len(legend) + 1
-            spots = c["tag_at"]
-            spot = next((s for s in spots if clear(_tag_box(s), body)), spots[0])
-            taken.append((_tag_box(spot), None))
-            decisions.append({"tag": spot, "n": n})
-            legend.append((n, c.get("legend", c["text"])))
+            for spot in c["tag_at"]:
+                cx, cy = spot[0], spot[1]
+                leader = spot[2] if len(spot) > 2 else None
+                tb = _tag_box((cx, cy))
+                lb = _seg_box(leader, (cx, cy)) if leader else None
+                if clear(tb, None, solid) and (lb is None or clear(lb, None, solid)):
+                    solid.append((tb, f"tag:{owner}", "tag"))
+                    if lb is not None:
+                        solid.append((lb, None, "wire"))
+                    dec = {"tag": (cx, cy), "n": n, "leader": leader}
+                    legend.append((n, c.get("legend", c["text"])))
+                    break
+        decisions.append(dec if dec is not None else {})
     return decisions, legend
 
 
-def _part_label(it, X, Y, ruler_base, body):
-    """The label for one part: its text, the spots it may sit in (best first), and the spots for its tag."""
+def _part_geo(it, X, Y):
+    """Pixel geometry of one part: its pin points and the pad it sits on."""
     (_, x1, y1), (_, x2, y2) = it["pins"][0], it["pins"][-1]
-    px1, py1, px2, py2 = X(x1), Y(y1), X(x2), Y(y2)
-    if it["kind"] == "LED":
-        return {"text": f"{it['ref']} K (flat) {it['value']}".strip() + ", A (long leg)", "size": 12,
-                "anchor": "start", "body": body,
-                "at": [(px1 + 10, py1 - 6), (px1 + 10, py1 + 16)],
-                "tag_at": [(px1 + 22, py1), (px1, py1 - 18), (px1, py1 + 22)]}
-    mid = (px1 + px2) / 2
-    top, bottom = min(py1, py2), max(py1, py2)
-    spots = [(mid - 20, top - 14)]
-    if top - 14 < ruler_base + 5:  # on row 0: the label may also sit above the ruler
-        spots.append((mid - 20, ruler_base - 26))
-    return {"text": f"{it['ref']} {it['value']}".strip(), "size": 12, "anchor": "start", "body": body,
-            "at": spots,
-            "tag_at": [(mid, top - 22), (mid, bottom + 22), (mid - 40, top - 22)]}
+    pad = 11 if it["kind"] == "POT" else 8
+    return _geo([X(x1), X(x2)], [Y(y1), Y(y2)], pad,
+                inside=(it["kind"] in ("R", "C", "CP") and y1 == y2 and
+                        _text_w(it["ref"], LABEL) + 4 <= abs(x2 - x1) - 12))
 
 
-def _pad_label(net, x, y, px, py, d, body):
-    """The label for one pad's net: beside the pad, rotated when the pads run along the row."""
-    if d in ("r", "l"):
-        spots = [(px + 4, py - 8, True), (px + 10, py + 4)]
-    else:
-        spots = [(px + 10, py + 4), (px + 4, py - 8, True)]
-    return {"text": net, "size": 12, "anchor": "start", "body": body, "at": spots,
-            "tag_at": [(px + 12, py - 12), (px - 12, py - 12), (px + 12, py + 12)],
-            "legend": f"{net} at hole ({x},{y})"}
+def _geo_of(pp):
+    return _geo([p[0] for p in pp], [p[1] for p in pp], 8)
 
 
-def _title_label(title, xs, ys, body):
-    """The title under a socket or header; the tag goes beside it."""
-    return {"text": title, "size": 12, "anchor": "start", "body": body,
-            "at": [(min(xs), max(ys) + 26)],
-            "tag_at": [(min(xs) + 10, max(ys) + 40), (min(xs), min(ys) - 22)]}
+def _geo(xs, ys, pad, inside=False):
+    """Footprint of a body: its box with pad px round its pins, the row bands near it, and where a ref goes inside."""
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    row_ys = sorted({y + k * PITCH for y in ys for k in range(-2, 3)})
+    centre_y = (y0 + y1) / 2
+    inner = centre_y + 0.3 * LABEL if inside else None
+    return {"L": x0 - pad, "R": x1 + pad, "T": y0 - pad, "B": y1 + pad, "mx": (x0 + x1) / 2,
+            "my": centre_y, "rows": row_ys, "inside": inner}
 
 
-def _body_boxes(board, X, Y):
-    """(box, body) for each part, socket and header on the board. Only labels for the same body may cover it."""
-    out = []
-    for idx, it in enumerate(board.items):
-        if it["type"] == "part":
-            pts = [(X(x), Y(y)) for _, x, y in it["pins"]]
-        elif it["type"] == "socket":
-            pts = [(X(x), Y(y)) for x, y, _ in it["cells"]]
-        elif it["type"] == "header":
-            pts = [(X(x), Y(y)) for x, y in it["pos"]]
-        else:
+def _ref_cand(ref, idx, g, bottom):
+    """A ref: inside its body if it fits, else beside it (right, left, then the bands above and below), else a tag."""
+    L, R, T, B, mx, my = g["L"], g["R"], g["T"], g["B"], g["mx"], g["my"]
+    spots = []
+    if g["inside"] is not None:
+        spots.append((mx, g["inside"], "middle"))
+    bands = sorted({v for ry in g["rows"] for v in (ry + 13.3, ry - 6.7)}, key=lambda v: (abs(v - my), v))
+    ranked = []
+    for v in bands:
+        d = abs(v - my)
+        ranked += [(0, d, 0, (R + 6, v, "start")), (0, d, 1, (L - 6, v, "end")), (1, d, 2, (mx, v, "middle"))]
+    ranked.sort(key=lambda r: r[:3])
+    spots += [r[3] for r in ranked]
+    tags = [(R + 14, my), (L - 14, my), (mx, T - 14), (mx, B + 14), (R + 14, T - 14), (L - 14, T - 14),
+            (R + 14, B + 14), (L - 14, B + 14), (mx, bottom + 30, (mx, B))]
+    return {"text": ref, "size": LABEL, "anchor": "start", "body": idx, "at": spots, "tag_at": tags, "legend": ref}
+
+
+def _pin_cands(pp, idx):
+    """The number of each named pin, in the gap to its nearest neighbour pin (inside the block)."""
+    named = [(px, py) for px, py, name, *_ in pp if name is not None]
+    cands = []
+    for px, py, name, *_ in pp:
+        if name is None:
             continue
-        box = (min(p[0] for p in pts) - 8, min(p[1] for p in pts) - 8,
-               max(p[0] for p in pts) + 8, max(p[1] for p in pts) + 8)
-        out.append((box, idx))
-    return out
+        best = {}
+        for qx, qy in named:
+            if (qx, qy) == (px, py):
+                continue
+            if qy == py and abs(qx - px) <= 2 * PITCH:
+                key = "h+" if qx > px else "h-"
+            elif qx == px and abs(qy - py) <= 2 * PITCH:
+                key = "v+" if qy > py else "v-"
+            else:
+                continue
+            d = abs(qx - px) + abs(qy - py)
+            if key not in best or d < best[key][0]:
+                best[key] = (d, qx, qy)
+        spots = []
+        for key in ("h+", "h-", "v+", "v-"):
+            if key not in best:
+                continue
+            _, qx, qy = best[key]
+            if key[0] == "h":
+                spots.append(((px + qx) / 2, py + 0.3 * PIN_NO, "middle"))
+            else:
+                spots.append((px, (py + qy) / 2 + 0.3 * PIN_NO, "middle"))
+        cands.append({"text": name, "size": PIN_NO, "anchor": "middle", "body": idx, "at": spots,
+                      "tag": False, "extra": ' fill="#ffffff"'})
+    return cands
 
 
-def _draw_part(add, rec, text, it, X, Y, idx):
-    """The part's body and leads. Its label is placed by render_svg, not drawn here."""
+def _part_row(it):
+    """One row of the Parts table: ref, value (and the range it may be in), then the job word."""
+    if it["type"] != "part":
+        return None
+    if it["kind"] == "LED":
+        desc = " ".join(s for s in (it["value"], "LED", "(K (flat), A (long leg))") if s)
+    else:
+        desc = it["value"]
+        if it["rng"]:
+            desc = f"{desc} (any {it['rng']})".strip()
+    row = f"{it['ref']}   {desc}"
+    return f"{row}   {it['note']}" if it["note"] else row
+
+
+def _header_name(it):
+    if it["type"] == "socket":
+        ref, title = it["ref"], it["title"]
+        return ref if not title or title == ref else f"{ref} ({title})"
+    if it["loom"]:
+        title = it["title"]
+        if not title:
+            return it["loom"]
+        return title if it["loom"] in title else f"{it['loom']} ({title})"
+    title = it["title"]
+    if not title:
+        return it["part"]
+    return title if it["part"] in title else f"{it['part']} ({title})"
+
+
+def _dir_word(it, pp):
+    """Which way the pin numbers run along the block."""
+    if it["type"] == "header":
+        return DIR_WORDS[it["d"]]
+    if len(pp) < 2:
+        return ""
+    (x1, y1), (x2, y2) = (pp[0][0], pp[0][1]), (pp[1][0], pp[1][1])
+    if x1 == x2:
+        return "top to bottom" if y2 > y1 else "bottom to top"
+    return "left to right" if x2 > x1 else "right to left"
+
+
+def _wrap_items(head, items, width=100):
+    """head + the items joined by ' · ', wrapped onto indented lines of about width characters."""
+    lines, cur, joint = [], head, ""
+    for s in items:
+        if len(cur) + len(joint) + len(s) > width and cur.strip():
+            lines.append(cur)
+            cur, joint = "    " + s, " · "
+            continue
+        cur = cur + joint + s
+        joint = " · "
+    lines.append(cur)
+    return lines
+
+
+def _draw_part(add, rec, it, X, Y, idx):
+    """The part's body and leads. Its ref is placed by render_svg, not drawn here."""
     (_, x1, y1), (_, x2, y2) = it["pins"][0], it["pins"][-1]
     px1, py1, px2, py2 = X(x1), Y(y1), X(x2), Y(y2)
     horiz = py1 == py2
     kind = it["kind"]
     add(f'<line x1="{px1:.1f}" y1="{py1:.1f}" x2="{px2:.1f}" y2="{py2:.1f}" stroke="#666666" stroke-width="2"/>')
-    rec("body", idx, min(px1, px2) - 1.5, min(py1, py2) - 1.5, max(px1, px2) + 1.5, max(py1, py2) + 1.5)
+    rec("body", idx, *_seg_box((px1, py1), (px2, py2)))
     if kind == "LED":
         add(f'<circle cx="{px1:.1f}" cy="{py1:.1f}" r="8" fill="#e53935" stroke="#555555"/>')
         rec("body", idx, px1 - 8, py1 - 8, px1 + 8, py1 + 8)
@@ -1022,37 +1193,40 @@ def _draw_part(add, rec, text, it, X, Y, idx):
     if kind == "POT":
         add(f'<rect x="{px2 - 11:.1f}" y="{py2 - 11:.1f}" width="22" height="22" fill="#c9a227" stroke="#7a6010"/>')
         rec("body", idx, px2 - 11, py2 - 11, px2 + 11, py2 + 11)
-    else:
-        if horiz:
-            bx, by, bw_, bh_ = min(px1, px2) + 6, py1 - 6, abs(px2 - px1) - 12, 12
-        else:
-            bx, by, bw_, bh_ = px1 - 6, min(py1, py2) + 6, 12, abs(py2 - py1) - 12
-        fill = {"R": "#e8c99b", "C": "#5b8fd6", "CP": "#2f4f8f"}[kind]
-        add(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw_:.1f}" height="{bh_:.1f}" fill="{fill}" stroke="#444444"/>')
-        rec("body", idx, bx, by, bx + bw_, by + bh_)
-        if kind == "CP":
-            # white stripe on the pin-2 side marks the negative end
-            if horiz:
-                add(f'<rect x="{px2 - 12:.1f}" y="{py2 - 6:.1f}" width="4" height="12" fill="#ffffff"/>')
-                text(px1 - 4, py1 + 4, "+", 14, extra=' font-weight="bold"', owner=idx)
-            else:
-                add(f'<rect x="{px2 - 6:.1f}" y="{py2 - 12:.1f}" width="12" height="4" fill="#ffffff"/>')
-                text(px1 + 10, py1 + 4, "+", 14, extra=' font-weight="bold"', owner=idx)
-
-
-def _draw_pins(add, rec, cells, kind, X, Y, idx):
-    """One socket or header's body over its holes, with a grey pad in each hole. Labels are placed separately."""
-    if not cells:
         return
-    xs = [X(x) for x, _ in cells]
-    ys = [Y(y) for _, y in cells]
+    if horiz:
+        bx, by, bw_, bh_ = min(px1, px2) + 6, py1 - 6, abs(px2 - px1) - 12, 12
+    else:
+        bx, by, bw_, bh_ = px1 - 6, min(py1, py2) + 6, 12, abs(py2 - py1) - 12
+    fill = {"R": "#e8c99b", "C": "#5b8fd6", "CP": "#2f4f8f"}[kind]
+    add(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw_:.1f}" height="{bh_:.1f}" fill="{fill}" stroke="#444444"/>')
+    rec("body", idx, bx, by, bx + bw_, by + bh_)
+    if kind == "CP":
+        # white stripe on the pin-2 side marks the negative end; a white + on the pin-1 side the positive
+        if horiz:
+            add(f'<rect x="{px2 - 12:.1f}" y="{py2 - 6:.1f}" width="4" height="12" fill="#ffffff"/>')
+            cx, cy = px1 + 10, py1
+        else:
+            add(f'<rect x="{px2 - 6:.1f}" y="{py2 - 12:.1f}" width="12" height="4" fill="#ffffff"/>')
+            cx, cy = px1, py1 + 10
+        add(f'<rect x="{cx - 3:.1f}" y="{cy - 1:.1f}" width="6" height="2" fill="#ffffff"/>')
+        add(f'<rect x="{cx - 1:.1f}" y="{cy - 3:.1f}" width="2" height="6" fill="#ffffff"/>')
+
+
+def _draw_pins(add, rec, pts, kind, idx):
+    """One socket or header's body over its holes, a grey pad in each hole and a yellow pad on pin 1."""
+    if not pts:
+        return
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
     fill = {"F": "#222222", "SCREW": "#2e7d32", "M": "#1e5fbf"}.get(kind, "#222222")
     pad = 8
-    add(f'<rect x="{min(xs) - pad:.1f}" y="{min(ys) - pad:.1f}" width="{max(xs) - min(xs) + 2 * pad:.1f}" '
-        f'height="{max(ys) - min(ys) + 2 * pad:.1f}" fill="{fill}" rx="3"/>')
-    rec("body", idx, min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
-    for px, py in zip(xs, ys):
-        add(f'<rect x="{px - 4:.1f}" y="{py - 4:.1f}" width="8" height="8" fill="#dddddd"/>')
+    x0, y0, x1, y1 = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+    add(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="{fill}" rx="3"/>')
+    rec("body", idx, x0, y0, x1, y1)
+    for i, (px, py) in enumerate(pts):
+        pf = "#ffd54f" if i == 0 else "#dddddd"
+        add(f'<rect x="{px - 4:.1f}" y="{py - 4:.1f}" width="8" height="8" fill="{pf}"/>')
 
 
 def load_designs():

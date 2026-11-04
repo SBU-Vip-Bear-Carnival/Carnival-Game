@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1118" height="719" viewBox="0 0 1118 719" font-family="Helvetica, Arial, sans-serif">
-<rect x="0" y="0" width="1118" height="719" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1350" height="846" viewBox="0 0 1350 846" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1350" height="846" fill="#ffffff"/>
 <text x="230.0" y="24.0" font-size="16" text-anchor="start">B10: Indicator LEDs (rev E.7) · top view · 0.1 in grid · 20×14 holes</text>
 <text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 4×6 cm, drawn as 20×14 holes</text>
-<text x="230.0" y="64.0" font-size="12" text-anchor="start">Note: LED refs D12/D13 are part names, not GIGA pins D12/D13. Resistors: any value in the range printed beside each one.</text>
+<text x="230.0" y="64.0" font-size="12" text-anchor="start">Note: LED refs D12/D13 are part names, not GIGA pins D12/D13. Resistors: any value in the range given in the Parts table.</text>
+<text x="230.0" y="82.0" font-size="12" text-anchor="start">DIAG1 (D16) and DIAG2 (D17) are optional: they need a DIAG wire.</text>
+<text x="230.0" y="100.0" font-size="12" text-anchor="start">Coloured lines are wires on the underside; flip the board and left/right swap.</text>
 <rect x="230.0" y="204.0" width="400" height="280" fill="#f3e3c3" stroke="#b8a27a" stroke-width="2"/>
 <circle cx="240.0" cy="214.0" r="3" fill="#9e9e9e"/>
 <circle cx="260.0" cy="214.0" r="3" fill="#9e9e9e"/>
@@ -320,28 +322,7 @@
 <text x="222.0" y="438.0" font-size="12" text-anchor="end">11</text>
 <text x="222.0" y="458.0" font-size="12" text-anchor="end">12</text>
 <text x="222.0" y="478.0" font-size="12" text-anchor="end">13</text>
-<rect x="244.0" y="306.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="248.0" y="320.0" font-size="12" text-anchor="start" fill="#555555">3V3</text>
-<rect x="244.0" y="326.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="248.0" y="340.0" font-size="12" text-anchor="start" fill="#555555">220R-1k</text>
-<rect x="608.0" y="306.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="612.0" y="320.0" font-size="12" text-anchor="start" fill="#555555">STATUS</text>
-<rect x="608.0" y="326.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="612.0" y="340.0" font-size="12" text-anchor="start" fill="#555555">220R-1k</text>
-<rect x="548.0" y="306.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="552.0" y="320.0" font-size="12" text-anchor="start" fill="#555555">FAULT</text>
-<rect x="548.0" y="326.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="552.0" y="340.0" font-size="12" text-anchor="start" fill="#555555">220R-1k</text>
-<rect x="468.0" y="306.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="472.0" y="320.0" font-size="12" text-anchor="start" fill="#555555">DIAG1</text>
-<rect x="468.0" y="326.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="472.0" y="340.0" font-size="12" text-anchor="start" fill="#555555">470R-2.2k</text>
-<rect x="388.0" y="306.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="392.0" y="320.0" font-size="12" text-anchor="start" fill="#555555">DIAG2</text>
-<rect x="388.0" y="326.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="392.0" y="340.0" font-size="12" text-anchor="start" fill="#555555">470R-2.2k</text>
 <rect x="232.0" y="150.0" width="0.0" height="0.0" fill="none" stroke="#777777" stroke-dasharray="4 3" stroke-width="1.5"/>
-<text x="236.0" y="164.0" font-size="12" text-anchor="start" fill="#555555">DIAG1 (D16) and DIAG2 (D17) are optional: they need a DIAG wire.</text>
 <line x1="320.0" y1="394.0" x2="320.0" y2="354.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="320.0" y1="234.0" x2="320.0" y2="274.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="600.0" y1="234.0" x2="600.0" y2="274.0" stroke="#17becf" stroke-width="3" stroke-dasharray="3 3"/>
@@ -361,7 +342,6 @@
 <line x1="300.0" y1="394.0" x2="300.0" y2="414.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="300.0" y1="414.0" x2="380.0" y2="414.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="380.0" y1="414.0" x2="380.0" y2="354.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
-<text x="230.0" y="520.0" font-size="12" text-anchor="start">coloured lines are wires on the underside; flip the board and left/right swap.</text>
 <line x1="320.0" y1="214.0" x2="320.0" y2="234.0" stroke="#666666" stroke-width="2"/>
 <circle cx="320.0" cy="214.0" r="8" fill="#e53935" stroke="#555555"/>
 <line x1="320.0" y1="354.0" x2="320.0" y2="274.0" stroke="#666666" stroke-width="2"/>
@@ -383,63 +363,61 @@
 <line x1="380.0" y1="354.0" x2="380.0" y2="274.0" stroke="#666666" stroke-width="2"/>
 <rect x="374.0" y="280.0" width="12.0" height="68.0" fill="#e8c99b" stroke="#444444"/>
 <rect x="232.0" y="386.0" width="116.0" height="16.0" fill="#222222" rx="3"/>
-<rect x="236.0" y="390.0" width="8" height="8" fill="#dddddd"/>
+<rect x="236.0" y="390.0" width="8" height="8" fill="#ffd54f"/>
 <rect x="256.0" y="390.0" width="8" height="8" fill="#dddddd"/>
 <rect x="276.0" y="390.0" width="8" height="8" fill="#dddddd"/>
 <rect x="296.0" y="390.0" width="8" height="8" fill="#dddddd"/>
 <rect x="316.0" y="390.0" width="8" height="8" fill="#dddddd"/>
 <rect x="336.0" y="390.0" width="8" height="8" fill="#dddddd"/>
-<circle cx="320.0" cy="236.0" r="8" fill="#ffffff" stroke="#444444"/>
-<text x="320.0" y="240.0" font-size="11" text-anchor="middle" font-weight="bold">1</text>
-<text x="300.0" y="260.0" font-size="12" text-anchor="start">R16 470R</text>
-<circle cx="600.0" cy="236.0" r="8" fill="#ffffff" stroke="#444444"/>
-<text x="600.0" y="240.0" font-size="11" text-anchor="middle" font-weight="bold">2</text>
-<text x="580.0" y="260.0" font-size="12" text-anchor="start">R19 470R</text>
-<circle cx="540.0" cy="236.0" r="8" fill="#ffffff" stroke="#444444"/>
-<text x="540.0" y="240.0" font-size="11" text-anchor="middle" font-weight="bold">3</text>
-<text x="520.0" y="260.0" font-size="12" text-anchor="start">R20 470R</text>
-<circle cx="460.0" cy="236.0" r="8" fill="#ffffff" stroke="#444444"/>
-<text x="460.0" y="240.0" font-size="11" text-anchor="middle" font-weight="bold">4</text>
-<text x="440.0" y="260.0" font-size="12" text-anchor="start">R25 1k</text>
-<circle cx="380.0" cy="236.0" r="8" fill="#ffffff" stroke="#444444"/>
-<text x="380.0" y="240.0" font-size="11" text-anchor="middle" font-weight="bold">5</text>
-<text x="360.0" y="260.0" font-size="12" text-anchor="start">R26 1k</text>
-<text x="244.0" y="386.0" font-size="12" text-anchor="start" transform="rotate(-45 244.0 386.0)">STATUS</text>
-<text x="270.0" y="398.0" font-size="12" text-anchor="start">FAULT</text>
-<text x="284.0" y="386.0" font-size="12" text-anchor="start" transform="rotate(-45 284.0 386.0)">DIAG1</text>
-<text x="310.0" y="398.0" font-size="12" text-anchor="start">DIAG2</text>
-<circle cx="332.0" cy="382.0" r="8" fill="#ffffff" stroke="#444444"/>
-<text x="332.0" y="386.0" font-size="11" text-anchor="middle" font-weight="bold">6</text>
-<text x="350.0" y="398.0" font-size="12" text-anchor="start">GND</text>
-<text x="240.0" y="420.0" font-size="12" text-anchor="start">LEDS loom from B5</text>
-<text x="670.0" y="130.0" font-size="14" text-anchor="start">Labels tagged on the board</text>
-<text x="670.0" y="148.0" font-size="12" text-anchor="start">1. D9 K (flat) 3V3 green, A (long leg)</text>
-<text x="670.0" y="166.0" font-size="12" text-anchor="start">2. D12 K (flat) STATUS red, A (long leg)</text>
-<text x="670.0" y="184.0" font-size="12" text-anchor="start">3. D13 K (flat) FAULT red, A (long leg)</text>
-<text x="670.0" y="202.0" font-size="12" text-anchor="start">4. D16 K (flat) DIAG1 red, A (long leg)</text>
-<text x="670.0" y="220.0" font-size="12" text-anchor="start">5. D17 K (flat) DIAG2 red, A (long leg)</text>
-<text x="670.0" y="238.0" font-size="12" text-anchor="start">6. +3V3 at hole (4,9)</text>
-<text x="670.0" y="274.0" font-size="14" text-anchor="start">Wires on the underside</text>
-<text x="670.0" y="292.0" font-size="12" text-anchor="start">1. (4,9) → (4,7)  +3V3</text>
-<text x="670.0" y="310.0" font-size="12" text-anchor="start">2. (4,1) → (4,3)  LED_3V3</text>
-<text x="670.0" y="328.0" font-size="12" text-anchor="start">3. (18,1) → (18,3)  LED_STATUS</text>
-<text x="670.0" y="346.0" font-size="12" text-anchor="start">4. (15,1) → (15,3)  LED_FAULT</text>
-<text x="670.0" y="364.0" font-size="12" text-anchor="start">5. (11,1) → (11,3)  LED_DIAG1</text>
-<text x="670.0" y="382.0" font-size="12" text-anchor="start">6. (7,1) → (7,3)  LED_DIAG2</text>
-<text x="670.0" y="400.0" font-size="12" text-anchor="start">7. (5,9) → (5,0)  GND</text>
-<text x="670.0" y="418.0" font-size="12" text-anchor="start">8. (0,9) → (0,13)  STATUS</text>
-<text x="670.0" y="436.0" font-size="12" text-anchor="start">9. (0,13) → (18,13)  STATUS</text>
-<text x="670.0" y="454.0" font-size="12" text-anchor="start">10. (18,13) → (18,7)  STATUS</text>
-<text x="670.0" y="472.0" font-size="12" text-anchor="start">11. (1,9) → (1,12)  FAULT</text>
-<text x="670.0" y="490.0" font-size="12" text-anchor="start">12. (1,12) → (15,12)  FAULT</text>
-<text x="670.0" y="508.0" font-size="12" text-anchor="start">13. (15,12) → (15,7)  FAULT</text>
-<text x="670.0" y="526.0" font-size="12" text-anchor="start">14. (2,9) → (2,11)  DIAG1</text>
-<text x="670.0" y="544.0" font-size="12" text-anchor="start">15. (2,11) → (11,11)  DIAG1</text>
-<text x="670.0" y="562.0" font-size="12" text-anchor="start">16. (11,11) → (11,7)  DIAG1</text>
-<text x="670.0" y="580.0" font-size="12" text-anchor="start">17. (3,9) → (3,10)  DIAG2</text>
-<text x="670.0" y="598.0" font-size="12" text-anchor="start">18. (3,10) → (7,10)  DIAG2</text>
-<text x="670.0" y="616.0" font-size="12" text-anchor="start">19. (7,10) → (7,7)  DIAG2</text>
-<text x="1102.0" y="661.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
-<text x="1102.0" y="681.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
-<text x="1102.0" y="701.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
+<text x="306.0" y="247.3" font-size="11" text-anchor="end">D9</text>
+<text x="306.0" y="307.3" font-size="11" text-anchor="end">R16</text>
+<text x="614.0" y="247.3" font-size="11" text-anchor="start">D12</text>
+<text x="614.0" y="307.3" font-size="11" text-anchor="start">R19</text>
+<text x="554.0" y="247.3" font-size="11" text-anchor="start">D13</text>
+<text x="554.0" y="307.3" font-size="11" text-anchor="start">R20</text>
+<text x="474.0" y="247.3" font-size="11" text-anchor="start">D16</text>
+<text x="474.0" y="307.3" font-size="11" text-anchor="start">R25</text>
+<text x="394.0" y="247.3" font-size="11" text-anchor="start">D17</text>
+<text x="394.0" y="307.3" font-size="11" text-anchor="start">R26</text>
+<text x="250.0" y="396.4" font-size="8" text-anchor="middle" fill="#ffffff">1</text>
+<text x="270.0" y="396.4" font-size="8" text-anchor="middle" fill="#ffffff">2</text>
+<text x="290.0" y="396.4" font-size="8" text-anchor="middle" fill="#ffffff">3</text>
+<text x="310.0" y="396.4" font-size="8" text-anchor="middle" fill="#ffffff">4</text>
+<text x="330.0" y="396.4" font-size="8" text-anchor="middle" fill="#ffffff">5</text>
+<text x="670.0" y="130.0" font-size="14" text-anchor="start">Parts (any value in the range shown)</text>
+<text x="670.0" y="148.0" font-size="12" text-anchor="start">D9   green LED (K (flat), A (long leg))   3V3</text>
+<text x="670.0" y="166.0" font-size="12" text-anchor="start">R16   470R (any 220R–1k)   3V3 LED</text>
+<text x="670.0" y="184.0" font-size="12" text-anchor="start">D12   red LED (K (flat), A (long leg))   STATUS</text>
+<text x="670.0" y="202.0" font-size="12" text-anchor="start">R19   470R (any 220R–1k)   STATUS LED</text>
+<text x="670.0" y="220.0" font-size="12" text-anchor="start">D13   red LED (K (flat), A (long leg))   FAULT</text>
+<text x="670.0" y="238.0" font-size="12" text-anchor="start">R20   470R (any 220R–1k)   FAULT LED</text>
+<text x="670.0" y="256.0" font-size="12" text-anchor="start">D16   red LED (K (flat), A (long leg))   DIAG1</text>
+<text x="670.0" y="274.0" font-size="12" text-anchor="start">R25   1k (any 470R–2.2k)   DIAG1 LED</text>
+<text x="670.0" y="292.0" font-size="12" text-anchor="start">D17   red LED (K (flat), A (long leg))   DIAG2</text>
+<text x="670.0" y="310.0" font-size="12" text-anchor="start">R26   1k (any 470R–2.2k)   DIAG2 LED</text>
+<text x="670.0" y="346.0" font-size="14" text-anchor="start">Headers and sockets (pin 1 is the yellow pad)</text>
+<text x="670.0" y="364.0" font-size="12" text-anchor="start">LEDS loom from GIGA, left to right: 1 STATUS · 2 FAULT · 3 DIAG1 · 4 DIAG2 · 5 +3V3 · 6 GND</text>
+<text x="670.0" y="400.0" font-size="14" text-anchor="start">Wires on the underside</text>
+<text x="670.0" y="418.0" font-size="12" text-anchor="start">1. (4,9) → (4,7)  +3V3</text>
+<text x="670.0" y="436.0" font-size="12" text-anchor="start">2. (4,1) → (4,3)  LED_3V3</text>
+<text x="670.0" y="454.0" font-size="12" text-anchor="start">3. (18,1) → (18,3)  LED_STATUS</text>
+<text x="670.0" y="472.0" font-size="12" text-anchor="start">4. (15,1) → (15,3)  LED_FAULT</text>
+<text x="670.0" y="490.0" font-size="12" text-anchor="start">5. (11,1) → (11,3)  LED_DIAG1</text>
+<text x="670.0" y="508.0" font-size="12" text-anchor="start">6. (7,1) → (7,3)  LED_DIAG2</text>
+<text x="670.0" y="526.0" font-size="12" text-anchor="start">7. (5,9) → (5,0)  GND</text>
+<text x="670.0" y="544.0" font-size="12" text-anchor="start">8. (0,9) → (0,13)  STATUS</text>
+<text x="670.0" y="562.0" font-size="12" text-anchor="start">9. (0,13) → (18,13)  STATUS</text>
+<text x="670.0" y="580.0" font-size="12" text-anchor="start">10. (18,13) → (18,7)  STATUS</text>
+<text x="670.0" y="598.0" font-size="12" text-anchor="start">11. (1,9) → (1,12)  FAULT</text>
+<text x="670.0" y="616.0" font-size="12" text-anchor="start">12. (1,12) → (15,12)  FAULT</text>
+<text x="670.0" y="634.0" font-size="12" text-anchor="start">13. (15,12) → (15,7)  FAULT</text>
+<text x="670.0" y="652.0" font-size="12" text-anchor="start">14. (2,9) → (2,11)  DIAG1</text>
+<text x="670.0" y="670.0" font-size="12" text-anchor="start">15. (2,11) → (11,11)  DIAG1</text>
+<text x="670.0" y="688.0" font-size="12" text-anchor="start">16. (11,11) → (11,7)  DIAG1</text>
+<text x="670.0" y="706.0" font-size="12" text-anchor="start">17. (3,9) → (3,10)  DIAG2</text>
+<text x="670.0" y="724.0" font-size="12" text-anchor="start">18. (3,10) → (7,10)  DIAG2</text>
+<text x="670.0" y="742.0" font-size="12" text-anchor="start">19. (7,10) → (7,7)  DIAG2</text>
+<text x="1334.0" y="788.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
+<text x="1334.0" y="808.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
+<text x="1334.0" y="828.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
 </svg>
