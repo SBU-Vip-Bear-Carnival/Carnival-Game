@@ -4,6 +4,7 @@ Run from this folder:  python3 -m unittest -v test_perfboards
 Real-board tests skip until every perf_bN.py exists; at integration there must be 0 skips.
 """
 import copy
+import math
 import os
 import random
 import re
@@ -329,6 +330,36 @@ class RunAndLabelChecks(unittest.TestCase):
         self.assertEqual(pc.unplaced_notes([b], t),
                          ["unplaced: R21 → solder at each driver board's EN pin"])
 
+    def test_run_over_unused_socket_pad_caught(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"]}, {"B11": ["R1", "LCD"]})
+        b = pc.Board("B11", "B11", "fixture", 8, 6, {})
+        b.part("R1", "R", 0, 0, d="d")               # GND at (0,0) and (0,4)
+        b.socket("LCD", 0, 2, [None, "=GND"], d="r")  # (0,2) is an unused pad: no net
+        b.run("GND", [(0, 0), (0, 4)])               # passes over the unused pad at (0,2)
+        errs = pc.check_board(b, t)
+        self.assertTrue(any("passes through (0, 2)" in e for e in errs), errs)
+
+    def test_run_ending_on_own_net_pad_is_fine(self):
+        t = synth_tables({"GND": ["R1.1", "R1.2"]}, {"B11": ["R1", "LCD"]})
+        b = pc.Board("B11", "B11", "fixture", 8, 6, {})
+        b.part("R1", "R", 0, 0, d="d")
+        b.socket("LCD", 0, 2, [None, "=GND"], d="r")
+        b.run("GND", [(0, 0), (0, 1)])               # stops short of the unused pad
+        self.assertEqual([e for e in pc.check_board(b, t) if "passes through" in e], [])
+
+    def test_default_deferred_list_is_the_real_one(self):
+        self.assertEqual(pc.tables()["deferred"], pc.DEFERRED)
+
+    def test_injected_nets_get_no_deferred_unless_asked(self):
+        nets = {"GND": ["R1.1", "R1.2"]}
+        self.assertEqual(pc.tables(nets=nets)["deferred"], [])
+        self.assertEqual(pc.tables(nets=nets, deferred=["R21"])["deferred"], ["R21"])
+
+    def test_real_full_check_has_no_deferred_listing_error(self):
+        boards = [b for m in pc.load_designs() for b in m.BOARDS]
+        errs = pc.check_all(boards)
+        self.assertFalse([e for e in errs if "is listed" in e], errs)
+
     def test_colliding_labels_go_to_legend(self):
         cands = [
             {"text": "D12 K (flat) STATUS red", "size": 12, "anchor": "start",
@@ -363,6 +394,75 @@ class RealBoards(unittest.TestCase):
             texts = {el.text for el in root.iter("{http://www.w3.org/2000/svg}text")}
             for line in pc.CREDIT:
                 self.assertIn(line, texts, m.DESIGN)
+
+
+class CanvasChecks(unittest.TestCase):
+    """Every drawn element of every rendered board lies inside the SVG canvas."""
+
+    def test_every_element_inside_canvas(self):
+        mods = pc.load_designs()
+        self.assertTrue(mods)
+        for m in mods:
+            problems = svg_overflows(pc.render_svg(m.BOARDS))
+            self.assertEqual(problems, [], m.DESIGN)
+
+
+SVG_NS = "{http://www.w3.org/2000/svg}"
+
+
+def text_box(el, x, y, size):
+    """The box a text element covers: width len * size * 0.6, anchored as text-anchor says, rotated if rotate(-45)."""
+    s = el.text or ""
+    w = len(s) * size * 0.6
+    anchor = el.get("text-anchor", "start")
+    x0 = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
+    corners = [(x0, y - 0.8 * size), (x0 + w, y - 0.8 * size), (x0, y + 0.25 * size), (x0 + w, y + 0.25 * size)]
+    tr = el.get("transform", "")
+    m = re.match(r"rotate\((-?[\d.]+) ([\d.-]+) ([\d.-]+)\)", tr)
+    if m:
+        a = math.radians(float(m.group(1)))
+        cx, cy = float(m.group(2)), float(m.group(3))
+        rotated = []
+        for px, py in corners:
+            dx, dy = px - cx, py - cy
+            rotated.append((cx + dx * math.cos(a) - dy * math.sin(a), cy + dx * math.sin(a) + dy * math.cos(a)))
+        corners = rotated
+    return corners
+
+
+def svg_overflows(svg):
+    """Every point of every drawn element that falls outside the width x height canvas, as strings."""
+    root = ET.fromstring(svg)
+    W, H = float(root.get("width")), float(root.get("height"))
+    vx, vy, vw, vh = (float(v) for v in root.get("viewBox").split())
+    assert (vx, vy, vw, vh) == (0, 0, W, H), root.get("viewBox")
+    bad = []
+
+    def check(tag, pts):
+        for px, py in pts:
+            if not (0 <= px <= W and 0 <= py <= H):
+                bad.append(f"{tag} at ({px:.1f},{py:.1f}) outside {W:.0f}x{H:.0f}")
+                return
+
+    for el in root.iter():
+        tag = el.tag.replace(SVG_NS, "")
+        if tag == "rect":
+            x, y = float(el.get("x")), float(el.get("y"))
+            w, h = float(el.get("width")), float(el.get("height"))
+            check(f"rect {el.get('fill')}", [(x, y), (x + w, y), (x, y + h), (x + w, y + h)])
+        elif tag == "line":
+            check("line", [(float(el.get("x1")), float(el.get("y1"))), (float(el.get("x2")), float(el.get("y2")))])
+        elif tag == "circle":
+            cx, cy, r = float(el.get("cx")), float(el.get("cy")), float(el.get("r"))
+            check("circle", [(cx - r, cy - r), (cx + r, cy + r)])
+        elif tag == "path":
+            nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", el.get("d", ""))]
+            check("path", list(zip(nums[0::2], nums[1::2])))
+        elif tag == "text":
+            x, y = float(el.get("x")), float(el.get("y"))
+            size = float(el.get("font-size", "12"))
+            check(f"text '{el.text}'", text_box(el, x, y, size))
+    return bad
 
 
 if __name__ == "__main__":
