@@ -172,7 +172,7 @@ def driver(t):
     if t==1: BOX(215.9,43.18,447.04,142.24,"MOTOR DRIVER 1 (TMC2209, Track 1) + BACK-FEED PROTECTION")
     else: BOX(449.58,43.18,584.2,142.24,"MOTOR DRIVER 2 (TMC2209, Track 2)")
     P("carnival:TMC2209_Module",u,f"TMC2209 driver {t}",xd,yd,conns={
-        "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":"NC","18":"NC","19":"NC",
+        "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":f"DIAG{t}","18":"NC","19":"NC",
         "10":"~~~~~pwr:GND","11":f"M{t}_A2","12":f"M{t}_A1","13":f"M{t}_B1","14":f"M{t}_B2","15":"pwr:+3V3","16":"pwr:GNDv"},lab=(0,-25.4,""))
     vm=pt(u,"9"); yr=yd-30.48
     W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+77.47,yr))
@@ -187,11 +187,11 @@ def driver(t):
     if t==2:
         T("D4 / D6 / C5: same back-feed protection as driver 1,\nsee page 3 (WHY THESE 3 PARTS).",xd+25.4,yd-5.08,1.27,True)
         T("C13 100nF on VM2: fast spikes.\nC15 100nF on +3V3 at VIO: logic\ndecoupling. See page 2 (WHY THE CAPS).",xd+45.72,yd+12.7)
-        T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",xd-22.86,yd+30.48)
+        T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",xd-22.86,yd+30.48)
     else:
         T("WHY THESE 3 PARTS (per driver)",342.9,50.8,1.5,True)
         T(WHY,342.9,55.88)
-        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / DIAG / INDEX not used.",342.9,88.9)
+        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",342.9,88.9)
         T("C12 100nF on VM1: fast spikes the 100uF is too slow for (C1 stays the bulk cap).\nC14 100nF on +3V3 at VIO: logic decoupling. See page 2 (WHY THE CAPS).",342.9,99.06)
 
 WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back\n"
@@ -297,6 +297,21 @@ def debug_leds():
       "STATUS (D34) and FAULT (D36) belong to the firmware: pin HIGH = LED on. Suggested: STATUS blinks once a second\n"
       "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,76.2)
 
+    # --- driver status LEDs (rev E.7). EN1/EN2 green: +3V3 -> 1k -> LED -> EN (EN is active-LOW, so lit = enabled).
+    # DIAG1/DIAG2 red: DIAG -> 1k -> LED -> GND (lit = driver error). R21/R22 10k: EN -> +3V3 keeps the drivers off during boot.
+    BOX(12.7,106.5,190.5,159.0,"DRIVER STATUS LEDS (rev E.7)")   # ends above the title block
+    for i,(r,rv,d,dv,rsrc,lsrc) in enumerate((("R23","1k","D14","EN1 green","pwr:+3V3","EN1"),("R24","1k","D15","EN2 green","pwr:+3V3","EN2"),
+            ("R25","1k","D16","DIAG1 red","DIAG1","pwr:GND"),("R26","1k","D17","DIAG2 red","DIAG2","pwr:GND"))):
+        x=30.48+i*22.86
+        P("Device:R_US",r,rv,x,124.0,conns={"1":rsrc},lab="r")
+        P("Device:LED",d,dv,x,136.5,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
+        W(pt(r,"2"),pt(d,"2"))
+    for i,(r,net) in enumerate((("R21","EN1"),("R22","EN2")),4):     # pull-ups, same row, no LED
+        P("Device:R_US",r,"10k",30.48+i*22.86,124.0,conns={"1":net,"2":"pwr:+3V3"},lab="r")
+    T("EN1 / EN2 green: lit = that driver is enabled (EN is active-LOW). R21 / R22 (10k) hold EN at +3V3,\n"
+      "so the drivers stay OFF while the GIGA boots.\n"
+      "DIAG1 / DIAG2 red: the TMC2209 DIAG pin (17) = driver error (overtemp or shorted coil), latched until EN goes high.",17.78,151.0)
+
 def controls():
     BOX(421.64,276.86,584.2,421.64,"CONTROLS (buttons to GND, INPUT_PULLUP)")
     for i,(sw,v) in enumerate((("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE"))):
@@ -307,7 +322,7 @@ def controls():
     T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,411.48)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.6)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.7)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -318,7 +333,8 @@ def header():
       "LED strips 1 and 2: 29 LEDs each. Not yet confirmed on hardware: EN 31/33, the A2 monitor, Track 2, LCD and MP3 pins. "
       "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.\n"
       "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).\n"
-      "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).",15.24,31.75)
+      "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).\n"
+      "Rev E.7 (2026-11-03): driver status LEDs on page 12: EN1 / EN2 green, DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22.",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
@@ -331,7 +347,7 @@ def build(OUT):
     # root = overview page (header notes + one sheet symbol per block); each block is its own A4 page
     global sh
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ=PROJ; root=str(uuid.uuid4())
-    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-10-06"
+    rs=Sheet("/"+root); rs.uuid=root; rs.tail='(sheet_instances (path "/" (page "1")))'; rs.paper="A3"; rs.date="2026-11-03"
     sh=rs; header()
     T("Each box is a page (double-click it in KiCad, or see the next PDF pages). Signals cross pages by GLOBAL LABEL name; rails by power symbol.",15.24,42.0,1.5,True)
     grid={"power":(20.32,60.96),"plates":(20.32,111.76),"buttons":(20.32,162.56),"lcd":(20.32,213.36),
@@ -339,10 +355,10 @@ def build(OUT):
     w,h=76.2,22.86
     for n,(name,title,fn) in enumerate(PAGES,2):
         su=str(uuid.uuid4()); x,y=grid[name]; hh=50.8 if name=="giga" else h
-        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-10-06"
+        sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-11-03"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.6",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.7",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -354,7 +370,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.6",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.7",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":

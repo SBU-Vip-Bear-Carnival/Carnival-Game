@@ -63,6 +63,10 @@ CAPS_BODY=("C9 470uF 25V on +12V, after D1: rail reservoir. Damps the ringing wh
 TLEDS=[("R14","4.7k","D7","12V green"),("R15","1k","D8","5V green"),("R16","470R","D9","3V3 green"),
        ("R17","4.7k","D10","VM1 yellow"),("R18","4.7k","D11","VM2 yellow"),("R19","470R","D12","STATUS red (D34)"),("R20","470R","D13","FAULT red (D36)")]
 TLED_NET={"R14":"LED_12V","R15":"LED_5V","R16":"LED_3V3","R17":"LED_VM1","R18":"LED_VM2","R19":"LED_STATUS","R20":"LED_FAULT"}
+# driver status LEDs (rev E.7): EN1/EN2 green = driver enabled (EN is active-LOW, so the LED runs from +3V3 to EN);
+# DIAG1/DIAG2 red = driver error (LED from DIAG to GND). Pull-ups R21/R22 keep EN high while the GIGA boots.
+DLEDS=[("R23","1k","D14","EN1 green","EN1","LED_EN1"),("R24","1k","D15","EN2 green","EN2","LED_EN2"),
+       ("R25","1k","D16","DIAG1 red","DIAG1","LED_DIAG1"),("R26","1k","D17","DIAG2 red","DIAG2","LED_DIAG2")]
 
 def build(OUT,order=None):
     os.makedirs(OUT,exist_ok=True); K.OUT=OUT; K.PROJ="carnival_full"; K.ROOT=str(uuid.uuid4())
@@ -129,6 +133,11 @@ def build(OUT,order=None):
     # --- troubleshooting LEDs: each one lit = that part of the circuit is alive ------------------------------
     for i,(r,rv,d,dv) in enumerate(TLEDS):
         P("carnival:R_V",r,rv,279.4+i*22.86,490.22); P("carnival:LED_V",d,dv,279.4+i*22.86,520.7)
+    # --- driver status LEDs (rev E.7): continue the same row; R21/R22 pull-ups sit at the end of it -----------
+    for i,(r,rv,d,dv,_,_) in enumerate(DLEDS,len(TLEDS)):
+        P("carnival:R_V",r,rv,279.4+i*22.86,490.22); P("carnival:LED_V",d,dv,279.4+i*22.86,520.7)
+    for i,r in enumerate(("R21","R22"),len(TLEDS)+len(DLEDS)):
+        P("carnival:R_V",r,"10k",279.4+i*22.86,490.22)
     for f in ("#FLG01","#FLG02","#FLG03"):     # a flag's wire leaves downward, under the flag
         gx,gy,_,_=D.pinpos[(f,"1")]; D.pinpos[(f,"1")]=(gx,gy,0,1)
 
@@ -140,7 +149,9 @@ def build(OUT,order=None):
     N("STEP1",A("D53"),("U1","2")); N("DIR1",A("D51"),("U1","1")); N("STEP2",A("D49"),("U4","2")); N("DIR2",A("D47"),("U4","1"))
     for n,d,r,sw in (("LIM_HOME1","D25","R9","SW6"),("LIM_END1","D23","R10","SW7"),("LIM_HOME2","D29","R11","SW8"),("LIM_END2","D27","R12","SW9")):
         N(n,A(d),(r,"1"),("C"+str(19+int(r[1:])-9),"1")); N(n+"_SW",(r,"2"),(sw,"2"))   # wired NC (confirmed 2026-10-02): signal on NC, C to GND
-    N("EN1",A("D31"),("U1","8")); N("EN2",A("D33"),("U4","8"))
+    N("EN1",A("D31"),("U1","8"),("R21","1"),("D14","1")); N("EN2",A("D33"),("U4","8"),("R22","1"),("D15","1"))
+    N("DIAG1",("U1","17"),("R25","1")); N("DIAG2",("U4","17"),("R26","1"))
+    for r,_,d,_,_,ln in DLEDS: N(ln,(r,"2"),(d,"2"))
     N("VSENSE",A("A2/D78"),("R6","2"),("R7","1"))
     for d,p in (("D22","4"),("D24","6"),("D26","11"),("D28","12"),("D30","13"),("D32","14")): N({"4":"LCD_RS","6":"LCD_E","11":"LCD_D4","12":"LCD_D5","13":"LCD_D6","14":"LCD_D7"}[p],A(d),("DS1",p))
     N("LCD_V0",("RV1","2"),("DS1","3")); N("LCD_LED_A",("R2","2"),("DS1","15"))
@@ -157,13 +168,13 @@ def build(OUT,order=None):
     N("STATUS",A("D34"),("R19","1")); N("FAULT",A("D36"),("R20","1"))
     for r,_,d,_ in TLEDS: N(TLED_NET[r],(r,"2"),(d,"2"))
     N("+5V",("U2","3"),("#FLG03","1"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"),("C8","1"),("J2","1"),("R15","1"),("C11","1"),("C16","1"),("C17","1"),("C18","1"))
-    N("+3V3",A("3V3"),("U1","15"),("U4","15"),("R4","1"),("R5","1"),("R16","1"),("C14","1"),("C15","1"))
+    N("+3V3",A("3V3"),("U1","15"),("U4","15"),("R4","1"),("R5","1"),("R16","1"),("C14","1"),("C15","1"),("R21","2"),("R22","2"),("R23","1"),("R24","1"))
     N("GND",("PS1","2"),("#FLG02","1"),("U2","2"),("U2","4"),("C2","2"),("J3","2"),("D2","2"),("R7","2"),("A1","L9"),
       ("RV1","3"),("DS1","1"),("DS1","5"),("DS1","16"),("U5","7"),("U5","10"),
       *[(sw,"2") for sw in ("SW1","SW2","SW3","SW4","SW5")],
       *[(u,p) for u in ("U1","U4") for p in ("7","6","10","16")],("C1","2"),("C5","2"),
       *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("J2","3"),("C8","2"),("D5","2"),("D6","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"),
-      *[(d,"1") for _,_,d,_ in TLEDS],*[(f"C{i}","2") for i in range(9,28)])
+      *[(d,"1") for _,_,d,_ in TLEDS],("D16","1"),("D17","1"),*[(f"C{i}","2") for i in range(9,28)])
     sig=[n for n in D.nets if n not in ("+12V","+5V","+3V3","GND")]
     D.symnets={"GND"}
     fails=D.run(order or sig+["+12V","+3V3","+5V"])
@@ -194,6 +205,7 @@ def build(OUT,order=None):
             "Track 1: pin 25 = start/home switch, pin 23 = finish/end switch. DIR HIGH drives the carriage toward 23 (the finish end). LED strips 1 and 2: 29 LEDs each (the count is set per build in the firmware).\n"
             "TROUBLESHOOTING LEDS (rev E.5): lit = alive. 12V (after fuse + polarity diode), 5V (buck out), 3V3 (GIGA), VM1 / VM2 (each driver's motor supply, after its back-feed diode;\n"
             "they also glow when a carriage is pushed by hand). STATUS on D34 and FAULT on D36 are the firmware's: HIGH = on. Dark 12V = PSU, switch, fuse or a reversed plug; 12V lit but VM dark = that driver's 1N5822.\n"
+            "DRIVER LEDS (rev E.7): EN1/EN2 green = that driver is enabled (10k pull-ups R21/R22 keep EN high while the GIGA boots). DIAG1/DIAG2 red = driver error (overtemp or shorted coil), latched until EN goes high.\n"
             "PROTECTION CAPS (rev E.6, 2026-10-06): 470uF + 100nF on +12V, 100nF on +5V, VM1, VM2 and each driver's 3V3, 100uF + 100nF at the MP3 module, 100nF at the LCD,\n"
             "100nF on every limit-switch and button line (GIGA side). Why each one: see WHY THE CAPS, top right.\n"
             "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 31/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
@@ -212,8 +224,8 @@ def build(OUT,order=None):
             sh.items.append(f'(text "{n}" (exclude_from_sim no) (at {330.2+col*27.94:.2f} {26.67+row*4.445:.2f} 0) (effects (font (size 1.8 1.8) (bold yes) (color {r} {gc_} {b} 1)) (justify left top)) (uuid {K.U()}))')
             x0,y0=330.2+col*27.94,26.67+row*4.445+0.9     # a short drawn swatch (graphic line, not a wire)
             sh.items.append(f'(polyline (pts (xy {x0-5.08:.2f} {y0:.2f}) (xy {x0-1.27:.2f} {y0:.2f})) (stroke (width 0.6) (type default) (color {r} {gc_} {b} 1)) (uuid {K.U()}))')
-    sh.date="2026-10-06"
-    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.6",c1="Rev E.6: 19 protection caps C9-C27 (rails, drivers, MP3, LCD, limit and button lines)")
+    sh.date="2026-11-03"
+    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.7",c1="Rev E.7: driver status LEDs (EN1/EN2 green, DIAG1/DIAG2 red) + EN pull-ups")
     finish(OUT,"carnival_full")
     json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"expected_full.json"),"w"),indent=1)
     return fails
