@@ -4,7 +4,7 @@ One board that plugs straight onto the GIGA's headers, the way a Pi HAT sits on 
 
 ![3D view](renders/iso.jpg)
 
-The shield is still rev E.5: it has none of the rev E.6 protection caps (C9-C27) or the rev E.7 driver status LEDs (D14-D17, R23-R26) or EN pull-ups R21 / R22.
+The shield is still rev E.5: it has none of the rev E.6 protection caps (C9-C27) or the rev E.7 driver DIAG LEDs (D16-D17, R25-R26) or EN pull-ups R21 / R22.
 
 | File | What it is |
 |---|---|

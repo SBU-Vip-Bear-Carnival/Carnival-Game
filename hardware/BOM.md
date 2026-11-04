@@ -43,6 +43,5 @@ What the shield adds on top of the parts above. The board itself: 2 layers, 101.
 | LED 1206 green / yellow / red | 3 / 2 / 2 | debug LEDs D7-D9 (12V, 5V, 3V3), D10-D11 (VM1, VM2), D12-D13 (STATUS, FAULT) |
 | 1206 resistors for the debug LEDs: 4.7 kΩ / 1 kΩ / 470 Ω | 3 / 1 / 3 | R14, R17, R18 / R15 / R16, R19, R20 |
 | 1206 resistors 10 kΩ, rev E.7 driver EN pull-ups | 2 | R21, R22 |
-| 1206 resistors 1 kΩ, rev E.7 driver LED current limit | 4 | R23-R26 |
-| LED 1206 green, rev E.7 driver enabled | 2 | D14 (EN1), D15 (EN2) |
+| 1206 resistors 1 kΩ, rev E.7 driver DIAG LED current limit | 2 | R25, R26 |
 | LED 1206 red, rev E.7 driver error | 2 | D16 (DIAG1), D17 (DIAG2) |

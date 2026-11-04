@@ -297,20 +297,18 @@ def debug_leds():
       "STATUS (D34) and FAULT (D36) belong to the firmware: pin HIGH = LED on. Suggested: STATUS blinks once a second\n"
       "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,76.2)
 
-    # --- driver status LEDs (rev E.7). EN1/EN2 green: +3V3 -> 1k -> LED -> EN (EN is active-LOW, so lit = enabled).
-    # DIAG1/DIAG2 red: DIAG -> 1k -> LED -> GND (lit = driver error). R21/R22 10k: EN -> +3V3 keeps the drivers off during boot.
+    # --- driver status LEDs (rev E.7). DIAG1/DIAG2 red: DIAG -> 1k -> LED -> GND (lit = driver error).
+    # R21/R22 10k: EN -> +3V3 keeps the drivers off during boot.
     BOX(12.7,106.5,190.5,159.0,"DRIVER STATUS LEDS (rev E.7)")   # ends above the title block
-    for i,(r,rv,d,dv,rsrc,lsrc) in enumerate((("R23","1k","D14","EN1 green","pwr:+3V3","EN1"),("R24","1k","D15","EN2 green","pwr:+3V3","EN2"),
-            ("R25","1k","D16","DIAG1 red","DIAG1","pwr:GND"),("R26","1k","D17","DIAG2 red","DIAG2","pwr:GND"))):
+    for i,(r,rv,d,dv,rsrc,lsrc) in enumerate((("R25","1k","D16","DIAG1 red","DIAG1","pwr:GND"),("R26","1k","D17","DIAG2 red","DIAG2","pwr:GND"))):
         x=30.48+i*22.86
-        P("Device:R_US",r,rv,x,124.0,conns={"1":rsrc},lab="r")
-        P("Device:LED",d,dv,x,136.5,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
+        P("Device:R_US",r,rv,x,128.0,conns={"1":rsrc},lab="r")
+        P("Device:LED",d,dv,x,140.5,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
         W(pt(r,"2"),pt(d,"2"))
-    for i,(r,net) in enumerate((("R21","EN1"),("R22","EN2")),4):     # pull-ups, same row, no LED
-        P("Device:R_US",r,"10k",30.48+i*22.86,124.0,conns={"1":net,"2":"pwr:+3V3"},lab="r")
-    T("EN1 / EN2 green: lit = that driver is enabled (EN is active-LOW). R21 / R22 (10k) hold EN at +3V3,\n"
-      "so the drivers stay OFF while the GIGA boots.\n"
-      "DIAG1 / DIAG2 red: the TMC2209 DIAG pin (17) = driver error (overtemp or shorted coil), latched until EN goes high.",17.78,151.0)
+    for i,(r,net) in enumerate((("R21","EN1"),("R22","EN2")),2):     # pull-ups, same row, no LED
+        P("Device:R_US",r,"10k",30.48+i*22.86,128.0,conns={"1":net,"2":"pwr:+3V3"},lab="r")
+    T("R21 / R22 (10k) hold EN at +3V3, so the drivers stay OFF while the GIGA boots.\n"
+      "DIAG1 / DIAG2 red: the TMC2209 DIAG pin (17) = driver error (overtemp or shorted coil), latched until EN goes high.",17.78,153.9)
 
 def controls():
     BOX(421.64,276.86,584.2,421.64,"CONTROLS (buttons to GND, INPUT_PULLUP)")
@@ -334,7 +332,7 @@ def header():
       "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.\n"
       "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).\n"
       "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).\n"
-      "Rev E.7 (2026-11-03): driver status LEDs on page 12: EN1 / EN2 green, DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22.",15.24,31.75)
+      "Rev E.7 (2026-11-03): driver DIAG LEDs on page 12: DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22.",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
