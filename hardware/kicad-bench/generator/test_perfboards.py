@@ -224,6 +224,47 @@ class FixtureChecks(unittest.TestCase):
         self.assertIsNone(pc.size_note(16, 11))
         self.assertIn("5×7", pc.size_note(21, 7))
 
+    def test_named_stock_both_orientations(self):
+        named = "24 × A–J perfboard"
+        self.assertEqual(pc.stock_for(24, 10, named), (named, 24, 10))
+        self.assertEqual(pc.stock_for(10, 24, named), (named, 10, 24))
+        self.assertIsNone(pc.stock_for(24, 11, named))
+        self.assertIsNone(pc.stock_for(11, 24, named))
+        self.assertIsNone(pc.size_note(10, 24, named))
+        self.assertIn("cannot hold", pc.size_note(24, 11, named))
+        self.assertEqual(pc.stock_for(22, 10)[0], "5×7 cm")
+
+    def test_a1_labels_and_hole_names(self):
+        named = "24 × A–J perfboard"
+        a = pc.Board("T", "T", "t", 10, 24, rails={}, stock=named, labels="a1")
+        self.assertEqual(pc.hole_name(a, 0, 0), "A1")
+        self.assertEqual(pc.hole_name(a, 9, 23), "J24")
+        self.assertEqual(pc.hole_name(a, 2, 0), "C1")
+        plain = pc.Board("U", "U", "u", 5, 5, rails={})
+        self.assertEqual(pc.hole_name(plain, 2, 1), "(2,1)")
+        with self.assertRaises(ValueError):
+            pc.Board("V", "V", "v", 5, 5, rails={}, labels="zz")
+        with self.assertRaises(ValueError):
+            pc.Board("W", "W", "w", 5, 5, rails={}, stock="nope")
+
+    def test_b12_drawn_on_the_labelled_board(self):
+        mods = {m.DESIGN: m for m in pc.load_designs()}
+        b = mods["B12"].BOARDS[0]
+        self.assertEqual((b.w, b.h), (10, 24))
+        svg = pc.render_svg([b])
+        root = ET.fromstring(svg)
+        texts = {el.text for el in root.iter("{http://www.w3.org/2000/svg}text")}
+        for label in ("A", "J", "1", "24"):
+            self.assertIn(label, texts)
+        self.assertIn("Stock: 24 × A–J perfboard, drawn as 10×24 holes", svg)
+        self.assertIn("13. I5 → C5  GND", svg)
+        self.assertNotIn("(8,4)", svg)
+
+    def test_other_boards_keep_xy_labels(self):
+        mods = {m.DESIGN: m for m in pc.load_designs()}
+        svg = pc.render_svg([mods["B8"].BOARDS[0]])
+        self.assertRegex(svg, r"\d+\. \(\d+,\d+\) → \(\d+,\d+\)")
+
     def test_credit_strings(self):
         self.assertEqual(pc.CREDIT, ("Designed by Lionel Weng", "VIP Bear Carnival", "Director: Dr. Chan"))
 
