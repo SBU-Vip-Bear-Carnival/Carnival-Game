@@ -465,5 +465,74 @@ def svg_overflows(svg):
     return bad
 
 
+def _inside(a, b, tol=0.0):
+    """Box a lies inside box b, to within tol."""
+    return a[0] >= b[0] - tol and a[1] >= b[1] - tol and a[2] <= b[2] + tol and a[3] <= b[3] + tol
+
+
+def _hits(a, b):
+    return pc._overlap(a, b)
+
+
+def label_problems(svg, boxes):
+    """Every way a drawn label touches something it must not, as strings. Empty means readable.
+
+    A label may not touch another label, a hole, a wire, a tag, a part body or a table (other than its
+    own). The one allowance: a ref or pin number lying wholly inside its own body (tol 2 px), and holes
+    hidden under its own body or tag. Also: no rotated text, and every box inside the canvas.
+    """
+    problems = []
+    root = ET.fromstring(svg)
+    W, H = float(root.get("width")), float(root.get("height"))
+    for el in root.iter(SVG_NS + "text"):
+        if "rotate" in el.get("transform", ""):
+            problems.append(f"text '{el.text}' is rotated")
+    for kind, owner, x0, y0, x1, y1 in boxes:
+        if x0 < 0 or y0 < 0 or x1 > W or y1 > H:
+            problems.append(f"{kind} {owner!r} at ({x0:.0f},{y0:.0f})-({x1:.0f},{y1:.0f}) is outside {W:.0f}x{H:.0f}")
+    texts = [b for b in boxes if b[0] == "text"]
+    obstacles = [b for b in boxes if b[0] in ("hole", "wire", "tag", "body")]
+    owned = [b for b in boxes if b[0] in ("body", "tag") and b[1] is not None]
+    for i, t in enumerate(texts):
+        tb = t[2:]
+        for u in texts[i + 1:]:
+            if _hits(tb, u[2:]):
+                problems.append(f"label {t[1]!r} touches label {u[1]!r} at ({tb[0]:.0f},{tb[1]:.0f})")
+        for ob in obstacles:
+            if not _hits(tb, ob[2:]):
+                continue
+            if ob[0] in ("body", "tag") and ob[1] is not None and ob[1] == t[1]:
+                if ob[0] == "tag" or _inside(tb, ob[2:], 2.0):
+                    continue
+                problems.append(f"label {t[1]!r} sticks out of its own body")
+                continue
+            if ob[0] == "hole" and t[1] is not None:
+                cx, cy = (ob[2] + ob[4]) / 2, (ob[3] + ob[5]) / 2
+                hidden = any(o[1] == t[1] and o[2] <= cx <= o[4] and o[3] <= cy <= o[5] for o in owned)
+                if hidden:
+                    continue
+            problems.append(f"label {t[1]!r} touches {ob[0]} {ob[1]!r} at ({ob[2]:.0f},{ob[3]:.0f})")
+    for tab in [b for b in boxes if b[0] == "table"]:
+        for other in boxes:
+            if other is tab or other[1] == tab[1] and other[0] == "text":
+                continue
+            if other[0] in ("text", "hole", "wire", "body", "tag", "board") and _hits(tab[2:], other[2:]):
+                problems.append(f"table {tab[1]!r} touches {other[0]} {other[1]!r}")
+    return problems
+
+
+class LabelBoxChecks(unittest.TestCase):
+    """Every real board's drawing: no label touches another label, a hole, a wire, a tag or a part."""
+
+    def test_no_label_touches_another_label_a_hole_a_wire_or_a_part(self):
+        mods = pc.load_designs()
+        designs = {m.DESIGN for m in mods}
+        for need in ("B6", "B8", "B9", "B10", "B11", "B12"):
+            self.assertIn(need, designs)  # never pass on an empty set of boards
+        for m in mods:
+            svg, boxes = pc.render_svg(m.BOARDS), pc.render_boxes(m.BOARDS)
+            self.assertEqual(label_problems(svg, boxes), [], m.DESIGN)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -680,6 +680,21 @@ def render_svg(boards):
     it fits: no label covers another label, a part or socket, the column ruler or a rail. A label that
     fits nowhere becomes a numbered tag beside its part or pad, and its full text goes in the legend.
     """
+    return _draw(boards)[0]
+
+
+def render_boxes(boards):
+    """Every box render_svg draws, as (kind, owner, x0, y0, x1, y1).
+
+    Kinds: text (owner: the part, socket or header it labels, or None), hole, wire (a thin box
+    round each run segment), body (a part, socket or header body; owner is its key), tag (owner
+    "tag:<key>" of the label it stands for), table (owner "table:right") and board.
+    """
+    return _draw(boards)[1]
+
+
+def _draw(boards):
+    """(svg text, boxes) for render_svg and render_boxes."""
     b = boards[0]
     t = DEFAULT
     st = stock_for(b.w, b.h)
@@ -706,6 +721,10 @@ def render_svg(boards):
 
     body = []
     add = body.append
+    boxes = []
+
+    def rec(kind, owner, x0, y0, x1, y1):
+        boxes.append((kind, owner, x0, y0, x1, y1))
     ext = [math.inf, math.inf, -math.inf, -math.inf]  # x0, y0, x1, y1 of everything drawn as text
 
     def grow(x0, y0, x1, y1):
@@ -714,10 +733,11 @@ def render_svg(boards):
         ext[2] = max(ext[2], x1)
         ext[3] = max(ext[3], y1)
 
-    def text(x, y, s, size=12, anchor="start", extra="", rot=False):
+    def text(x, y, s, size=12, anchor="start", extra="", rot=False, owner=None):
         s = str(s)
         box = _box_at(s, size, anchor, x, y, rot)
         grow(*box)
+        rec("text", owner, *box)
         add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
     # title block
@@ -734,9 +754,11 @@ def render_svg(boards):
     # board and holes
     add(f'<rect x="{X(-0.5):.1f}" y="{Y(-0.5):.1f}" width="{bw * PITCH}" height="{bh * PITCH}" '
         f'fill="#f3e3c3" stroke="#b8a27a" stroke-width="2"/>')
+    rec("board", None, X(-0.5), Y(-0.5), X(-0.5) + bw * PITCH, Y(-0.5) + bh * PITCH)
     for y in range(bh):
         for x in range(bw):
             add(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3" fill="#9e9e9e"/>')
+            rec("hole", None, X(x) - 3, Y(y) - 3, X(x) + 3, Y(y) + 3)
 
     # rail bands and labels
     rail_boxes = []
@@ -765,17 +787,19 @@ def render_svg(boards):
     for p, c, net in wl:
         add(f'<line x1="{X(p[0]):.1f}" y1="{Y(p[1]):.1f}" x2="{X(c[0]):.1f}" y2="{Y(c[1]):.1f}" '
             f'stroke="{colours.get(net, "#444444")}" stroke-width="3" stroke-dasharray="3 3"/>')
+        rec("wire", None, min(X(p[0]), X(c[0])) - 1.5, min(Y(p[1]), Y(c[1])) - 1.5,
+            max(X(p[0]), X(c[0])) + 1.5, max(Y(p[1]), Y(c[1])) + 1.5)
     text(X(-0.5), Y(bh - 0.5) + 36,
          "coloured lines are wires on the underside; flip the board and left/right swap.", 12)
 
     # parts, sockets and headers
-    for it in b.items:
+    for idx, it in enumerate(b.items):
         if it["type"] == "part":
-            _draw_part(add, text, it, X, Y)
+            _draw_part(add, rec, text, it, X, Y, idx)
         elif it["type"] == "socket":
-            _draw_pins(add, [(x, y) for x, y, _ in it["cells"]], it["kind"], X, Y)
+            _draw_pins(add, rec, [(x, y) for x, y, _ in it["cells"]], it["kind"], X, Y, idx)
         elif it["type"] == "header":
-            _draw_pins(add, list(it["pos"]), it["kind"], X, Y)
+            _draw_pins(add, rec, list(it["pos"]), it["kind"], X, Y, idx)
 
     # labels: part values, pad nets, socket titles. Each goes where it fits, else it is tagged
     cands = []
@@ -806,33 +830,39 @@ def render_svg(boards):
         if "at" in dec:
             x, y, rot = dec["at"]
             extra = f' transform="rotate(-45 {x:.1f} {y:.1f})"' if rot else ""
-            text(x, y, cand["text"], 12, extra=extra, rot=rot)
+            text(x, y, cand["text"], 12, extra=extra, rot=rot, owner=cand["body"])
         else:
             cx, cy = dec["tag"]
             add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" fill="#ffffff" stroke="#444444"/>')
-            text(cx, cy + 4, dec["n"], 11, "middle", extra=' font-weight="bold"')
+            rec("tag", f"tag:{cand['body']}", cx - 8, cy - 8, cx + 8, cy + 8)
+            text(cx, cy + 4, dec["n"], 11, "middle", extra=' font-weight="bold"', owner=f"tag:{cand['body']}")
 
     # right column: the legend, the wire list, and the second build's swaps
     right = X(gx1) + 40
     cur = MT - 20
+    first = len(boxes)
     if legend:
-        text(right, cur, "Labels tagged on the board", 14)
+        text(right, cur, "Labels tagged on the board", 14, owner="table:right")
         cur += 18
         for n, s in legend:
-            text(right, cur, f"{n}. {s}")
+            text(right, cur, f"{n}. {s}", owner="table:right")
             cur += 18
         cur += 18
-    text(right, cur, "Wires on the underside", 14)
+    text(right, cur, "Wires on the underside", 14, owner="table:right")
     cur += 18
     for i, (p, c, net) in enumerate(wl, 1):
-        text(right, cur, f"{i}. ({p[0]},{p[1]}) → ({c[0]},{c[1]})  {net}")
+        text(right, cur, f"{i}. ({p[0]},{p[1]}) → ({c[0]},{c[1]})  {net}", owner="table:right")
         cur += 18
     if len(boards) == 2:
         cur += 18
-        text(right, cur, "Build 2: ref and loom swaps (build 1 → build 2)", 14)
+        text(right, cur, "Build 2: ref and loom swaps (build 1 → build 2)", 14, owner="table:right")
         cur += 18
         for i, (x1, x2) in enumerate(zip(_names(boards[0]), _names(boards[1]))):
-            text(right, cur + 18 * i, f"{x1} → {x2}")
+            text(right, cur + 18 * i, f"{x1} → {x2}", owner="table:right")
+    tb = [bx for bx in boxes[first:] if bx[0] == "text"]
+    if tb:
+        rec("table", "table:right", min(bx[2] for bx in tb), min(bx[3] for bx in tb),
+            max(bx[4] for bx in tb), max(bx[5] for bx in tb))
 
     # canvas: sized to the content; the credits sit bottom-right inside it
     credit_w = max(_text_w(line, 14) for line in CREDIT)
@@ -846,7 +876,7 @@ def render_svg(boards):
     out = [head, f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff"/>']
     out += body
     out.append("</svg>")
-    return "\n".join(out) + "\n"
+    return "\n".join(out) + "\n", boxes
 
 
 def _names(board):
@@ -867,13 +897,13 @@ def _text_w(s, size):
 
 
 def _box_at(s, size, anchor, x, y, rot=False):
-    """The box a label covers: its text at baseline (x, y), or rotated -45 degrees about that point."""
+    """The box a label covers: its text at baseline (x, y), 1.2 em tall (0.9 em above, 0.3 below), or rotated -45 degrees about that point."""
     w = _text_w(s, size)
     if rot:
         k = 0.7071
         return (x - k * size, y - k * (w + size), x + k * w, y)
     x0 = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
-    return (x0, y - size * 0.8, x0 + w, y + size * 0.25)
+    return (x0, y - size * 0.9, x0 + w, y + size * 0.3)
 
 
 def _tag_box(centre):
@@ -977,18 +1007,21 @@ def _body_boxes(board, X, Y):
     return out
 
 
-def _draw_part(add, text, it, X, Y):
+def _draw_part(add, rec, text, it, X, Y, idx):
     """The part's body and leads. Its label is placed by render_svg, not drawn here."""
     (_, x1, y1), (_, x2, y2) = it["pins"][0], it["pins"][-1]
     px1, py1, px2, py2 = X(x1), Y(y1), X(x2), Y(y2)
     horiz = py1 == py2
     kind = it["kind"]
     add(f'<line x1="{px1:.1f}" y1="{py1:.1f}" x2="{px2:.1f}" y2="{py2:.1f}" stroke="#666666" stroke-width="2"/>')
+    rec("body", idx, min(px1, px2) - 1.5, min(py1, py2) - 1.5, max(px1, px2) + 1.5, max(py1, py2) + 1.5)
     if kind == "LED":
         add(f'<circle cx="{px1:.1f}" cy="{py1:.1f}" r="8" fill="#e53935" stroke="#555555"/>')
+        rec("body", idx, px1 - 8, py1 - 8, px1 + 8, py1 + 8)
         return
     if kind == "POT":
         add(f'<rect x="{px2 - 11:.1f}" y="{py2 - 11:.1f}" width="22" height="22" fill="#c9a227" stroke="#7a6010"/>')
+        rec("body", idx, px2 - 11, py2 - 11, px2 + 11, py2 + 11)
     else:
         if horiz:
             bx, by, bw_, bh_ = min(px1, px2) + 6, py1 - 6, abs(px2 - px1) - 12, 12
@@ -996,17 +1029,18 @@ def _draw_part(add, text, it, X, Y):
             bx, by, bw_, bh_ = px1 - 6, min(py1, py2) + 6, 12, abs(py2 - py1) - 12
         fill = {"R": "#e8c99b", "C": "#5b8fd6", "CP": "#2f4f8f"}[kind]
         add(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw_:.1f}" height="{bh_:.1f}" fill="{fill}" stroke="#444444"/>')
+        rec("body", idx, bx, by, bx + bw_, by + bh_)
         if kind == "CP":
             # white stripe on the pin-2 side marks the negative end
             if horiz:
                 add(f'<rect x="{px2 - 12:.1f}" y="{py2 - 6:.1f}" width="4" height="12" fill="#ffffff"/>')
-                text(px1 - 4, py1 + 4, "+", 14, extra=' font-weight="bold"')
+                text(px1 - 4, py1 + 4, "+", 14, extra=' font-weight="bold"', owner=idx)
             else:
                 add(f'<rect x="{px2 - 6:.1f}" y="{py2 - 12:.1f}" width="12" height="4" fill="#ffffff"/>')
-                text(px1 + 10, py1 + 4, "+", 14, extra=' font-weight="bold"')
+                text(px1 + 10, py1 + 4, "+", 14, extra=' font-weight="bold"', owner=idx)
 
 
-def _draw_pins(add, cells, kind, X, Y):
+def _draw_pins(add, rec, cells, kind, X, Y, idx):
     """One socket or header's body over its holes, with a grey pad in each hole. Labels are placed separately."""
     if not cells:
         return
@@ -1016,6 +1050,7 @@ def _draw_pins(add, cells, kind, X, Y):
     pad = 8
     add(f'<rect x="{min(xs) - pad:.1f}" y="{min(ys) - pad:.1f}" width="{max(xs) - min(xs) + 2 * pad:.1f}" '
         f'height="{max(ys) - min(ys) + 2 * pad:.1f}" fill="{fill}" rx="3"/>')
+    rec("body", idx, min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
     for px, py in zip(xs, ys):
         add(f'<rect x="{px - 4:.1f}" y="{py - 4:.1f}" width="8" height="8" fill="#dddddd"/>')
 
