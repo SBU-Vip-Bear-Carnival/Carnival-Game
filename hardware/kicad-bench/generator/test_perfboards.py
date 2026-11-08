@@ -414,6 +414,75 @@ class RunAndLabelChecks(unittest.TestCase):
         self.assertEqual(legend, [(1, "D13 K (flat) FAULT red")])
 
 
+POWER_NETS = {"VM1", "VM2", "+12V", "M1_A1", "M1_A2", "M1_B1", "M1_B2", "M2_A1", "M2_A2", "M2_B1", "M2_B2"}
+
+
+def power_logic_touches(board, t=None):
+    """Pairs of 4-adjacent pads: a VM, +12V or motor-coil pad next to a logic pad (not GND, not a power net).
+    Both pins in one socket are the module's own pinout, so that pair is exempt."""
+    ents = [e for e in pc._entries(board, t) if e["net"]]
+    by_xy = {(e["x"], e["y"]): e for e in ents}
+    pairs = set()
+    for e in ents:
+        if e["net"] not in POWER_NETS:
+            continue
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            o = by_xy.get((e["x"] + dx, e["y"] + dy))
+            if o is None or o["net"] in POWER_NETS or o["net"] == "GND":
+                continue
+            if e["sock"] and o["sock"] and e["ref"] == o["ref"]:
+                continue
+            pairs.add(tuple(sorted((e["owner"], o["owner"]))))
+    return sorted(pairs)
+
+
+class MotorBoardChecks(unittest.TestCase):
+    """B3 (both TMC2209 drivers on one 24x18 board), the diode part kind, and the no-deferred rule."""
+
+    def test_b3_one_board_both_drivers(self):
+        mods = {m.DESIGN: m for m in pc.load_designs()}
+        self.assertIn("B3", mods)
+        self.assertEqual(len(mods["B3"].BOARDS), 1)
+        b = mods["B3"].BOARDS[0]
+        self.assertEqual((b.w, b.h), (24, 18))
+        self.assertEqual(pc.check_board(b), [])
+        placed = {it["ref"] for it in b.items if it["type"] in ("part", "socket")}
+        self.assertEqual(placed, set(pc.ASSIGN["B3"]))
+
+    def test_diode_kind(self):
+        b = pc.Board("B3", "B3", "fixture", 12, 8, {})
+        b.part("D3", "D", 9, 5, d="u", value="1N5822")
+        self.assertEqual(b.items[0]["pins"], [("1", 9, 5), ("2", 9, 0)])
+        self.assertIn('fill="#e0e0e0"', pc.render_svg([b]))
+
+    def test_nothing_deferred(self):
+        self.assertEqual(pc.DEFERRED, [])
+        boards = [b for m in pc.load_designs() for b in m.BOARDS]
+        self.assertEqual(pc.unplaced_notes(boards), [])
+
+    def test_power_pads_never_touch_logic(self):
+        for m in pc.load_designs():
+            for b in m.BOARDS:
+                self.assertEqual(power_logic_touches(b), [], b.id)
+
+    def test_power_pad_next_to_logic_pad_caught(self):
+        nets = {"VM1": ["D3.1"], "EN1": ["R21.1"], "GND": ["D3.2", "R21.2"]}
+        t = pc.tables(nets=nets, looms={}, loom_ends={}, assign={"X": ["D3", "R21"]}, external={},
+                      off_board_at={}, part_order={}, a1_direct={})
+        b = pc.Board("X", "X", "fixture", 12, 8, {"GND": (7, 0, 11)})
+        b.part("D3", "D", 5, 5, d="u", value="1N5822")  # pin 1 VM1 at (5,5)
+        b.part("R21", "R", 6, 5, d="r", value="10k")    # pin 1 EN1 at (6,5): next to VM1
+        self.assertEqual(len(power_logic_touches(b, t)), 1)
+
+    def test_power_pad_same_socket_exempt(self):
+        nets = {"VM1": ["U9.1"], "EN1": ["U9.2"]}
+        t = pc.tables(nets=nets, looms={}, loom_ends={}, assign={"X": ["U9"]}, external={},
+                      off_board_at={}, part_order={}, a1_direct={})
+        b = pc.Board("X", "X", "fixture", 12, 8, {})
+        b.socket2("U9", {(4, 4): "1", (4, 5): "2"}, title="U9")
+        self.assertEqual(power_logic_touches(b, t), [])
+
+
 class RealBoards(unittest.TestCase):
     def setUp(self):
         self.boards = real_boards()
