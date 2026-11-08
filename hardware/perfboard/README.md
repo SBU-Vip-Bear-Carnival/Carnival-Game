@@ -21,10 +21,10 @@ fitted.**
 
 ---
 
-## Hole-level layouts (rev E.7)
+## Hole-level layouts (rev E.8)
 
 Hole-by-hole pictures for every board, one per design:
-[B5](layouts/B5.svg) · [B6](layouts/B6.svg) · [B7](layouts/B7.svg) · [B8](layouts/B8.svg) ·
+[B3](layouts/B3.svg) · [B5](layouts/B5.svg) · [B6](layouts/B6.svg) · [B7](layouts/B7.svg) · [B8](layouts/B8.svg) ·
 [B9](layouts/B9.svg) · [B10](layouts/B10.svg) · [B11](layouts/B11.svg) · [B12](layouts/B12.svg)
 
 - **Header rule:** boards are female, plugs are male. Everything that plugs in has male pins.
@@ -37,7 +37,7 @@ Corrections to the prose below this section:
 
 - B1 and B2 belong to the rails team. They have no layout here.
 - B5 is a shield that plugs **onto** the GIGA. The GIGA's headers are female and it has no pins underneath, so B5's pins point down into them.
-- E.7 puts R21/R22 on B5. The DIAG1/DIAG2 LEDs (R25/D16, R26/D17) are on B10, as optional spots.
+- E.8: R21/R22 and all three lights per driver (VM yellow R17/D10, R18/D11; EN green R23/D14, R24/D15; DIAG red R25/D16, R26/D17) are on B3, the one motor-driver board. B10 keeps 3V3, STATUS and FAULT.
 - Strip data comes straight from the GIGA's own D13/D12 sockets.
 - B6, B8 and B9 are each built twice.
 
@@ -172,6 +172,8 @@ Corrections to the prose below this section:
 2. Power on (B1 feeding it). **Set the buck to 5.0 V with its pot, now**, before
    anything is plugged into +5V. 5 V LED lit, +5V reads 4.9–5.1 V.
 3. Power off.
+
+Superseded by the B3 layout drawing (both drivers on one 24×18 board, rev E.8).
 
 ## B3 — Driver 1 (do one track, prove it, then copy for B4)
 

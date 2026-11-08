@@ -270,7 +270,7 @@ class FixtureChecks(unittest.TestCase):
 
     def test_readme_section(self):
         with open(README, encoding="utf-8") as fh:
-            self.assertIn("## Hole-level layouts (rev E.7)", fh.read())
+            self.assertIn("## Hole-level layouts (rev E.8)", fh.read())
 
     def _run_rounds(self, base, t, rounds=200):
         rng = random.Random(7)
