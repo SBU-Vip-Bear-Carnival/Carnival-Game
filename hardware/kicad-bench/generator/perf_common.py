@@ -1,4 +1,4 @@
-"""Shared code for the rev E.7 perfboard layouts (Python stdlib only).
+"""Shared code for the rev E.8 perfboard layouts (Python stdlib only).
 
 Boards are female, plugs are male. Each perf_bN.py file builds Board objects
 and exports DESIGN, TITLE and BOARDS. This module places the parts, computes
@@ -34,19 +34,19 @@ NET_OF = _reverse(NETS)
 
 CREDIT = ("Designed by Lionel Weng", "VIP Bear Carnival", "Director: Dr. Chan")
 
-DESIGNS = ["B6", "B7", "B8", "B9", "B10", "B11", "B12"]
-EXPECTED_BOARDS = ["B6-T1", "B6-T2", "B7", "B8-P1", "B8-P2", "B9-S1", "B9-S2",
+DESIGNS = ["B3", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
+EXPECTED_BOARDS = ["B3", "B6-T1", "B6-T2", "B7", "B8-P1", "B8-P2", "B9-S1", "B9-S2",
                    "B10", "B11", "B12"]
 
 # Loom name -> signals, pin 1 first.
 LOOMS = {
-    "DRV1": ["+3V3", "STEP1", "DIR1", "EN1", "GND", "DIAG1"],
-    "DRV2": ["+3V3", "STEP2", "DIR2", "EN2", "GND", "DIAG2"],
+    "DRV1": ["EN1", "DIR1", "STEP1", "+3V3", "GND"],  # DIAG1 is local to B3 now
+    "DRV2": ["EN2", "DIR2", "STEP2", "+3V3", "GND"],
     "LIM1": ["LIM_HOME1", "LIM_END1", "GND"],
     "LIM2": ["LIM_HOME2", "LIM_END2", "GND"],
     "BTN": ["BTN_FORWARD", "BTN_STOP", "BTN_SLOWER", "BTN_FASTER", "BTN_REVERSE", "GND"],
     "LCD": ["LCD_RS", "LCD_E", "LCD_D4", "LCD_D5", "LCD_D6", "LCD_D7", "GND"],
-    "LEDS": ["STATUS", "FAULT", "DIAG1", "DIAG2", "+3V3", "GND"],
+    "LEDS": ["STATUS", "FAULT", "+3V3", "GND"],  # DIAG1/DIAG2 left B10
     "PLATE1": ["+3V3", "PLATE1", "GND"],
     "PLATE2": ["+3V3", "PLATE2", "GND"],
     "MP3": ["UART1_TX", "UART1_RX", "GND"],
@@ -54,33 +54,37 @@ LOOMS = {
     "STRIP1": ["STRIP_DIN"],
     "STRIP2": ["STRIP2_DIN"],
     "PWR12_B5": ["+12V", "GND"],
+    "PWR12_B3": ["+12V", "GND"],  # rails -> B3 screw terminal
     "PWR5_B9-S1": ["+5V", "GND"],
     "PWR5_B9-S2": ["+5V", "GND"],
     "PWR5_B11": ["+5V", "GND"],
     "PWR5_B12": ["+5V", "GND"],
 }
 
-# Loom name -> (end A, end B). Board ids, B1/B3/B4 (external), GIGA, RAILS.
+# Loom name -> (end A, end B). Board ids, B1 (external), GIGA, RAILS.
 # The GIGA shield (old B5) is dropped: every loom plugs straight into the GIGA's own headers.
 LOOM_ENDS = {
-    "DRV1": ("GIGA", "B3"), "DRV2": ("GIGA", "B4"),
+    "DRV1": ("GIGA", "B3"), "DRV2": ("GIGA", "B3"),
     "LIM1": ("GIGA", "B6-T1"), "LIM2": ("GIGA", "B6-T2"),
     "BTN": ("GIGA", "B7"), "LCD": ("GIGA", "B12"), "LEDS": ("GIGA", "B10"),
     "PLATE1": ("GIGA", "B8-P1"), "PLATE2": ("GIGA", "B8-P2"),
     "MP3": ("GIGA", "B11"), "VSENSE": ("B1", "GIGA"),
     "STRIP1": ("GIGA", "B9-S1"), "STRIP2": ("GIGA", "B9-S2"),
     "PWR12_B5": ("RAILS", "GIGA"),
+    "PWR12_B3": ("RAILS", "B3"),
     "PWR5_B9-S1": ("RAILS", "B9-S1"), "PWR5_B9-S2": ("RAILS", "B9-S2"),
     "PWR5_B11": ("RAILS", "B11"), "PWR5_B12": ("RAILS", "B12"),
 }
 
 # Board id -> refs it places.
 ASSIGN = {
+    "B3": ["U1", "D3", "D5", "C1", "C12", "C14", "R17", "D10", "R21", "R23", "D14", "R25", "D16",
+           "U4", "D4", "D6", "C5", "C13", "C15", "R18", "D11", "R22", "R24", "D15", "R26", "D17"],
     "B6-T1": ["R9", "C19", "R10", "C20"], "B6-T2": ["R11", "C21", "R12", "C22"],
     "B7": ["C23", "C24", "C25", "C26", "C27"],
     "B8-P1": ["R4", "C6"], "B8-P2": ["R5", "C7"],
     "B9-S1": ["R1", "C4", "J1"], "B9-S2": ["R13", "C8", "J2"],
-    "B10": ["R16", "D9", "R19", "D12", "R20", "D13", "R25", "D16", "R26", "D17"],
+    "B10": ["R16", "D9", "R19", "D12", "R20", "D13"],
     "B11": ["U5", "R3", "R8", "C16", "C17"],
     "B12": ["DS1", "RV1", "R2", "C18"],
 }
@@ -90,19 +94,18 @@ OFF_BOARD_AT = {
     "SW6": "B6-T1", "SW7": "B6-T1", "SW8": "B6-T2", "SW9": "B6-T2",
     "SW1": "B7", "SW2": "B7", "SW3": "B7", "SW4": "B7", "SW5": "B7",
     "PP1": "B8-P1", "PP2": "B8-P2", "LS1": "B11",
+    "M1": "B3", "M2": "B3",
 }
 
-# Board-level refs that sit off the layouts (rails team, drivers, the GIGA's own pins).
+# Board-level refs that sit off the layouts (rails team, the GIGA's own pins).
 EXTERNAL = {
     "GIGA": ["A1"],
     "B1": ["PS1", "SW10", "F1", "D1", "D2", "C9", "C10", "R6", "R7", "R14", "D7"],
     "B2": ["U2", "C2", "C11", "R15", "D8", "J3"],
-    "B3": ["U1", "D3", "D5", "C1", "C12", "C14", "R17", "D10", "M1"],
-    "B4": ["U4", "D4", "D6", "C5", "C13", "C15", "R18", "D11", "M2"],
 }
 
-# Refs that are not placed yet: they stay in the netlist, and each one is a note, not an error.
-DEFERRED = ["R21", "R22"]
+# Refs that are not placed yet. Each one would be a note, not an error. None since B3 (rev E.8).
+DEFERRED = []
 
 # GIGA socket pins that go straight to a loom.
 A1_DIRECT = {"R5": "STRIP1", "R6": "STRIP2"}
@@ -113,6 +116,7 @@ PART_ORDER = {
     "SW1": ["1", "2"], "SW2": ["1", "2"], "SW3": ["1", "2"], "SW4": ["1", "2"], "SW5": ["1", "2"],
     "SW6": ["2", "1"], "SW7": ["2", "1"], "SW8": ["2", "1"], "SW9": ["2", "1"],
     "PP1": ["1", "2"], "PP2": ["1", "2"], "LS1": ["1", "2"],
+    "M1": ["2", "1", "3", "4"], "M2": ["2", "1", "3", "4"],  # header reads A2 A1 B1 B2
 }
 
 RAIL_COLORS = {"+12V": "#eb7800", "+5V": "#d20000", "+3V3": "#8c00c8", "GND": "#000000"}
@@ -126,7 +130,7 @@ STOCK = [("4×6 cm", 20, 14), ("5×7 cm", 24, 18), ("7×9 cm", 25, 20)]
 NAMED_STOCK = {"24 × A–J perfboard": (24, 10)}
 
 DIRS = {"r": (1, 0), "l": (-1, 0), "d": (0, 1), "u": (0, -1)}
-SPAN = {"R": 4, "C": 2, "CP": 2, "LED": 1}
+SPAN = {"R": 4, "C": 2, "CP": 2, "LED": 1, "D": 5}
 PITCH = 20  # px per hole in the SVG
 
 
@@ -200,7 +204,7 @@ class Board:
     for bus columns instead.
     stock: a NAMED_STOCK key, else the smallest STOCK board that fits. labels: "xy" (0-based numbers) or
     "a1" (columns lettered A.. from the left, rows numbered from 1, as printed on a labelled board).
-    Item positions are holes. Parts: R/C/CP span 4/2/2 holes, LED span 1; pin 1 at (x,y),
+    Item positions are holes. Parts: R/C/CP span 4/2/2 holes, LED span 1, D (diode) span 5 (pin 1 = K = band); pin 1 at (x,y),
     pin 2 that many holes away in direction d (r/l/d/u; u is toward row 0).
     """
 
@@ -790,7 +794,7 @@ def _draw(boards):
         add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
     # title block and notes (outline labels are notes too: they are not drawn on the board)
-    text(ML, 24, f"{b.design}: {b.title} (rev E.7) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
+    text(ML, 24, f"{b.design}: {b.title} (rev E.8) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
     size_line = size_note(b.w, b.h, b.stock)
@@ -1186,6 +1190,8 @@ def _part_row(it):
         return None
     if it["kind"] == "LED":
         desc = " ".join(s for s in (it["value"], "LED", "(K (flat), A (long leg))") if s)
+    elif it["kind"] == "D":
+        desc = f'{it["value"]} diode (band = K = pin 1)'
     else:
         desc = it["value"]
         if it["rng"]:
@@ -1255,9 +1261,14 @@ def _draw_part(add, rec, it, X, Y, idx):
         bx, by, bw_, bh_ = min(px1, px2) + 6, py1 - 6, abs(px2 - px1) - 12, 12
     else:
         bx, by, bw_, bh_ = px1 - 6, min(py1, py2) + 6, 12, abs(py2 - py1) - 12
-    fill = {"R": "#e8c99b", "C": "#5b8fd6", "CP": "#2f4f8f"}[kind]
+    fill = {"R": "#e8c99b", "C": "#5b8fd6", "CP": "#2f4f8f", "D": "#3b3b3b"}[kind]
     add(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw_:.1f}" height="{bh_:.1f}" fill="{fill}" stroke="#444444"/>')
     rec("body", idx, bx, by, bx + bw_, by + bh_)
+    if kind == "D":
+        # the band sits across the body at the pin-1 (K) end
+        cx, cy = px1 + 0.22 * (px2 - px1), py1 + 0.22 * (py2 - py1)
+        bw, bh = (4, 12) if horiz else (12, 4)
+        add(f'<rect x="{cx - bw / 2:.1f}" y="{cy - bh / 2:.1f}" width="{bw}" height="{bh}" fill="#e0e0e0"/>')
     if kind == "CP":
         # white stripe on the pin-2 side marks the negative end; a white + on the pin-1 side the positive
         if horiz:
