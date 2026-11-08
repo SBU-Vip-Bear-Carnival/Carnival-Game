@@ -25,6 +25,8 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 
 **Rev E.7 (`full/` and `clean/`), 2026-11-03: driver status LEDs.** Two indicator LEDs, one DIAG per TMC2209 (U1 = driver 1, U4 = driver 2), plus two 10k pull-ups. **DIAG1 / DIAG2 red** (D16 / D17, 1k: R25 / R26) run from the TMC2209's DIAG pin (17) to GND: **lit = driver error** (overtemp or a shorted coil), latched until EN goes high. **R21 / R22** (10k) pull EN up to +3V3, so the drivers stay off while the GIGA boots. On `full/` each driver's lights sit beside that driver (VM LED, DIAG LED, EN pull-up); on `clean/` the DIAG LEDs and pull-ups are the box under the troubleshooting LEDs on page 12. The EN-enabled LEDs (EN1 / EN2 green) were dropped as too fiddly to wire on the bench; the firmware can show "driver enabled" instead. **The shield PCB is still rev E.5** and has none of these caps, LEDs or pull-ups. **EN1 moved D31 -> D50** (rev E.7): D31 (PJ_3) is dead on the bench GIGA and D50 tested healthy, so Track 1 EN is on D50; Track 2 EN stays on D33. The shield PCB still routes EN1 to D31 until it is revised.
 
+**Rev E.8 (`full/` and `clean/`), 2026-11-04: EN green LEDs back.** **EN1 / EN2 green** (D14 / D15, 1k: R23 / R24) run from +3V3 to each driver's EN pin, so **lit = that driver is enabled**, dark = disabled. All three lights per driver (VM yellow, EN green, DIAG red) are drawn beside that driver on `full/`, and on `clean/` they are the box under the troubleshooting LEDs on page 12. The E.7 note below says the EN LEDs were dropped; E.8 restores them.
+
 **BOM added in rev E.6:** 1× 470 µF 25 V electrolytic, 1× 100 µF 10 V electrolytic, 17× 100 nF 50 V X7R ceramic (19 caps). 50 V, not 16 V: C10, C12 and C13 sit on the 12 V rail and see clamped spikes up to ~25 V.
 
 **BOM added in rev E.4:** 2× 1N5822 Schottky, 2× P6KE18A TVS, 1× 330 Ω resistor, 1× 1000 µF 10 V electrolytic, 1× 3-pin WS2812B strip connector (strip 2).
@@ -42,7 +44,7 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 ```bash
 cd generator && python3 gen_clean.py ../clean
 kicad-cli sch export netlist --format kicadxml -o clean.xml ../clean/carnival_clean.kicad_sch
-python3 checkflat.py clean.xml expected_full.json     # 70/70 exact, no shorts
+python3 checkflat.py clean.xml expected_full.json     # 72/72 exact, no shorts
 python3 check_caps.py clean.xml                       # the 19 rev E.6 caps (same for full.xml)
 kicad-cli sch export pdf -o ../clean/carnival_clean.pdf ../clean/carnival_clean.kicad_sch
 ```

@@ -303,18 +303,21 @@ def debug_leds():
       "1N5822 diode (pages 3 and 4). Tap it at the driver's VM pin.\n"
       "Tapping the 12 V rail directly also lights it, but then it can't show a dead diode.",97.5,73.0,1.27,True)
 
-    # --- driver status LEDs (rev E.7). DIAG1/DIAG2 red: DIAG -> 1k -> LED -> GND (lit = driver error).
-    # R21/R22 10k: EN -> +3V3 keeps the drivers off during boot.
-    BOX(12.7,106.5,190.5,159.0,"DRIVER STATUS LEDS (rev E.7)")   # ends above the title block
-    for i,(r,rv,d,dv,rsrc,lsrc) in enumerate((("R25","1k","D16","DIAG1 red","DIAG1","pwr:GND"),("R26","1k","D17","DIAG2 red","DIAG2","pwr:GND"))):
+    # --- driver status LEDs (rev E.8). EN1/EN2 green: +3V3 -> 1k -> LED -> EN (EN is active-LOW, so lit = enabled).
+    # DIAG1/DIAG2 red: DIAG -> 1k -> LED -> GND (lit = driver error). R21/R22 10k: EN -> +3V3 keeps the drivers off during boot.
+    BOX(12.7,106.5,190.5,159.0,"DRIVER STATUS LEDS (rev E.8)")   # ends above the title block
+    for i,(r,rv,d,dv,rsrc,lsrc) in enumerate((("R23","1k","D14","EN1 green","pwr:+3V3","EN1"),("R24","1k","D15","EN2 green","pwr:+3V3","EN2"),
+            ("R25","1k","D16","DIAG1 red","DIAG1","pwr:GND"),("R26","1k","D17","DIAG2 red","DIAG2","pwr:GND"))):
         x=30.48+i*22.86
-        P("Device:R_US",r,rv,x,128.0,conns={"1":rsrc},lab="r")
-        P("Device:LED",d,dv,x,140.5,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
+        P("Device:R_US",r,rv,x,124.0,conns={"1":rsrc},lab="r")
+        P("Device:LED",d,dv,x,136.5,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
         W(pt(r,"2"),pt(d,"2"))
-    for i,(r,net) in enumerate((("R21","EN1"),("R22","EN2")),2):     # pull-ups, same row, no LED
-        P("Device:R_US",r,"10k",30.48+i*22.86,128.0,conns={"1":net,"2":"pwr:+3V3"},lab="r")
-    T("R21 / R22 (10k) hold EN at +3V3, so the drivers stay OFF while the GIGA boots.\n"
-      "DIAG1 / DIAG2 red: the TMC2209 DIAG pin (17) = driver error (overtemp or shorted coil), latched until EN goes high.",17.78,153.9)
+    for i,(r,net) in enumerate((("R21","EN1"),("R22","EN2")),4):     # pull-ups, same row, no LED
+        P("Device:R_US",r,"10k",30.48+i*22.86,124.0,conns={"1":net,"2":"pwr:+3V3"},lab="r")
+    T("EN1 / EN2 green: lit = that driver is enabled (EN is active-LOW). R21 / R22 (10k) hold EN at +3V3,\n"
+      "so the drivers stay OFF while the GIGA boots.\n"
+      "DIAG1 / DIAG2 red: the TMC2209 DIAG pin (17) = driver error (overtemp or shorted coil), latched until EN goes high.\n"
+      "All three driver lights (VM yellow, EN green, DIAG red) are built on the motor-driver board B3, beside each driver.",17.78,151.0)
 
 def controls():
     BOX(421.64,276.86,584.2,421.64,"CONTROLS (buttons to GND, INPUT_PULLUP)")
@@ -326,7 +329,7 @@ def controls():
     T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,411.48)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.7)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.8)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -338,7 +341,8 @@ def header():
       "Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51.\n"
       "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).\n"
       "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).\n"
-      "Rev E.7 (2026-11-03): driver DIAG LEDs on page 12: DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22. EN1 moved D31 -> D50: D31 (PJ_3) is dead on the bench GIGA.",15.24,31.75)
+      "Rev E.7 (2026-11-03): driver DIAG LEDs on page 12: DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22. EN1 moved D31 -> D50: D31 (PJ_3) is dead on the bench GIGA.\n"
+      "Rev E.8 (2026-11-04): EN1 / EN2 green LEDs back (D14 / D15, 1k R23 / R24); all driver lights on the motor-driver board.",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
@@ -362,7 +366,7 @@ def build(OUT):
         sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-11-03"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.7",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.8",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -374,7 +378,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.7",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.8",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":
