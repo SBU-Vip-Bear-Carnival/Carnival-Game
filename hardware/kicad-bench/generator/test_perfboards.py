@@ -509,6 +509,11 @@ class RealBoards(unittest.TestCase):
 class CanvasChecks(unittest.TestCase):
     """Every drawn element of every rendered board lies inside the SVG canvas."""
 
+    def test_every_board_svg_is_at_most_1600_wide(self):
+        for m in pc.load_designs():
+            root = ET.fromstring(pc.render_svg(m.BOARDS))
+            self.assertLessEqual(int(root.get("width")), 1600, m.DESIGN)
+
     def test_every_element_inside_canvas(self):
         mods = pc.load_designs()
         self.assertTrue(mods)
