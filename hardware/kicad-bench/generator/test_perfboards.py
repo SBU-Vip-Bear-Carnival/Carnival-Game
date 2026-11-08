@@ -455,6 +455,26 @@ class MotorBoardChecks(unittest.TestCase):
         self.assertEqual(b.items[0]["pins"], [("1", 9, 5), ("2", 9, 0)])
         self.assertIn('fill="#e0e0e0"', pc.render_svg([b]))
 
+    def test_led_fill_follows_colour_word(self):
+        mods = {m.DESIGN: m for m in pc.load_designs()}
+        b = mods["B3"].BOARDS[0]
+        root = ET.fromstring(pc.render_svg([b]))
+        circles = list(root.iter(SVG_NS + "circle"))
+        holes = [c for c in circles if c.get("r") == "3"]  # drawn row by row, so hole (x, y) is holes[y * w + x]
+        self.assertEqual(len(holes), b.w * b.h)
+        want = {"D14": "green", "D10": "yellow", "D16": "red"}
+        fills = {}
+        for it in b.items:
+            if it["type"] == "part" and it["ref"] in want:
+                _, x, y = it["pins"][0]
+                h = holes[y * b.w + x]
+                lit = [c for c in circles if c.get("r") == "8" and c.get("fill") != "#ffffff"
+                       and c.get("cx") == h.get("cx") and c.get("cy") == h.get("cy")]
+                self.assertEqual(len(lit), 1, it["ref"])
+                fills[it["ref"]] = lit[0].get("fill")
+        self.assertEqual(fills, {r: pc.LED_FILLS[c] for r, c in want.items()})
+        self.assertEqual(len(set(fills.values())), 3)
+
     def test_nothing_deferred(self):
         self.assertEqual(pc.DEFERRED, [])
         boards = [b for m in pc.load_designs() for b in m.BOARDS]
