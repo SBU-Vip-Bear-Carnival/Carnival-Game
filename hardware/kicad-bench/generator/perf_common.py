@@ -14,6 +14,7 @@ import json
 import math
 import os
 import re
+import textwrap
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -763,7 +764,18 @@ def _draw(boards):
     gy0 = min([-0.5] + [o[1] for o in b.outlines])
     gx1 = max([bw - 0.5] + [o[0] + o[2] for o in b.outlines])
 
-    ML, MT = 230, 150
+    ML = 230
+    notes = []  # the title block, one drawn line per entry (a long note is wrapped to several)
+    size_line = size_note(b.w, b.h, b.stock)
+    if size_line:
+        notes += _note_lines(size_line)
+    if b.build_note:
+        notes += _note_lines(f"Note: {b.build_note}")
+    for _, _, _, _, label in b.outlines:
+        if label:
+            notes += _note_lines(label)
+    # the board starts below the title block: 150 px as before, lower only when the notes need the room
+    MT = max(150, 64 + 18 * (len(notes) + 1) + 24)
 
     def X(x):
         return ML + (x - gx0) * PITCH
@@ -797,17 +809,9 @@ def _draw(boards):
     text(ML, 24, f"{b.design}: {b.title} (rev E.8) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
-    size_line = size_note(b.w, b.h, b.stock)
-    if size_line:
-        text(ML, line, size_line)
+    for ln in notes:
+        text(ML, line, ln)
         line += 18
-    if b.build_note:
-        text(ML, line, f"Note: {b.build_note}")
-        line += 18
-    for _, _, _, _, label in b.outlines:
-        if label:
-            text(ML, line, label)
-            line += 18
     text(ML, line, "Coloured lines are wires on the underside; flip the board and left/right swap.")
 
     # board and holes
@@ -1225,6 +1229,14 @@ def _dir_word(it, pp):
     if x1 == x2:
         return "top to bottom" if y2 > y1 else "bottom to top"
     return "left to right" if x2 > x1 else "right to left"
+
+
+NOTE_WRAP = 130  # characters per line of a note in the title block (the longest note on any other board is 121)
+
+
+def _note_lines(s):
+    """A note wrapped to NOTE_WRAP characters with textwrap (the title block is drawn one line per entry)."""
+    return textwrap.wrap(str(s), NOTE_WRAP) or [""]
 
 
 def _wrap_items(head, items, width=100):
