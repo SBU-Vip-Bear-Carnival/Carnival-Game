@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1350" height="990" viewBox="0 0 1350 990" font-family="Helvetica, Arial, sans-serif">
 <rect x="0" y="0" width="1350" height="990" fill="#ffffff"/>
-<text x="230.0" y="24.0" font-size="16" text-anchor="start">B7: B7 panel buttons (rev E.7) · top view · 0.1 in grid · 20×12 holes</text>
+<text x="230.0" y="24.0" font-size="16" text-anchor="start">B7: B7 panel buttons (rev E.8) · top view · 0.1 in grid · 20×12 holes</text>
 <text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 4×6 cm, drawn as 20×14 holes</text>
 <text x="230.0" y="64.0" font-size="12" text-anchor="start">Note: Caps C23-C27 are 100nF 50V. Pin 2 of every cap and switch goes to the GND rail.</text>
 <text x="230.0" y="82.0" font-size="12" text-anchor="start">Coloured lines are wires on the underside; flip the board and left/right swap.</text>
