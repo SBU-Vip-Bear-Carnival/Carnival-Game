@@ -1231,6 +1231,8 @@ def _dir_word(it, pp):
     return "left to right" if x2 > x1 else "right to left"
 
 
+# LED body fill by colour word in the part's value; red is the fallback for any other or missing word
+LED_FILLS = {"green": "#43a047", "yellow": "#fdd835", "red": "#e53935"}
 NOTE_WRAP = 130  # characters per line of a note in the title block (the longest note on any other board is 121)
 
 
@@ -1262,7 +1264,9 @@ def _draw_part(add, rec, it, X, Y, idx):
     add(f'<line x1="{px1:.1f}" y1="{py1:.1f}" x2="{px2:.1f}" y2="{py2:.1f}" stroke="#666666" stroke-width="2"/>')
     rec("body", idx, *_seg_box((px1, py1), (px2, py2)))
     if kind == "LED":
-        add(f'<circle cx="{px1:.1f}" cy="{py1:.1f}" r="8" fill="#e53935" stroke="#555555"/>')
+        words = (it["value"] or "").lower().split()
+        colour = next((c for c in ("green", "yellow", "red") if c in words), "red")
+        add(f'<circle cx="{px1:.1f}" cy="{py1:.1f}" r="8" fill="{LED_FILLS[colour]}" stroke="#555555"/>')
         rec("body", idx, px1 - 8, py1 - 8, px1 + 8, py1 + 8)
         return
     if kind == "POT":
