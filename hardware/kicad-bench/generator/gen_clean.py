@@ -309,11 +309,11 @@ def debug_leds():
     for i,(r,rv,d,dv,rsrc,lsrc) in enumerate((("R23","1k","D14","EN1 green","pwr:+3V3","EN1"),("R24","1k","D15","EN2 green","pwr:+3V3","EN2"),
             ("R25","1k","D16","DIAG1 red","DIAG1","pwr:GND"),("R26","1k","D17","DIAG2 red","DIAG2","pwr:GND"))):
         x=30.48+i*22.86
-        P("Device:R_US",r,rv,x,124.0,conns={"1":rsrc},lab="r")
-        P("Device:LED",d,dv,x,136.5,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
+        P("Device:R_US",r,rv,x,121.92,conns={"1":rsrc},lab="r")
+        P("Device:LED",d,dv,x,134.62,rot=90,conns={"1":lsrc},lab=(5.08,-1.27,"right"))
         W(pt(r,"2"),pt(d,"2"))
     for i,(r,net) in enumerate((("R21","EN1"),("R22","EN2")),4):     # pull-ups, same row, no LED
-        P("Device:R_US",r,"10k",30.48+i*22.86,124.0,conns={"1":net,"2":"pwr:+3V3"},lab="r")
+        P("Device:R_US",r,"10k",30.48+i*22.86,121.92,conns={"1":net,"2":"pwr:+3V3"},lab="r")
     T("EN1 / EN2 green: lit = that driver is enabled (EN is active-LOW). R21 / R22 (10k) hold EN at +3V3,\n"
       "so the drivers stay OFF while the GIGA boots.\n"
       "DIAG1 / DIAG2 red: the TMC2209 DIAG pin (17) = driver error (overtemp or shorted coil), latched until EN goes high.\n"
