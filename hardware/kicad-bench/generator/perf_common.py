@@ -1321,8 +1321,10 @@ def _draw_pins(add, rec, pts, kind, idx):
         add(f'<rect x="{px - 4:.1f}" y="{py - 4:.1f}" width="8" height="8" fill="{pf}"/>')
 
 
-def load_designs():
-    """Import every perf_bN.py in this folder, sorted by number. No shared list to edit."""
+def load_designs(routed=True):
+    """Import every perf_bN.py in this folder, sorted by number. No shared list to edit.
+
+    routed=False gives the hand-written runs (the spec trace_opt routes from)."""
     mods = []
     paths = glob.glob(os.path.join(HERE, "perf_b*.py"))
     paths.sort(key=lambda p: int(re.search(r"perf_b(\d+)", os.path.basename(p)).group(1)))
@@ -1331,5 +1333,9 @@ def load_designs():
         spec = importlib.util.spec_from_file_location(name, path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        if routed:
+            import trace_opt  # local import: trace_opt imports this module
+            for b in mod.BOARDS:
+                b.runs = trace_opt.route_cached(b)
         mods.append(mod)
     return mods
