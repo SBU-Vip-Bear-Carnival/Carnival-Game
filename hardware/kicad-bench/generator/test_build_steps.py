@@ -1,0 +1,161 @@
+"""Tests for build_steps: which parts, wires and rails go in each LEGO-style build step.
+
+Run from this folder:  python3 -m unittest -v test_build_steps
+Real-board tests load every perf_bN.py, so they need the whole set of boards.
+"""
+import hashlib
+import os
+import random
+import subprocess
+import sys
+import unittest
+from collections import Counter
+
+import perf_common as pc
+import build_steps as bs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+B3_TITLES = [
+    "Sockets and headers (1 of 2)", "Sockets and headers (2 of 2)", "Resistors (1 of 2)", "Resistors (2 of 2)",
+    "Diodes", "Capacitors", "LEDs",
+    "Wires: GND (1 of 5)", "Wires: GND (2 of 5)", "Wires: GND (3 of 5)", "Wires: GND (4 of 5)", "Wires: GND (5 of 5)",
+    "Wires: +12V", "Wires: VM1", "Wires: VM2",
+    "Wires: +3V3 (1 of 4)", "Wires: +3V3 (2 of 4)", "Wires: +3V3 (3 of 4)", "Wires: +3V3 (4 of 4)",
+    "Wires: EN1", "Wires: LED_EN1", "Wires: DIR1", "Wires: STEP1", "Wires: M1_A1", "Wires: M1_A2", "Wires: M1_B1",
+    "Wires: M1_B2", "Wires: DIAG1", "Wires: LED_DIAG1", "Wires: LED_VM1",
+    "Wires: EN2", "Wires: LED_EN2", "Wires: DIR2", "Wires: STEP2", "Wires: M2_A1", "Wires: M2_A2", "Wires: M2_B1",
+    "Wires: M2_B2", "Wires: DIAG2", "Wires: LED_DIAG2", "Wires: LED_VM2"]
+
+
+def _b3():
+    return [m for m in pc.load_designs() if m.DESIGN == "B3"][0].BOARDS[0]
+
+
+def _by_ref(board, ref):
+    return [i for i, it in enumerate(board.items) if it.get("ref") == ref]
+
+
+def _check_exactly_once(tc, b, steps):
+    tc.assertEqual(sorted(i for s in steps for i in s["items"]), list(range(len(b.items))))
+    tc.assertEqual(sorted(r for s in steps for r in s["runs"]), list(range(len(b.runs))))
+    tc.assertEqual(sorted(r for s in steps for r in s["rails"]), sorted(b.rails))
+    tc.assertEqual(Counter(p for s in steps for p in bs.wire_list(b, s)), Counter(pc.wires(b)))
+    tops = [s["n"] for s in steps if s["side"] == "top"]
+    unders = [s["n"] for s in steps if s["side"] == "under"]
+    tc.assertTrue(not tops or not unders or max(tops) < min(unders))
+    for s in steps:
+        if s["side"] == "under":
+            for i in s["runs"]:
+                tc.assertEqual(b.runs[i]["net"], s["net"])
+
+
+class TestB3(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.b3 = _b3()
+        cls.steps = bs.make_steps(cls.b3)
+
+    def test_b3_titles(self):
+        self.assertEqual([s["title"] for s in self.steps], B3_TITLES)
+        self.assertEqual([s["n"] for s in self.steps], list(range(1, 42)))
+
+    def test_b3_first_step(self):
+        b3, step = self.b3, self.steps[0]
+        names = [it.get("ref") or it.get("loom") or it.get("part") for it in (b3.items[i] for i in step["items"])]
+        self.assertEqual(names, ["PWR12_B3", "DRV1", "U1", "M1", "U1"])
+        gnd = self.steps[7]
+        self.assertEqual(gnd["rails"], ["GND"])
+        self.assertEqual(len(bs.wire_list(b3, gnd)), 4)
+
+    def test_polarity_b3(self):
+        b3 = self.b3
+        self.assertEqual(bs.polarity(b3, _by_ref(b3, "D3")[0]),
+                         "D3: band (stripe) end in (9,5), other end in (9,0).")
+        self.assertEqual(bs.polarity(b3, _by_ref(b3, "D14")[0]),
+                         "D14: long leg (+) in (1,8), short leg / flat side in (1,7).")
+        self.assertEqual(bs.polarity(b3, _by_ref(b3, "C1")[0]),
+                         "C1: + leg (long leg) in (5,4), stripe (−) side in (5,2).")
+        self.assertEqual(bs.polarity(b3, _by_ref(b3, "R21")[0]),
+                         "R21: legs in (0,9) and (0,13), either way round.")
+
+    def test_box_rows_resistors_1(self):
+        rows = bs.box_rows(self.b3, self.steps[2])
+        self.assertEqual([(r["count"], r["text"], r["refs"]) for r in rows],
+                         [(1, "10k resistor", "R21"),
+                          (2, "1k resistor (any 470R–2.2k)", "R23, R25"),
+                          (1, "4.7k resistor (any 3.3k–10k)", "R17")])
+
+    def test_socket_strips(self):
+        b3 = self.b3
+        big = [i for i in _by_ref(b3, "U1") if len(bs.item_holes(b3.items[i])) == 16][0]
+        diag = [i for i in _by_ref(b3, "U1") if len(bs.item_holes(b3.items[i])) == 1][0]
+        self.assertEqual(bs.strips(b3.items[big]), [8, 8])
+        self.assertEqual(bs.strips(b3.items[diag]), [1])
+        row = [r for r in bs.box_rows(b3, self.steps[0]) if r["items"] == [big]][0]
+        self.assertEqual((row["count"], row["text"]), (2, "female header 1×8"))
+
+    def test_parts_list_b3(self):
+        rows = bs.parts_list(self.b3, self.steps)
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(rows[-1]["count"], 84)
+
+    def test_b3_wires_unchanged(self):
+        digest = hashlib.sha256(repr(pc.wires(self.b3)).encode()).hexdigest()
+        self.assertEqual(digest, "e20c5846da46c205e9d9e8e1aca9b66014f0c2411364716efa14482a6767dac1")
+
+    def test_b3_holes_unchanged(self):
+        digest = hashlib.sha256(repr(sorted(pc.holes(self.b3).items(), key=lambda kv: kv[0])).encode()).hexdigest()
+        self.assertEqual(digest, "8cb1b38f678952da8c8884f035ab664665f3b1b05937597f7c084df01029bc67")
+
+    def test_checker_unchanged(self):
+        out = subprocess.run([sys.executable, "check_perfboards.py"], cwd=HERE, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertEqual(out.stdout, "boards: 11 of 11 | nets connected: 72/72 | errors: none\n")
+
+
+class TestInvariants(unittest.TestCase):
+    def test_exactly_once_real_boards(self):
+        for mod in pc.load_designs():
+            for b in mod.BOARDS:
+                with self.subTest(board=b.id):
+                    _check_exactly_once(self, b, bs.make_steps(b))
+
+    def test_exactly_once_random_boards(self):
+        rng = random.Random(7)
+        for rnd in range(100):
+            with self.subTest(round=rnd):
+                rails = {k: v for k, v in {"GND": (2, 0, 23), "+3V3": (0, 0, 23)}.items() if rng.random() < 0.5}
+                b = pc.Board("R", "R", "rand", 24, 18, rails)
+                for i in range(rng.randint(0, 12)):
+                    b.part(f"X{i}", rng.choice(["R", "C", "CP", "D", "LED"]), rng.randint(0, 23), rng.randint(0, 17),
+                           d=rng.choice("rdlu"), value=rng.choice(["1k", "10k", "100nF", "green", ""]))
+                for i in range(rng.randint(0, 2)):
+                    b.pot(f"P{i}", rng.randint(0, 23), rng.randint(0, 17))
+                for i in range(rng.randint(0, 3)):
+                    b.socket(f"S{i}", rng.randint(0, 23), rng.randint(0, 17), ["1", "2", None], d=rng.choice("rdlu"))
+                for i in range(rng.randint(0, 3)):
+                    b.header(rng.randint(0, 23), rng.randint(0, 17), part=f"H{i}", part_pins=["1", "2"],
+                             kind=rng.choice(["F", "M", "SCREW"]))
+                for _ in range(rng.randint(0, 15)):
+                    path = [(rng.randint(0, 23), rng.randint(0, 17)) for _ in range(rng.randint(1, 4))]
+                    b.run(rng.choice(["GND", "+12V", "VM1", "+3V3", "SIG_A", "SIG_B"]), path)
+                steps = bs.make_steps(b)
+                _check_exactly_once(self, b, steps)
+                for s in steps:
+                    if s["side"] == "top":
+                        self.assertLessEqual(len(s["items"]), bs.PART_CAP)
+                    else:
+                        count = len(bs.wire_list(b, s)) + len(s["rails"])
+                        self.assertTrue(count <= bs.WIRE_CAP or len(s["runs"]) + len(s["rails"]) == 1)
+
+    def test_unknown_kind_raises(self):
+        b = pc.Board("U", "U", "unknown", 8, 5, {})
+        b.items.append({"type": "part", "kind": "X", "ref": "Q9", "pins": [("1", 0, 0), ("2", 1, 0)],
+                        "value": "", "rng": "", "note": ""})
+        with self.assertRaises(ValueError):
+            bs.make_steps(b)
+
+
+if __name__ == "__main__":
+    unittest.main()
