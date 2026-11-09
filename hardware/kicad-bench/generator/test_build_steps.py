@@ -213,5 +213,66 @@ class TestInvariants(unittest.TestCase):
             bs.make_steps(b)
 
 
+class TestPlugPageFromBoard(unittest.TestCase):
+    """The plug-in page reads the board alone: no board's page may carry another board's words."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.boards = [(m.DESIGN, m.BOARDS[0]) for m in pc.load_designs()]
+
+    def test_b3_plug_rows_exact(self):
+        b3 = _b3()
+        rows = bs.box_rows(b3, bs.make_steps(b3)[-1])
+        self.assertEqual([(r["text"], r["refs"], r["polarity"]) for r in rows], [
+            ("Press each TMC2209 into its sockets with EN and VM (printed on the module) over the top holes, row 6.",
+             "", "If they don't line up, stop."),
+            ("Plug motor M1 into M1 and motor M2 into M2.",
+             "Motor plug order is A2 · A1 · B1 · B2 from the top: a plug made for the old driver board "
+             "(A1 · A2 · B1 · B2) runs the motor backwards, so swap its first two pins.", ""),
+            ("Check before trusting EN: with the GIGA's RESET held, the green LED must stay dark.",
+             "", "A glow means the module pulls EN down against the 10k (R21/R22), so tell Lionel."),
+        ])
+
+    def test_plug_page_only_where_something_plugs_in(self):
+        for design, b in self.boards:
+            has = any(s["side"] == "plug" for s in bs.make_steps(b))
+            self.assertEqual(has, bool(bs.show_items(b)), design)
+
+    def test_no_foreign_words_on_plug_page(self):
+        for design, b in self.boards:
+            steps = bs.make_steps(b)
+            if not any(s["side"] == "plug" for s in steps):
+                continue
+            rows = bs.box_rows(b, steps[-1])
+            text = " ".join(f"{r['text']} {r['refs']} {r['polarity']}" for r in rows)
+            known = " ".join([b.build_note] + [str(it.get("title") or "") for it in b.items])
+            for word in ("TMC2209", "motor", "Motor"):
+                if word in text:
+                    self.assertIn(word, known, (design, word))
+
+    def test_every_pluggable_item_has_its_line(self):
+        for design, b in self.boards:
+            steps = bs.make_steps(b)
+            if not any(s["side"] == "plug" for s in steps):
+                continue
+            rows = bs.box_rows(b, steps[-1])
+            text = " ".join(f"{r['text']} {r['refs']}" for r in rows)
+            press = any(x.startswith("Press each") for x in bs._note_sentences(b.build_note))
+            for i in bs.show_items(b):
+                it = b.items[i]
+                ref = it.get("part") if it["type"] == "header" else it["ref"]
+                if it["type"] == "socket" and press:
+                    continue
+                self.assertIn(f"into {ref}", text, (design, ref))
+
+    def test_strip_socket_labelled_by_its_title(self):
+        b9 = [b for d, b in self.boards if d == "B9"][0]
+        j1 = [it for it in b9.items if it.get("ref") == "J1"][0]
+        self.assertEqual(bs.module_label(b9, j1), "strip 1 socket")
+        b3 = _b3()
+        u1 = [it for it in b3.items if it.get("ref") == "U1" and len(bs.item_holes(it)) == 16][0]
+        self.assertEqual(bs.module_label(b3, u1), "TMC2209")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,6 +3,8 @@
 Run from this folder:  python3 -m unittest -v test_build_pages
 Needs every perf_bN.py, like test_build_steps.
 """
+import math
+import re
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -158,6 +160,114 @@ class Guards(unittest.TestCase):
         before = repr(pc.wires(b3))
         bp.booklet_svgs(b3, bs.make_steps(b3))
         self.assertEqual(repr(pc.wires(b3)), before)
+
+
+TRANSFORM = re.compile(r"translate\(([-\d.]+),([-\d.]+)\) scale\(([-\d.]+)\)")
+LEGEND = re.compile(r"^\(\d+\) ")
+
+
+def _page_texts(root):
+    """Every text on a page as (text, box in page px, class). A text inside a scaled group is mapped through it."""
+    out = []
+    for child in root:
+        m = TRANSFORM.search(child.get("transform") or "") if child.tag == NS + "g" else None
+        s, tx, ty = (float(m.group(3)), float(m.group(1)), float(m.group(2))) if m else (1.0, 0.0, 0.0)
+        for el in child.iter(NS + "text"):
+            box = pc._box_at(el.text or "", float(el.get("font-size")), el.get("text-anchor", "start"),
+                             float(el.get("x")), float(el.get("y")))
+            out.append((el.text or "", (tx + s * box[0], ty + s * box[1], tx + s * box[2], ty + s * box[3]),
+                        el.get("class")))
+    return out
+
+
+def _to_page(frame, box):
+    s, x0, y0 = frame["s"], frame["x0"], frame["y0"]
+    return (x0 + s * box[0], y0 + s * box[1], x0 + s * box[2], y0 + s * box[3])
+
+
+def _dist(a, b):
+    dx = max(0.0, b[0] - a[2], a[0] - b[2])
+    dy = max(0.0, b[1] - a[3], a[1] - b[3])
+    return math.hypot(dx, dy)
+
+
+class AllBoardPages(unittest.TestCase):
+    """The label rules, on every page of every board's booklet (the first board of each design)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.boards = []
+        for mod in pc.load_designs():
+            b = mod.BOARDS[0]
+            steps = bs.make_steps(b)
+            rep = []
+            pages = bp.booklet_svgs(b, steps, report=rep)
+            cls.boards.append((mod.DESIGN, b, [ET.fromstring(p) for p in pages], rep))
+
+    def test_every_text_inside_the_page(self):
+        for design, b, roots, rep in self.boards:
+            for n, root in enumerate(roots, 1):
+                for text, box, _ in _page_texts(root):
+                    ok = box[0] >= 0 and box[1] >= 0 and box[2] <= bp.PAGE_W and box[3] <= bp.PAGE_H
+                    self.assertTrue(ok, (design, n, text))
+
+    def test_no_label_dropped(self):
+        for design, b, roots, rep in self.boards:
+            for entry in rep:
+                self.assertEqual(entry["dropped"], [], (design, entry["page"]))
+
+    def test_labels_clear_of_rulers_caption_and_legend(self):
+        for design, b, roots, rep in self.boards:
+            for entry in rep:
+                root = roots[entry["page"] - 1]
+                furniture = [box for txt, box, cls in _page_texts(root)
+                             if cls in ("col", "row", "side") or LEGEND.match(txt)]
+                for lab in entry["labels"]:
+                    box = _to_page(entry["frame"], lab["box"])
+                    for f in furniture:
+                        self.assertFalse(pc._overlap(box, f), (design, entry["page"], lab["text"]))
+
+    def test_labels_inside_or_outside_the_board(self):
+        for design, b, roots, rep in self.boards:
+            for entry in rep:
+                bd = entry["frame"]["board"]
+                for lab in entry["labels"]:
+                    box = lab["box"]
+                    whole = pc._inside(box, bd) or not pc._overlap(box, bd)
+                    self.assertTrue(whole, (design, entry["page"], lab["text"]))
+
+    def test_labels_inside_the_page(self):
+        for design, b, roots, rep in self.boards:
+            for entry in rep:
+                for lab in entry["labels"]:
+                    box = _to_page(entry["frame"], lab["box"])
+                    self.assertTrue(box[0] >= 0 and box[1] >= 0 and box[2] <= bp.PAGE_W and box[3] <= bp.PAGE_H,
+                                    (design, entry["page"], lab["text"]))
+
+    def test_ref_labels_near_their_body(self):
+        for design, b, roots, rep in self.boards:
+            for entry in rep:
+                for lab in entry["labels"]:
+                    if lab["kind"] != "ref":
+                        continue
+                    own = entry["own"].get(lab["owner"], [])
+                    self.assertTrue(own, (design, entry["page"], lab["text"]))
+                    self.assertLessEqual(min(_dist(lab["box"], bb) for bb in own), 1.5 * pc.PITCH,
+                                         (design, entry["page"], lab["text"]))
+
+    def test_labels_clear_of_other_parts_and_labels(self):
+        for design, b, roots, rep in self.boards:
+            for entry in rep:
+                labs = entry["labels"]
+                for i, lab in enumerate(labs):
+                    for box, owner, kind in entry["solids"]:
+                        if owner is not None and owner == lab["owner"]:
+                            continue
+                        self.assertFalse(pc._overlap(lab["box"], box),
+                                         (design, entry["page"], lab["text"], kind))
+                    for other in labs[i + 1:]:
+                        self.assertFalse(pc._overlap(lab["box"], other["box"]),
+                                         (design, entry["page"], lab["text"], other["text"]))
 
 
 if __name__ == "__main__":
