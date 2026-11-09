@@ -17,8 +17,8 @@ import build_steps as bs
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 B3_TITLES = [
-    "Sockets and headers (1 of 2)", "Sockets and headers (2 of 2)", "Resistors (1 of 2)", "Resistors (2 of 2)",
-    "Diodes", "Capacitors", "LEDs",
+    "Sockets and headers (1 of 2)", "Sockets and headers (2 of 2)", "Wire links",
+    "Resistors (1 of 2)", "Resistors (2 of 2)", "Capacitors", "LEDs",
     "Wires: GND (1 of 5)", "Wires: GND (2 of 5)", "Wires: GND (3 of 5)", "Wires: GND (4 of 5)", "Wires: GND (5 of 5)",
     "Wires: +12V", "Wires: VM1", "Wires: VM2",
     "Wires: +3V3 (1 of 4)", "Wires: +3V3 (2 of 4)", "Wires: +3V3 (3 of 4)", "Wires: +3V3 (4 of 4)",
@@ -69,8 +69,7 @@ class TestB3(unittest.TestCase):
 
     def test_polarity_b3(self):
         b3 = self.b3
-        self.assertEqual(bs.polarity(b3, _by_ref(b3, "D3")[0]),
-                         "D3: band (stripe) end in (9,5), other end in (9,0).")
+        self.assertIsNone(bs.polarity(b3, _by_ref(b3, "JP3")[0]))
         self.assertEqual(bs.polarity(b3, _by_ref(b3, "D14")[0]),
                          "D14: long leg (+) in (1,8), short leg / flat side in (1,7).")
         self.assertEqual(bs.polarity(b3, _by_ref(b3, "C1")[0]),
@@ -79,7 +78,7 @@ class TestB3(unittest.TestCase):
                          "R21: legs in (0,9) and (0,13), either way round.")
 
     def test_box_rows_resistors_1(self):
-        rows = bs.box_rows(self.b3, self.steps[2])
+        rows = bs.box_rows(self.b3, self.steps[3])
         self.assertEqual([(r["count"], r["text"], r["refs"]) for r in rows],
                          [(1, "10k resistor", "R21"),
                           (2, "1k resistor (any 470R–2.2k)", "R23, R25"),
@@ -153,16 +152,17 @@ class TestB3(unittest.TestCase):
 
     def test_parts_list_b3(self):
         rows = bs.parts_list(self.b3, self.steps)
-        self.assertEqual(len(rows), 20)
+        self.assertEqual(len(rows), 19)
         self.assertEqual(rows[-1]["count"], 84)
 
     def test_b3_wires_unchanged(self):
         digest = hashlib.sha256(repr(pc.wires(self.b3)).encode()).hexdigest()
         self.assertEqual(digest, "e20c5846da46c205e9d9e8e1aca9b66014f0c2411364716efa14482a6767dac1")
 
-    def test_b3_holes_unchanged(self):
+    def test_b3_holes_pinned(self):
+        # rev E.9: 98 holes (D5/D6 holes gone, JP3/JP4 in the D3/D4 holes); re-pinned 2026-11-09
         digest = hashlib.sha256(repr(sorted(pc.holes(self.b3).items(), key=lambda kv: kv[0])).encode()).hexdigest()
-        self.assertEqual(digest, "8cb1b38f678952da8c8884f035ab664665f3b1b05937597f7c084df01029bc67")
+        self.assertEqual(digest, "ad449b9025a9de9fa9f1c5b0355f835ce89428d8813eb03801d9ff834f355cba")
 
     def test_checker_unchanged(self):
         out = subprocess.run([sys.executable, "check_perfboards.py"], cwd=HERE, capture_output=True, text=True)

@@ -98,9 +98,9 @@ class B3Pages(unittest.TestCase):
 
     def test_polarity_on_page(self):
         titles = [s["title"] for s in self.steps]
-        diodes = self.roots[1 + titles.index("Diodes")]
-        self.assertIn("band (stripe)", _texts(diodes))
-        self.assertIn("(9,5)", _texts(diodes))
+        wires = self.roots[1 + titles.index("Wire links")]
+        self.assertIn("bare wire link (top side)", _texts(wires))
+        self.assertNotIn("band (stripe)", _texts(wires))
         leds = self.roots[1 + titles.index("LEDs")]
         self.assertIn("long leg", _texts(leds))
         self.assertIn("(1,8)", _texts(leds))

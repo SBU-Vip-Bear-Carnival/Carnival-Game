@@ -6,9 +6,10 @@ import perf_common as pc
 
 PART_CAP = 6   # most items in one top-side step
 WIRE_CAP = 6   # most wire pieces in one underside step (a rail counts 1; one longer run stays whole)
-GROUPS = ["Sockets and headers", "Resistors", "Diodes", "Capacitors", "LEDs"]   # soldering order
+GROUPS = ["Sockets and headers", "Wire links", "Resistors", "Diodes", "Capacitors", "LEDs"]   # soldering order
 TIPS = {
     "Sockets and headers": "Push it in from the top side. Solder ONE pin, check it sits flat and straight, then solder the rest.",
+    "Wire links": "A bare wire on the TOP side, hole to hole: bend a piece of solid wire into a U as long as the box, push both ends through, solder from below, clip.",
     "Resistors": "Bend the legs, push them through, solder from below, then clip the legs.",
     "Diodes": "Check the band (stripe) end against the box before you solder. Then solder and clip.",
     "Capacitors": "Check any + leg against the box before you solder; small caps go either way. Solder and clip.",
@@ -35,6 +36,8 @@ def group_of(it):
         return "Sockets and headers"
     kind = it.get("kind")
     if it["type"] == "part":
+        if kind == "JP":
+            return "Wire links"
         if kind in ("R", "POT"):
             return "Resistors"
         if kind == "D":
@@ -266,6 +269,8 @@ def polarity(board, idx):
         pins = [(x, y) for _, x, y in it["pins"]]
         p1, p2 = pins[0], pins[-1]
         kind = it["kind"]
+        if kind == "JP":
+            return None
         if kind == "D":
             return f"{ref}: band (stripe) end in {h(p1)}, other end in {h(p2)}."
         if kind == "LED":
@@ -369,16 +374,18 @@ def box_rows(board, step):
                 text = f"{value} diode"
             elif kind == "LED":
                 text = f"{value} LED"
+            elif kind == "JP":
+                text = "bare wire link (top side)"
             else:
                 text = f"{value} trimmer pot"
             refs = ", ".join(board.items[m]["ref"] for m in members)
-            polar = " ".join(polarity(board, m) for m in members)
+            polar = " ".join(p for p in (polarity(board, m) for m in members) if p)
             rows.append(_row(kind, len(members), text, refs, polar, members, value, None, None, None))
             continue
 
         i = members[0]
         it = board.items[i]
-        polar = polarity(board, i)
+        polar = polarity(board, i) or ""
         if it["type"] == "socket":
             s = strips(it)
             if len(set(s)) == 1:

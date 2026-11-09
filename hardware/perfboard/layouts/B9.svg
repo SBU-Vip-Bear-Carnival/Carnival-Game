@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1134" height="594" viewBox="0 0 1134 594" font-family="Helvetica, Arial, sans-serif">
 <rect x="0" y="0" width="1134" height="594" fill="#ffffff"/>
-<text x="230.0" y="24.0" font-size="16" text-anchor="start">B9: LED strip driver (rev E.8) · top view · 0.1 in grid · 11×9 holes</text>
+<text x="230.0" y="24.0" font-size="16" text-anchor="start">B9: LED strip driver (rev E.9) · top view · 0.1 in grid · 11×9 holes</text>
 <text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 4×6 cm, drawn as 20×14 holes</text>
 <text x="230.0" y="64.0" font-size="12" text-anchor="start">Note: Count the holes first. +5V from the rail board, never GIGA 5V. C4: + leg in the +5V row (pin 1, marked +).</text>
 <text x="230.0" y="82.0" font-size="12" text-anchor="start">Coloured lines are wires on the underside; flip the board and left/right swap.</text>

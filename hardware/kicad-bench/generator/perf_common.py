@@ -1,4 +1,4 @@
-"""Shared code for the rev E.8 perfboard layouts (Python stdlib only).
+"""Shared code for the rev E.9 perfboard layouts (Python stdlib only).
 
 Boards are female, plugs are male. Each perf_bN.py file builds Board objects
 and exports DESIGN, TITLE and BOARDS. This module places the parts, computes
@@ -79,8 +79,8 @@ LOOM_ENDS = {
 
 # Board id -> refs it places.
 ASSIGN = {
-    "B3": ["U1", "D3", "D5", "C1", "C12", "C14", "R17", "D10", "R21", "R23", "D14", "R25", "D16",
-           "U4", "D4", "D6", "C5", "C13", "C15", "R18", "D11", "R22", "R24", "D15", "R26", "D17"],
+    "B3": ["U1", "JP3", "C1", "C12", "C14", "R17", "D10", "R21", "R23", "D14", "R25", "D16",
+           "U4", "JP4", "C5", "C13", "C15", "R18", "D11", "R22", "R24", "D15", "R26", "D17"],
     "B6-T1": ["R9", "C19", "R10", "C20"], "B6-T2": ["R11", "C21", "R12", "C22"],
     "B7": ["C23", "C24", "C25", "C26", "C27"],
     "B8-P1": ["R4", "C6"], "B8-P2": ["R5", "C7"],
@@ -131,7 +131,7 @@ STOCK = [("4×6 cm", 20, 14), ("5×7 cm", 24, 18), ("7×9 cm", 25, 20)]
 NAMED_STOCK = {"24 × A–J perfboard": (24, 10)}
 
 DIRS = {"r": (1, 0), "l": (-1, 0), "d": (0, 1), "u": (0, -1)}
-SPAN = {"R": 4, "C": 2, "CP": 2, "LED": 1, "D": 5}
+SPAN = {"R": 4, "C": 2, "CP": 2, "LED": 1, "D": 5, "JP": 5}
 PITCH = 20  # px per hole in the SVG
 
 
@@ -205,7 +205,7 @@ class Board:
     for bus columns instead.
     stock: a NAMED_STOCK key, else the smallest STOCK board that fits. labels: "xy" (0-based numbers) or
     "a1" (columns lettered A.. from the left, rows numbered from 1, as printed on a labelled board).
-    Item positions are holes. Parts: R/C/CP span 4/2/2 holes, LED span 1, D (diode) span 5 (pin 1 = K = band); pin 1 at (x,y),
+    Item positions are holes. Parts: R/C/CP span 4/2/2 holes, LED span 1, D (diode) span 5 (pin 1 = K = band); JP (wire link) span 5; pin 1 at (x,y),
     pin 2 that many holes away in direction d (r/l/d/u; u is toward row 0).
     """
 
@@ -806,7 +806,7 @@ def _draw(boards):
         add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
     # title block and notes (outline labels are notes too: they are not drawn on the board)
-    text(ML, 24, f"{b.design}: {b.title} (rev E.8) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
+    text(ML, 24, f"{b.design}: {b.title} (rev E.9) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
     for ln in notes:
@@ -1196,6 +1196,8 @@ def _part_row(it):
         desc = " ".join(s for s in (it["value"], "LED", "(K (flat), A (long leg))") if s)
     elif it["kind"] == "D":
         desc = f'{it["value"]} diode (band = K = pin 1)'
+    elif it["kind"] == "JP":
+        desc = "bare wire link on the top side (no part)"
     else:
         desc = it["value"]
         if it["rng"]:
@@ -1262,7 +1264,13 @@ def _draw_part(add, rec, it, X, Y, idx):
     horiz = py1 == py2
     kind = it["kind"]
     add(f'<line x1="{px1:.1f}" y1="{py1:.1f}" x2="{px2:.1f}" y2="{py2:.1f}" stroke="#666666" stroke-width="2"/>')
-    rec("body", idx, *_seg_box((px1, py1), (px2, py2)))
+    body = _seg_box((px1, py1), (px2, py2))
+    if kind == "JP":   # a bare wire is 3 px thin; pad its body box to 6 px so the underside outline keeps it
+        body = (body[0] - 1.5, body[1] - 1.5, body[2] + 1.5, body[3] + 1.5)
+    rec("body", idx, *body)
+    if kind == "JP":
+        add(f'<line class="wirelink" x1="{px1:.1f}" y1="{py1:.1f}" x2="{px2:.1f}" y2="{py2:.1f}" stroke="#9a9a9a" stroke-width="4" stroke-linecap="round"/>')
+        return
     if kind == "LED":
         words = (it["value"] or "").lower().split()
         colour = next((c for c in ("green", "yellow", "red") if c in words), "red")

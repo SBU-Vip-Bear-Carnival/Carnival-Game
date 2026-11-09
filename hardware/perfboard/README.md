@@ -21,7 +21,7 @@ fitted.**
 
 ---
 
-## Hole-level layouts (rev E.8)
+## Hole-level layouts (rev E.9)
 
 Hole-by-hole pictures for every board, one per design:
 [B3](layouts/B3.svg) · [B5](layouts/B5.svg) · [B6](layouts/B6.svg) · [B7](layouts/B7.svg) · [B8](layouts/B8.svg) ·
@@ -64,7 +64,7 @@ Corrections to the prose below this section:
 |---|---|---|---|
 | **B1** | Power in & protection | 12 V jack, switch, fuse, polarity diode, TVS, bulk cap, VSENSE divider, 12 V LED | first |
 | **B2** | 5 V buck | XL4015 **socketed**, output caps, 5 V LED | after B1 |
-| **B3** | Driver 1 | TMC2209 **socketed**, back-feed diode, TVS, caps, VM LED, motor 1 header | last |
+| **B3** | Driver 1 | TMC2209 **socketed**, wire links JP3/JP4 (no diodes, rev E.9), caps, VM LED, motor 1 header | last |
 | **B4** | Driver 2 | identical to B3 (track 2 parts) | last |
 | **B5** | GIGA carrier | the GIGA **socketed** on shield-footprint headers, every signal broken out to female edge headers | after B1 |
 | **B6** | Limit-switch filters | 4 × (1k + 100 nF) RC filters + switch headers | with B5 |
@@ -94,9 +94,10 @@ Corrections to the prose below this section:
 | 1 | 10 µF electrolytic or ceramic, 10 V+ | C2 |
 | 17 | **100 nF 50 V X7R ceramic** | C10–C15, C17–C27 |
 | 2 | 100 nF ceramic (any voltage ≥10 V) | C6, C7 |
-| 3 | 1N5822 Schottky | D1, D3, D4 |
+| 1 | 1N5822 Schottky | D1 |
 | 1 | P6KE15A TVS | D2 |
-| 2 | P6KE18A TVS | D5, D6 |
+| 0 | P6KE18A TVS | optional, add later (was D5, D6) |
+| 2 | solid wire link | JP3, JP4 |
 | 1 | resettable PTC fuse, ~4 A hold | F1 |
 | 1 | rocker switch, 5 A+ | SW10 |
 | 1 | XL4015 buck module | U2 |
@@ -125,7 +126,7 @@ Corrections to the prose below this section:
 ## Polarity: check every one before soldering
 
 - **Electrolytic caps:** the stripe is **minus** and goes to **GND**. Every electrolytic here has its minus on GND.
-- **1N5822 / P6KE TVS:** the band is the **cathode (K)**. D1/D3/D4: the band faces the load (the +12 V / VM side). D2/D5/D6: the band to the rail, the other end to GND.
+- **1N5822 / P6KE TVS:** the band is the **cathode (K)**. D1: the band faces the load (the +12 V side). D2: the band to the rail, the other end to GND. D3/D4/D5/D6 are gone since rev E.9: JP3/JP4 are wire links (a bare wire, no polarity).
 - **LEDs:** the long leg is the anode (+), toward the resistor. The flat side / short leg goes to GND.
 - **Sockets:** mark the **EN** end and the **VM** end of each driver socket, the **IN/OUT** ends of the buck, and pin 1 of the LCD/MP3 sockets with a marker before anything goes in. A module plugged in backwards dies instantly.
 
@@ -178,21 +179,21 @@ Superseded by the B3 layout drawing (both drivers on one 24×18 board, rev E.8).
 ## B3 — Driver 1 (do one track, prove it, then copy for B4)
 
 ```
- +12V in (screw) ── D3 1N5822 (band→) ──┬────────┬────────┬────────┬──── VM pin of U1 socket
-                                       C1      C12       D5      R17 4.7k
-                                     100µF   100nF   P6KE18A      │
-                                       │        │   (band up)    D10 yellow
- GND in (screw) ────────────────────────┴────────┴────────┴────────┴──── GND pins of U1 (both)
+ +12V in (screw) ── JP3 wire link     ──┬────────┬─────────────────┬──── VM pin of U1 socket
+                                       C1      C12               R17 4.7k
+                                     100µF   100nF                │
+                                       │        │                D10 yellow
+ GND in (screw) ────────────────────────┴────────┴─────────────────┴──── GND pins of U1 (both)
  +3V3 (from B5 edge header) ── VIO pin of U1 ── C14 100nF ── GND
  Signal edge (1×6 female): 3V3 · STEP · DIR · EN · GND · spare
  Motor out (1×4 female): A1, A2, B1, B2 → U1 A1, A2, B1, B2 → motor M1
 ```
 
-**Solder checklist, track 1 = B3 (track 2 = B4, identical parts: D4, C5, C13, D6,
+**Solder checklist, track 1 = B3 (track 2 = B4, identical parts: JP4, C5, C13,
 R18, D11, C15, U4 socket, motor M2)**
-- [ ] +12V → D3 anode; D3 cathode = **VM1**
-- [ ] **VM1 node:** D3 cathode, C1 +, C12, D5 cathode, R17, U1 **VM** pin
-- [ ] **GND:** C1 −, C12, D5 anode, D10 cathode, C14, U1 GND (motor side), U1 GND (logic side), U1 **MS1** and **MS2** (1/8 microstep)
+- [ ] +12V → JP3 pin 2 (wire link, top side); JP3 pin 1 = **VM1**
+- [ ] **VM1 node:** JP3 pin 1, C1 +, C12, R17, U1 **VM** pin
+- [ ] **GND:** C1 −, C12, D10 cathode, C14, U1 GND (motor side), U1 GND (logic side), U1 **MS1** and **MS2** (1/8 microstep)
 - [ ] R17 → D10 anode
 - [ ] **+3V3:** U1 **VIO** pin, C14
 - [ ] Signal edge: U1 STEP ← **D53**, DIR ← **D51**, EN ← **D50** (track 2: D49, D47, D33)
