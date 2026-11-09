@@ -13,17 +13,16 @@ from collections import Counter
 
 import perf_common as pc
 import build_steps as bs
+import trace_opt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 B3_TITLES = [
     "Sockets and headers (1 of 2)", "Sockets and headers (2 of 2)", "Wire links",
     "Resistors (1 of 2)", "Resistors (2 of 2)", "Capacitors", "LEDs",
-    "Wires: GND (1 of 5)", "Wires: GND (2 of 5)", "Wires: GND (3 of 5)", "Wires: GND (4 of 5)", "Wires: GND (5 of 5)",
-    "Wires: +12V", "Wires: VM1", "Wires: VM2",
-    "Wires: +3V3 (1 of 4)", "Wires: +3V3 (2 of 4)", "Wires: +3V3 (3 of 4)", "Wires: +3V3 (4 of 4)",
-    "Wires: EN1", "Wires: LED_EN1, DIR1, STEP1, M1_A1, M1_A2", "Wires: M1_B1, M1_B2, DIAG1, LED_DIAG1, LED_VM1",
-    "Wires: EN2", "Wires: LED_EN2, DIR2, STEP2, M2_A1, M2_A2", "Wires: M2_B1, M2_B2, DIAG2, LED_DIAG2, LED_VM2",
+    "Wires: GND (1 of 2)", "Wires: GND (2 of 2)", "Wires: +12V, VM1, VM2", "Wires: +3V3",
+    "Wires: EN1, LED_EN1, DIR1, STEP1, M1_A1, M1_A2", "Wires: M1_B1, M1_B2, DIAG1, LED_DIAG1, LED_VM1, EN2",
+    "Wires: LED_EN2, DIR2, STEP2, M2_A1, M2_A2, M2_B1", "Wires: M2_B2, DIAG2, LED_DIAG2, LED_VM2",
     "Plug in and check"]
 
 
@@ -57,7 +56,7 @@ class TestB3(unittest.TestCase):
 
     def test_b3_titles(self):
         self.assertEqual([s["title"] for s in self.steps], B3_TITLES)
-        self.assertEqual([s["n"] for s in self.steps], list(range(1, 27)))
+        self.assertEqual([s["n"] for s in self.steps], list(range(1, len(B3_TITLES) + 1)))
 
     def test_b3_first_step(self):
         b3, step = self.b3, self.steps[0]
@@ -65,7 +64,7 @@ class TestB3(unittest.TestCase):
         self.assertEqual(names, ["PWR12_B3", "DRV1", "U1", "M1", "U1"])
         gnd = self.steps[7]
         self.assertEqual(gnd["rails"], ["GND"])
-        self.assertEqual(len(bs.wire_list(b3, gnd)), 4)
+        self.assertLessEqual(len(gnd["runs"]) + len(gnd["rails"]), bs.WIRE_CAP)
 
     def test_polarity_b3(self):
         b3 = self.b3
@@ -100,10 +99,10 @@ class TestB3(unittest.TestCase):
             total[net] += 1
 
         def count(s):
-            return len(bs.wire_list(b3, s)) + len(s["rails"])
+            return len(s["runs"]) + len(s["rails"])
 
         under = [s for s in self.steps if s["side"] == "under"]
-        self.assertEqual(len(under), 18)
+        self.assertEqual(len(under), 8)
         for s in under:
             self.assertLessEqual(count(s), bs.WIRE_CAP, s["title"])
             if len(s["nets"]) > 1:
@@ -114,20 +113,24 @@ class TestB3(unittest.TestCase):
             if small:
                 self.assertGreater(count(a) + count(b), bs.WIRE_CAP, (a["title"], b["title"]))
 
-    def test_wire_lines_name_both_ends(self):
+    def test_wire_lines_one_per_piece(self):
         b3 = self.b3
+        occ = pc.holes(b3)
         lines = []
         for s in self.steps:
             if s["side"] != "under":
                 continue
-            wl, wls = bs.wire_list(b3, s), bs.wire_lines(b3, s)
-            self.assertEqual(len(wls), len(wl))
-            for (_, _, net), line in zip(wl, wls):
-                self.assertTrue(line.startswith(net + ": "), line)
+            wls = bs.wire_lines(b3, s)
+            self.assertEqual(len(wls), len(s["runs"]))
+            for i, line in zip(s["runs"], wls):
+                net = b3.runs[i]["net"]
+                self.assertTrue(line.startswith(net + ": 1 "), line)
+                self.assertIn("solder at ", line)
+                for p in bs.solder_holes(b3, i):
+                    if occ.get(p, (None, None))[1] == net:
+                        self.assertIn(pc.hole_name(b3, *p), line)
             lines += wls
-        self.assertIn("M1_A1: (8,9) U1 pin 12 → (9,9) M1 pin 2", lines)
-        self.assertIn("GND: (3,8) U1 pin 6 → (4,8)", lines)
-        self.assertIn("GND: (4,8) → (4,7)", lines)
+        self.assertTrue(any(line.startswith("VM2: ") and "(19,4) C13 pin 1" in line for line in lines))
 
     def test_plug_step_last(self):
         b3, last = self.b3, self.steps[-1]
@@ -153,11 +156,12 @@ class TestB3(unittest.TestCase):
     def test_parts_list_b3(self):
         rows = bs.parts_list(self.b3, self.steps)
         self.assertEqual(len(rows), 19)
-        self.assertEqual(rows[-1]["count"], 84)
+        self.assertEqual(rows[-1]["count"], len(self.b3.runs) + len(self.b3.rails))
+        self.assertLessEqual(rows[-1]["count"], 56)
 
-    def test_b3_wires_unchanged(self):
-        digest = hashlib.sha256(repr(pc.wires(self.b3)).encode()).hexdigest()
-        self.assertEqual(digest, "e20c5846da46c205e9d9e8e1aca9b66014f0c2411364716efa14482a6767dac1")
+    def test_b3_wires_routed(self):
+        spec = [m for m in pc.load_designs(routed=False) if m.DESIGN == "B3"][0].BOARDS[0]
+        self.assertEqual(trace_opt.trace_errors(self.b3, spec=spec), [])
 
     def test_b3_holes_pinned(self):
         # rev E.9: 98 holes (D5/D6 holes gone, JP3/JP4 in the D3/D4 holes); re-pinned 2026-11-09
@@ -168,6 +172,15 @@ class TestB3(unittest.TestCase):
         out = subprocess.run([sys.executable, "check_perfboards.py"], cwd=HERE, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0)
         self.assertEqual(out.stdout, "boards: 11 of 11 | nets connected: 72/72 | errors: none\n")
+
+
+class TestSolderHoles(unittest.TestCase):
+    def test_solder_holes_vm2_style(self):
+        b = pc.Board("T", "T", "t", 10, 10, {})
+        for path in ([(5, 3), (5, 0), (0, 0)], [(3, 1), (3, 0)], [(2, 0), (2, 2)], [(5, 3), (5, 4)]):
+            b.run("N", path)
+        b.runs = trace_opt.merge(b)
+        self.assertEqual(bs.solder_holes(b, 0), [(0, 0), (2, 0), (3, 0), (5, 0), (5, 4)])
 
 
 class TestInvariants(unittest.TestCase):
@@ -202,7 +215,7 @@ class TestInvariants(unittest.TestCase):
                     if s["side"] == "top":
                         self.assertLessEqual(len(s["items"]), bs.PART_CAP)
                     else:
-                        count = len(bs.wire_list(b, s)) + len(s["rails"])
+                        count = len(s["runs"]) + len(s["rails"])
                         self.assertTrue(count <= bs.WIRE_CAP or len(s["runs"]) + len(s["rails"]) == 1)
 
     def test_unknown_kind_raises(self):

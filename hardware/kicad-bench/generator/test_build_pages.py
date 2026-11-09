@@ -49,7 +49,7 @@ class B3Pages(unittest.TestCase):
         return k + 1 + (0 if self.steps[k]["side"] == "top" else 1)
 
     def test_page_count_order(self):
-        self.assertEqual(len(self.pages), 28)
+        self.assertEqual(len(self.pages), len(self.steps) + 2)
         for svg, root in zip(self.pages, self.roots):
             self.assertEqual(root.get("width"), "1600")
             self.assertEqual(root.get("height"), "1131")
@@ -116,7 +116,7 @@ class B3Pages(unittest.TestCase):
         for k in self.under:
             step = self.steps[k]
             root = self.roots[self.page_index(k)]
-            n = len(bs.wire_list(self.b3, step)) + len(step["rails"])
+            n = len(step["runs"]) + len(step["rails"])
             self.assertEqual(len(_cls(root, "ring")), n, k)
 
     def test_underside_outlines(self):
@@ -150,7 +150,6 @@ class B3Pages(unittest.TestCase):
         root = self.roots[0]
         self.assertEqual(_cls(root, "hl"), [])
         self.assertEqual(len(_cls(root, "wire-dash")), len(pc.wires(self.b3)))
-        self.assertEqual(len(pc.wires(self.b3)), 82)
 
 
 class Guards(unittest.TestCase):
