@@ -257,7 +257,7 @@ class FixtureChecks(unittest.TestCase):
         for label in ("A", "J", "1", "24"):
             self.assertIn(label, texts)
         self.assertIn("Stock: 24 × A–J perfboard, drawn as 10×24 holes", svg)
-        self.assertIn("13. I5 → C5  GND", svg)
+        self.assertIn("7. C5 → I5  GND", svg)
         self.assertNotIn("(8,4)", svg)
 
     def test_other_boards_keep_xy_labels(self):
