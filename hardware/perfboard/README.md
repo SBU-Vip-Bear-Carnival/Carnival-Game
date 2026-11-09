@@ -313,3 +313,12 @@ wire and another dead driver.
 
 When all twelve boards pass their checks and the full game runs on them, the
 design is proven: then update the shield PCB (`../kicad-bench/shield/`) to rev E.6.
+
+## Build-step booklets
+
+One PDF per board, LEGO style: a cover with the finished board, the parts list and the tools, then one step per page in soldering order (sockets and headers, resistors, diodes, capacitors, LEDs, flip the board, then the wires one net at a time, drawn from the underside). B3 is the pilot.
+
+    cd hardware/kicad-bench/generator
+    python3 gen_build_steps.py "$HOME/Downloads/Carnival build steps B3" --only B3
+
+The steps come from the same `perf_bN.py` board files as the layouts, so a booklet can't drift from its drawing.
