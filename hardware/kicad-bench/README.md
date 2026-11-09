@@ -25,6 +25,8 @@ Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in
 
 **Rev E.7 (`full/` and `clean/`), 2026-11-03: driver status LEDs.** Two indicator LEDs, one DIAG per TMC2209 (U1 = driver 1, U4 = driver 2), plus two 10k pull-ups. **DIAG1 / DIAG2 red** (D16 / D17, 1k: R25 / R26) run from the TMC2209's DIAG pin (17) to GND: **lit = driver error** (overtemp or a shorted coil), latched until EN goes high. **R21 / R22** (10k) pull EN up to +3V3, so the drivers stay off while the GIGA boots. On `full/` each driver's lights sit beside that driver (VM LED, DIAG LED, EN pull-up); on `clean/` the DIAG LEDs and pull-ups are the box under the troubleshooting LEDs on page 12. The EN-enabled LEDs (EN1 / EN2 green) were dropped as too fiddly to wire on the bench; the firmware can show "driver enabled" instead. **The shield PCB is still rev E.5** and has none of these caps, LEDs or pull-ups. **EN1 moved D31 -> D50** (rev E.7): D31 (PJ_3) is dead on the bench GIGA and D50 tested healthy, so Track 1 EN is on D50; Track 2 EN stays on D33. The shield PCB still routes EN1 to D31 until it is revised.
 
+**Rev E.9 (`full/` and `clean/`), 2026-11-08: no diodes on hand.** D3 / D4 are now **wire links JP3 / JP4** (a bare wire on the top side, same holes as the old diodes, drawn as a wire link), so 12 V goes straight to each driver's VM. **D5 / D6 (P6KE18A TVS) are removed**; their holes stay empty, and a TVS can be added later. Nothing blocks a back-feed or a spike now: check the 12 V polarity before first power, and never unplug a motor with power on.
+
 **Rev E.8 (`full/` and `clean/`), 2026-11-04: EN green LEDs back.** **EN1 / EN2 green** (D14 / D15, 1k: R23 / R24) run from +3V3 to each driver's EN pin, so **lit = that driver is enabled**, dark = disabled. All three lights per driver (VM yellow, EN green, DIAG red) are drawn beside that driver on `full/`, and on `clean/` they are the box under the troubleshooting LEDs on page 12. The E.7 note below says the EN LEDs were dropped; E.8 restores them.
 
 **BOM added in rev E.6:** 1× 470 µF 25 V electrolytic, 1× 100 µF 10 V electrolytic, 17× 100 nF 50 V X7R ceramic (19 caps). 50 V, not 16 V: C10, C12 and C13 sit on the 12 V rail and see clamped spikes up to ~25 V.
@@ -53,7 +55,7 @@ kicad-cli sch export pdf -o ../clean/carnival_clean.pdf ../clean/carnival_clean.
 
 `python3 generator/export_pdfs.py` (needs ghostscript) splits the multi-page clean PDF into one file per block page and builds the combined file:
 
-- `Carnival Game schematics rev E.7 - everything.pdf` (13 pages: full wiring diagram, clean overview, then the eleven block pages)
+- `Carnival Game schematics rev E.9 - everything.pdf` (13 pages: full wiring diagram, clean overview, then the eleven block pages)
 - `01 Power input.pdf`, `02 Motor driver 1.pdf`, `03 Motor driver 2.pdf`, `04 Motors and limit switches.pdf`, `05 Buttons.pdf`, `06 LCD.pdf`, `07 LED strips.pdf`, `08 Pressure plates.pdf`, `09 Audio.pdf`, `10 GIGA pins.pdf`, `11 Troubleshooting LEDs.pdf`
 
 ## generator/

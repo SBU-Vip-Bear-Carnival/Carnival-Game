@@ -25,6 +25,7 @@ CUSTOM["carnival:Pressure_Plate"]=phys("Pressure_Plate","Printed pressure plate:
 
 CUSTOM["carnival:D_H"]=phys("D_H","Schottky diode 1N5822 (3 A), anode left, cathode right",[([poly([(-1.27,1.27),(-1.27,-1.27),(1.27,0),(-1.27,1.27)]),poly([(1.27,1.27),(1.27,-1.27)])],
                          [pin("2","A",-5.08,0,0,3.81),pin("1","K",5.08,0,180,3.81)])],"D",hidename=True)
+CUSTOM["carnival:JP_H"]=phys("JP_H","Wire link: a bare wire on the top side, hole to hole (rev E.9: replaces the 1N5822, no diodes)",[([poly([(-1.27,0),(1.27,0)])],[pin("2","~",-5.08,0,0,3.81),pin("1","~",5.08,0,180,3.81)])],"JP",hidename=True)
 CUSTOM["carnival:TVS_V"]=phys("TVS_V","TVS diode, cathode up: P6KE15A clamps spikes on the 12 V rail, P6KE18A clamps each driver VM",[([poly([(-1.27,-1.27),(1.27,-1.27),(0,1.27),(-1.27,-1.27)]),poly([(-1.78,1.78),(-1.27,1.27),(1.27,1.27),(1.78,0.76)])],
                          [pin("1","K",0,5.08,270,3.81),pin("2","A",0,-5.08,90,3.81)])],"D",hidename=True)
 CUSTOM["carnival:LED_V"]=phys("LED_V","Indicator LED, anode up, cathode down",[([poly([(-1.27,1.27),(1.27,1.27),(0,-1.27),(-1.27,1.27)]),poly([(-1.27,-1.27),(1.27,-1.27)]),
@@ -41,9 +42,7 @@ def finish(OUT,proj):
 WHY_TITLE="WHY THESE 3 PARTS (per driver)"
 WHY_BODY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back through the driver onto the 12 V rail\n"
           "and can half-power the GIGA, LEDs and the other driver.\n"
-          "D3/D4 1N5822 Schottky (series): one-way valve. 12 V flows in, nothing flows back. Schottky = only ~0.4 V drop, 3 A rated.\n"
-          "D5/D6 P6KE18A TVS (VM-GND): pressure relief. Off below ~18 V; above it, dumps the trapped energy to GND\n"
-          "so VM stays under the TMC2209's 29 V max.\n"
+          "JP3/JP4 wire links (rev E.9, no diodes on hand): 12 V goes straight to each driver's VM. No back-feed or spike protection: check the 12 V polarity before power, never unplug a motor with power on.\n"
           "C1/C5 100 uF 25 V (VM-GND): local reservoir. Smooths coil current pulses and soaks small spikes;\n"
           "stepsticks without one die from supply spikes.\n"
           "Still never plug/unplug a motor with power on.")
@@ -84,12 +83,11 @@ def build(OUT,order=None):
     for i,(r,v) in enumerate([("SW1","FORWARD"),("SW2","STOP"),("SW3","SLOWER"),("SW4","FASTER"),("SW5","REVERSE")]):
         P("Switch:SW_Push",r,v,487.68,139.7+i*25.4)
         P("carnival:C_V",f"C{23+i}","100nF 50V",472.44,139.7+i*25.4+10.16,lab=(3.81,-1.27))     # debounce + ESD on each button line
-    for t,(y,u,m,c,sa,sb,dd,tv) in {1:(254.0,"U1","M1","C1","SW6","SW7","D3","D5"),2:(365.76,"U4","M2","C5","SW8","SW9","D4","D6")}.items():
+    for t,(y,u,m,c,sa,sb,dd) in {1:(254.0,"U1","M1","C1","SW6","SW7","JP3"),2:(365.76,"U4","M2","C5","SW8","SW9","JP4")}.items():
         P("carnival:TMC2209_StepStick",u,f"TMC2209 driver {t}",574.04,y,stub=3)
         P("carnival:Stepper_NEMA17",m,f"Track {t} motor",678.18,y+2.54,stub=3)
         P("carnival:CP_V",c,"100uF 25V",538.48,y-33.02)
-        P("carnival:D_H",dd,"1N5822",510.54,y-45.72)
-        P("carnival:TVS_V",tv,"P6KE18A",523.24,y-33.02)
+        P("carnival:JP_H",dd,"wire link",510.54,y-45.72)
         P("carnival:C_V",{"U1":"C12","U4":"C13"}[u],"100nF 50V",551.18,y-33.02)   # fast spikes at the driver; C1/C5 stay the bulk cap
         P("carnival:C_V",{"U1":"C14","U4":"C15"}[u],"100nF 50V",596.9,y+25.4)     # +3V3 logic decoupling at VIO
         P("carnival:Microswitch",sa,f"Track {t} HOME limit",764.54,y-20.32,stub=3)
@@ -154,7 +152,7 @@ def build(OUT,order=None):
         gx,gy,_,_=D.pinpos[(f,"1")]; D.pinpos[(f,"1")]=(gx,gy,0,1)
 
     D.block(645.16,147.32,812.8,177.8)      # keep wires off the WHY THE CAPS note
-    D.block(548.64,308.61,594.36,312.42)    # ... and off "D4 / D6 / C5: same for Track 2"
+    D.block(548.64,308.61,594.36,312.42)    # ... and off "JP4 / C5: same for Track 2"
     A=lambda name,i=0:("A1",NUM[name][i])
     N=D.net
     for d,sw in (("D43","SW1"),("D41","SW2"),("D39","SW3"),("D37","SW4"),("D35","SW5")): N("BTN_"+{"SW1":"FORWARD","SW2":"STOP","SW3":"SLOWER","SW4":"FASTER","SW5":"REVERSE"}[sw],A(d),(sw,"1"),("C"+str(22+int(sw[2:])),"1"))
@@ -175,8 +173,8 @@ def build(OUT,order=None):
     for t,u,m in ((1,"U1","M1"),(2,"U4","M2")):
         for dp,mp,c in (("12","1","A1"),("11","2","A2"),("13","3","B1"),("14","4","B2")): N(f"M{t}_{c}",(u,dp),(m,mp))
     N("+12V_IN",("PS1","1"),("#FLG01","1"),("SW10","1")); N("+12V_SW",("SW10","2"),("F1","1")); N("+12V_F",("F1","2"),("D1","2"))
-    N("+12V",("D1","1"),("D2","1"),("R6","1"),("U2","1"),("A1","L11"),("D3","2"),("D4","2"),("R14","1"),("C9","1"),("C10","1"))
-    N("VM1",("D3","1"),("D5","1"),("C1","1"),("U1","9"),("R17","1"),("C12","1")); N("VM2",("D4","1"),("D6","1"),("C5","1"),("U4","9"),("R18","1"),("C13","1"))
+    N("+12V",("D1","1"),("D2","1"),("R6","1"),("U2","1"),("A1","L11"),("JP3","2"),("JP4","2"),("R14","1"),("C9","1"),("C10","1"))
+    N("VM1",("JP3","1"),("C1","1"),("U1","9"),("R17","1"),("C12","1")); N("VM2",("JP4","1"),("C5","1"),("U4","9"),("R18","1"),("C13","1"))
     N("STATUS",A("D34"),("R19","1")); N("FAULT",A("D36"),("R20","1"))
     for r,_,d,_ in sorted(TLEDS+VMLEDS,key=lambda t:int(t[0][1:])): N(TLED_NET[r],(r,"2"),(d,"2"))   # R14..R20 order: keeps expected_full.json byte-equal
     N("+5V",("U2","3"),("#FLG03","1"),("C2","1"),("J3","1"),("RV1","1"),("R2","1"),("DS1","2"),("U5","1"),("C4","1"),("J1","1"),("C8","1"),("J2","1"),("R15","1"),("C11","1"),("C16","1"),("C17","1"),("C18","1"))
@@ -185,7 +183,7 @@ def build(OUT,order=None):
       ("RV1","3"),("DS1","1"),("DS1","5"),("DS1","16"),("U5","7"),("U5","10"),
       *[(sw,"2") for sw in ("SW1","SW2","SW3","SW4","SW5")],
       *[(u,p) for u in ("U1","U4") for p in ("7","6","10","16")],("C1","2"),("C5","2"),
-      *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("J2","3"),("C8","2"),("D5","2"),("D6","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"),
+      *[(sw,"1") for sw in ("SW6","SW7","SW8","SW9")],("J1","3"),("C4","2"),("J2","3"),("C8","2"),("PP1","2"),("PP2","2"),("C6","2"),("C7","2"),
       *[(d,"1") for _,_,d,_ in TLEDS+VMLEDS],("D16","1"),("D17","1"),*[(f"C{i}","2") for i in range(9,28)])
     sig=[n for n in D.nets if n not in ("+12V","+5V","+3V3","GND")]
     D.symnets={"GND"}
@@ -209,22 +207,22 @@ def build(OUT,order=None):
             "+3V3 comes from the GIGA's own 3V3 pin (drivers' logic + plates + nothing else, under 10 mA). Plug/unplug motor leads only with the power OFF.\n"
             "LED STRIPS: strip 1 data D13 -> 330R -> DIN, strip 2 data D12 -> 330R -> DIN. Both strips take +5V from the buck (never the GIGA 5V pin), 1000uF across each strip's input.\n"
             "Two strips share the 5 V buck: at brightness 120 / 29 LEDs each it is fine; full white on long strips can exceed the buck's 3 A.\n"
-            "MOTOR BACK-FEED: +12V -> 1N5822 -> VM1 / VM2, one per driver, P6KE18A from each VM to GND, the 100uF cap on the driver side.\n"
+            "MOTOR POWER (rev E.9): +12V -> JP3 / JP4 wire link -> VM1 / VM2, one per driver, no diodes or TVS on hand; the 100uF cap on the driver side.\n"
             "Pushing the carriage by hand makes the motor a generator. The series Schottky stops that voltage reaching the 12 V rail (GIGA VIN, buck, other driver); the TVS clamps it below the TMC2209's 29 V VM limit.\n"
             "WIRE COLOURS  motor coil A: A1 black, A2 green / coil B: B1 red, B2 blue  |  +12V orange  +5V red  +3V3 purple  GND black  |  buttons teal  LCD brown  limit switches pink  plates green\n"
             "              STEP/DIR gold  MP3 serial navy  LED data cyan  speaker grey.  Every used GIGA pin has its signal name printed on its lead.\n"
             "LIMIT SWITCHES (confirmed on the bench 2026-10-02): wired NC - C to GND, NC -> 1k -> GIGA pin, NO unused. Closed at rest (pin LOW), open when pressed (pin HIGH via INPUT_PULLUP): fail-safe, a cut wire reads as pressed.\n"
             "Track 1: pin 25 = start/home switch, pin 23 = finish/end switch. DIR HIGH drives the carriage toward 23 (the finish end). LED strips 1 and 2: 29 LEDs each (the count is set per build in the firmware).\n"
             "TROUBLESHOOTING LEDS (rev E.5): lit = alive. 12V (after fuse + polarity diode), 5V (buck out), 3V3 (GIGA), VM1 / VM2 (drawn beside each driver: its motor supply, after its back-feed diode;\n"
-            "they also glow when a carriage is pushed by hand). STATUS on D34 and FAULT on D36 are the firmware's: HIGH = on. Dark 12V = PSU, switch, fuse or a reversed plug; 12V lit but VM dark = that driver's 1N5822.\n"
+            "they also glow when a carriage is pushed by hand). STATUS on D34 and FAULT on D36 are the firmware's: HIGH = on. Dark 12V = PSU, switch, fuse or a reversed plug; 12V lit but VM dark = that driver's JP3 / JP4 link is broken.\n"
             "DRIVER LEDS (rev E.8): per driver three lights. VM1/VM2 yellow = motor power. EN1/EN2 green (D14/D15, 1k R23/R24) = driver enabled (EN is active-LOW, lit = enabled). DIAG1/DIAG2 red = driver error (overtemp or shorted coil), latched until EN goes high. 10k pull-ups R21/R22 keep EN high (driver off) while the GIGA boots. EN1 moved D31 -> D50 (rev E.7): D31 (PJ_3) is dead on the bench GIGA; D50 tested healthy.\n"
             "PROTECTION CAPS (rev E.6, 2026-10-06): 470uF + 100nF on +12V, 100nF on +5V, VM1, VM2 and each driver's 3V3, 100uF + 100nF at the MP3 module, 100nF at the LCD,\n"
             "100nF on every limit-switch and button line (GIGA side). Why each one: see WHY THE CAPS, top right.\n"
             "Pins used for LEDs: D13 = STRIP data, D12 = STRIP2 data. Not yet confirmed on hardware: EN 50/33 and the A2 monitor (proposed); Track 2, LCD and MP3 pins proposed. Confirmed 2026-09-30: buttons 35-43, Track 1 STEP 53 / DIR 51; 2026-10-02: Track 1 limits 25/23.",12.7,20.32)
-    # why-note for the per-driver back-feed parts (owner asked "why we do this"), right above Track 1's D3 / D5 / C1
+    # why-note for the per-driver back-feed parts (owner asked "why we do this"), right above Track 1's JP3 / C1
     sh.text(WHY_TITLE,515.62,157.48,1.5,True)
     sh.text(WHY_BODY,515.62,161.29)
-    sh.text("D4 / D6 / C5: same for Track 2",548.64,309.88,1.5,True)
+    sh.text("JP4 / C5: same for Track 2",548.64,309.88,1.5,True)
     sh.text(CAPS_TITLE,647.7,149.86,1.5,True)
     sh.text(CAPS_BODY,647.7,153.67)
     # colour key for the bus wires: each name printed in its wire's colour
@@ -237,7 +235,7 @@ def build(OUT,order=None):
             x0,y0=330.2+col*27.94,26.67+row*4.445+0.9     # a short drawn swatch (graphic line, not a wire)
             sh.items.append(f'(polyline (pts (xy {x0-5.08:.2f} {y0:.2f}) (xy {x0-1.27:.2f} {y0:.2f})) (stroke (width 0.6) (type default) (color {r} {gc_} {b} 1)) (uuid {K.U()}))')
     sh.date="2026-11-03"
-    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.8",c1="Rev E.8: EN1/EN2 green LEDs back (D14/D15, R23/R24); E.7: DIAG LEDs + EN pull-ups; EN1 D31 -> D50")
+    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.9",c1="Rev E.9: no diodes on the drivers (D3/D4 -> wire links JP3/JP4, D5/D6 removed); Rev E.8: EN1/EN2 green LEDs back (D14/D15, R23/R24); E.7: DIAG LEDs + EN pull-ups; EN1 D31 -> D50")
     finish(OUT,"carnival_full")
     json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"expected_full.json"),"w"),indent=1)
     return fails

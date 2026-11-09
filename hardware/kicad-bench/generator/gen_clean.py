@@ -167,9 +167,9 @@ def power():
     T(CAPS_WHY,15.24,146.05)
 
 def driver(t):
-    xd,u,c,dd,tv={1:(248.92,"U1","C1","D3","D5"),2:(477.52,"U4","C5","D4","D6")}[t]
+    xd,u,c,dd={1:(248.92,"U1","C1","JP3"),2:(477.52,"U4","C5","JP4")}[t]
     yd=99.06
-    if t==1: BOX(215.9,43.18,447.04,142.24,"MOTOR DRIVER 1 (TMC2209, Track 1) + BACK-FEED PROTECTION")
+    if t==1: BOX(215.9,43.18,447.04,142.24,"MOTOR DRIVER 1 (TMC2209, Track 1) (no diodes: JP3 wire link)")
     else: BOX(449.58,43.18,584.2,142.24,"MOTOR DRIVER 2 (TMC2209, Track 2)")
     P("carnival:TMC2209_Module",u,f"TMC2209 driver {t}",xd,yd,conns={
         "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":f"DIAG{t}","18":"NC","19":"NC",
@@ -179,15 +179,14 @@ def driver(t):
     P("Device:C_Polarized",c,"100uF 25V",xd+22.86,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+22.86,yr)
     cv,cl={1:("C12","C14"),2:("C13","C15")}[t]
     P("Device:C",cv,"100nF 50V",xd+40.64,yr+3.81,conns={"2":"pwr:GND"},lab="r"); J(xd+40.64,yr)       # fast spikes; the 100uF stays the bulk cap
-    P("Device:D_Zener",tv,"P6KE18A TVS",xd+55.88,yr+3.81,rot=270,conns={"2":"pwr:GND"},lab="r"); J(xd+55.88,yr)
-    P("Diode:1N5822",dd,"1N5822",xd+81.28,yr,conns={"2":"pwr:+12V^"},lab="t")
+    P("Jumper:Jumper_2_Bridged",dd,"wire link",xd+82.55,yr,conns={"2":"pwr:+12V^"},lab="t")
     # VM label at the end of a short side stub off the C1 junction, horizontal: not inline on the rail (where it reads as a series part)
     sx=xd+22.86; sh.wire((sx,yr),(sx,yr-7.62)); sh.wire((sx,yr-7.62),(sx+7.62,yr-7.62))
     GL(f"VM{t}",sx+7.62,yr-7.62,1,0); T("→ VM LED (page 12)",sx+15.24,yr-8.89)   # global: the VM LED on the troubleshooting page taps it
     P("Device:C",cl,"100nF 50V",xd+30.48,yd+12.7,conns={"1":"pwr:+3V3","2":"pwr:GND"},lab="r")     # logic decoupling at VIO
     T(f"TRACK {t} DRIVER",xd-10.16,yd+22.86,1.5,True)
     if t==2:
-        T("D4 / D6 / C5: same back-feed protection as driver 1,\nsee page 3 (WHY THESE 3 PARTS).",xd+25.4,yd-5.08,1.27,True)
+        T("JP4 / C5: same as driver 1 (a wire link, no diode),\nsee page 3.",xd+25.4,yd-5.08,1.27,True)
         T("C13 100nF on VM2: fast spikes.\nC15 100nF on +3V3 at VIO: logic\ndecoupling. See page 2 (WHY THE CAPS).",xd+45.72,yd+12.7)
         T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",xd-22.86,yd+30.48)
     else:
@@ -198,10 +197,8 @@ def driver(t):
 
 WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back\n"
      "through the driver onto the 12 V rail and can half-power the GIGA, LEDs and the other driver.\n"
-     "D3/D4 1N5822 Schottky (series): one-way valve. 12 V flows in, nothing flows back.\n"
-     "    Schottky = only ~0.4 V drop, 3 A rated.\n"
-     "D5/D6 P6KE18A TVS (VM-GND): pressure relief. Off below ~18 V; above it, dumps the\n"
-     "    trapped energy to GND so VM stays under the TMC2209's 29 V max.\n"
+     "JP3/JP4 wire links (rev E.9, no diodes on hand): 12 V goes straight to each driver's VM.\n"
+     "    No back-feed or spike protection: check the 12 V polarity before power, never unplug a motor with power on.\n"
      "C1/C5 100 uF 25 V (VM-GND): local reservoir. Smooths coil current pulses and soaks\n"
      "    small spikes; stepsticks without one die from supply spikes.\n"
      "Still never plug/unplug a motor with power on.")
@@ -294,13 +291,13 @@ def debug_leds():
         W(pt(r,"2"),pt(d,"2"))
     T("12V: after the fuse and the polarity diode. Dark = PSU off, switch off, fuse tripped (unplug 30 s) or a reversed plug.\n"
       "5V: the buck's output. Dark with 12V lit = buck dead, unset or unplugged (J6).   3V3: from the GIGA. Dark = GIGA not powered.\n"
-      "VM1 / VM2: each driver's motor supply, after its 1N5822. 12V lit but VM dark = that diode is open. Both also glow\n"
-      "    when a carriage is pushed by hand (the motor generating): that is the back-feed the diodes block.\n"
+      "VM1 / VM2: each driver's motor supply, after its JP3 / JP4 wire link. 12V lit but VM dark = that link is broken. Both also glow\n"
+      "    when a carriage is pushed by hand (the motor generating): rev E.9 has no diode to block that back-feed.\n"
       "STATUS (D34) and FAULT (D36) belong to the firmware: pin HIGH = LED on. Suggested: STATUS blinks once a second\n"
       "    while the loop runs (a frozen sketch stops blinking), FAULT on for a homing timeout or a low A2 supply reading.",17.78,80.01)
     # plain-words note right under the VM1 / VM2 LEDs (text only, no net touched)
     T("VM1 / VM2 = each driver's motor power: the 12 V rail AFTER that driver's\n"
-      "1N5822 diode (pages 3 and 4). Tap it at the driver's VM pin.\n"
+      "wire link JP3 / JP4 (pages 3 and 4). Tap it at the driver's VM pin.\n"
       "Tapping the 12 V rail directly also lights it, but then it can't show a dead diode.",97.5,73.0,1.27,True)
 
     # --- driver status LEDs (rev E.8). EN1/EN2 green: +3V3 -> 1k -> LED -> EN (EN is active-LOW, so lit = enabled).
@@ -329,7 +326,7 @@ def controls():
     T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,411.48)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.8)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.9)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -342,7 +339,8 @@ def header():
       "Rev E.5 (2026-10-05): troubleshooting LEDs on page 12 (12V, 5V, 3V3, VM1, VM2, and STATUS D34 / FAULT D36 for the firmware).\n"
       "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).\n"
       "Rev E.7 (2026-11-03): driver DIAG LEDs on page 12: DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22. EN1 moved D31 -> D50: D31 (PJ_3) is dead on the bench GIGA.\n"
-      "Rev E.8 (2026-11-04): EN1 / EN2 green LEDs back (D14 / D15, 1k R23 / R24); all driver lights on the motor-driver board.",15.24,31.75)
+      "Rev E.8 (2026-11-04): EN1 / EN2 green LEDs back (D14 / D15, 1k R23 / R24); all driver lights on the motor-driver board.\n"
+      "Rev E.9 (2026-11-08): no diodes on hand. D3/D4 are wire links JP3/JP4; the P6KE18A clamps D5/D6 are gone (optional, add later).",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
@@ -366,7 +364,7 @@ def build(OUT):
         sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-11-03"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.8",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.9",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -378,7 +376,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.8",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.9",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":

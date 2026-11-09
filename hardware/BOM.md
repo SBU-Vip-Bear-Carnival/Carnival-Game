@@ -34,8 +34,9 @@ What the shield adds on top of the parts above. The board itself: 2 layers, 101.
 | Screw terminal 5.08 mm, 4-pin | 1 | buck module (J6) |
 | JST-XH vertical header 2/3/4/6-pin | 2 / 2 / 5 / 1 | plus matching housings + crimps for the cables |
 | PTC fuse Bourns MF-RG400 | 1 | 4 A hold (F1) |
-| 1N5822 Schottky | 3 | D1 reverse polarity, D3/D4 motor back-feed |
-| P6KE15A / P6KE18A TVS | 1 / 2 | D2 on 12 V, D5/D6 on each driver VM |
+| 1N5822 Schottky | 1 | D1 reverse polarity |
+| P6KE15A TVS | 1 | D2 on 12 V |
+| Solid wire link (offcut) | 2 | JP3/JP4 on the motor-driver board, in place of the old D3/D4 (rev E.9) |
 | Electrolytic 100 µF 25 V (6.3 mm) / 1000 µF 10 V (10 mm) | 2 / 2 | C1/C5, C4/C8 |
 | 1206 resistors 330 Ω / 1 kΩ / 10 kΩ / 100 kΩ | 3 / 6 / 3 / 1 | |
 | 1206 capacitors 10 µF 25 V / 100 nF | 1 / 2 | C2, C6/C7 |
