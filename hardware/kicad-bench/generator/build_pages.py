@@ -257,9 +257,10 @@ def left_column(add, step, board):
         a, c = bs.rail_line(board, net)
         add(_t(LEFT_X, y, f"{net} rail: {h(a)} → {h(c)}", 15, cls="wline"))
         y += 21
-    for ln in bs.wire_lines(board, step):
-        add(_t(LEFT_X, y, ln, 15, cls="wline"))
-        y += 21
+    for ln in bs.wire_lines(board, step):   # one line per piece; a long one wraps under itself
+        for j, part in enumerate(textwrap.wrap(ln, 54, subsequent_indent="   ")):
+            add(_t(LEFT_X, y, part, 15, cls="wline" if j == 0 else "wcont"))
+            y += 21
 
 
 def _page(body, board, page_no, total):
@@ -536,10 +537,14 @@ def under_page(board, steps, k, page_no, total, rep=None):
     wl = [((X(p[0]), Y(p[1])), (X(q[0]), Y(q[1])), net) for p, q, net in bs.wire_list(board, step)]
     segs = [(a, c) for a, c, _ in rails] + [(a, c) for a, c, _ in wl]
 
-    rings = []  # the find-it ring: each new wire's box, padded by 0.6 hole pitch
-    for a, c in segs:
+    rings = []  # the find-it ring: one box per rail and one per new wire piece, padded by 0.6 hole pitch
+    for a, c, _ in rails:
         rings.append((min(a[0], c[0]) - RING_PAD, min(a[1], c[1]) - RING_PAD,
                       max(a[0], c[0]) + RING_PAD, max(a[1], c[1]) + RING_PAD))
+    for i in step["runs"]:
+        pts = [(X(p[0]), Y(p[1])) for p in board.runs[i]["path"]]
+        rings.append((min(x for x, _ in pts) - RING_PAD, min(y for _, y in pts) - RING_PAD,
+                      max(x for x, _ in pts) + RING_PAD, max(y for _, y in pts) + RING_PAD))
     for x0, y0, x1, y1 in rings:
         inner.append(f'<rect class="ring" x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
                      f'rx="8" fill="none" stroke="{RING}" stroke-width="3"/>')

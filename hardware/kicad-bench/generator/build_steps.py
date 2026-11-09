@@ -3,6 +3,7 @@ import math
 import re
 
 import perf_common as pc
+import trace_opt
 
 PART_CAP = 6   # most items in one top-side step
 WIRE_CAP = 6   # most wire pieces in one underside step (a rail counts 1; one longer run stays whole)
@@ -14,9 +15,9 @@ TIPS = {
     "Diodes": "Check the band (stripe) end against the box before you solder. Then solder and clip.",
     "Capacitors": "Check any + leg against the box before you solder; small caps go either way. Solder and clip.",
     "LEDs": "Check the long leg against the box before you solder. Push them down to the board, solder, clip.",
-    "Wires": "Cut each piece to length, strip the ends, solder hole to hole on the underside. The orange ring "
-             "shows where. Any wire colour works; the colours just tell the connections apart. Use thick wire where "
-             "the build note says.",
+    "Wires": "Each piece is one wire. Cut it to length, bend it along the drawn path, lay it flat on the underside "
+             "and solder it at every dot listed. The orange ring shows where. Never put a third wire in a hole. Any "
+             "wire colour works; the colours just tell the connections apart. Use thick wire where the build note says.",
     "Plug in and check": "Nothing gets soldered on this page. Push the parts in, then do the checks.",
 }
 
@@ -50,8 +51,8 @@ def group_of(it):
 
 
 def run_count(run):
-    """How many wire pieces a run gives: the same pieces pc.wires emits."""
-    return sum(1 for a, b in zip(run["path"], run["path"][1:]) if a != b)
+    """Each run is one piece since Unit 11: one bent wire, laid flat and soldered at every dot it crosses."""
+    return 1
 
 
 def show_items(board):
@@ -246,15 +247,39 @@ def _ends(board):
     return out
 
 
+def solder_holes(board, i):
+    """The dots one piece is soldered at, in order along it: both ends, every bend, every hole holding a pad of
+    its net, every hole of its net's rail it touches, and every hole where another piece of its net meets it."""
+    run = board.runs[i]
+    net = run["net"]
+    seq = trace_opt.hole_seq(run["path"])
+    occ = pc.holes(board)
+    rh = trace_opt.rail_holes(board)
+    bends = {tuple(q) for q in run["path"]}
+    others = {h for j, r in enumerate(board.runs) if j != i and r["net"] == net for h in trace_opt.hole_seq(r["path"])}
+    out = []
+    for j, p in enumerate(seq):
+        keep = j in (0, len(seq) - 1) or p in bends or occ.get(p, (None, None))[1] == net \
+            or rh.get(p) == net or p in others
+        if keep and p not in out:
+            out.append(p)
+    return out
+
+
 def wire_lines(board, step):
-    """One line per wire piece of an underside step: its net, then both ends with what sits in each hole."""
+    """One line per wire piece of an underside step: its net, its kind, then every dot to solder it at."""
     ends = _ends(board)
 
     def end(p):
         what = ends.get(p)
         return f"{pc.hole_name(board, *p)} {what}" if what else pc.hole_name(board, *p)
 
-    return [f"{net}: {end(p)} → {end(q)}" for p, q, net in wire_list(board, step)]
+    out = []
+    for i in step["runs"]:
+        run = board.runs[i]
+        word = "1 straight wire" if len(run["path"]) == 2 else "1 bent wire"
+        out.append(f"{run['net']}: {word}, solder at {', '.join(end(p) for p in solder_holes(board, i))}")
+    return out
 
 
 def polarity(board, idx):
@@ -409,10 +434,8 @@ def box_rows(board, step):
         rows.append(_row("rail", 1, f"bare wire for the {net} rail", where,
                          "Skip this if the rails team already soldered it.", [], "", None, None, net))
     if step.get("runs"):
-        wl = wire_list(board, step)
-        if wl:
-            rows.append(_row("wire", len(wl), f"wire pieces, {', '.join(step['nets'])}", "", "", [], "", None, None,
-                             step["net"]))
+        rows.append(_row("wire", len(step["runs"]), f"wire pieces, {', '.join(step['nets'])}", "", "", [], "", None,
+                         None, step["net"]))
     return rows
 
 
@@ -420,6 +443,6 @@ def parts_list(board, steps):
     """The whole board's parts box: every top-side row, then the wire count."""
     top = [i for s in steps if s["side"] == "top" for i in s["items"]]
     rows = box_rows(board, {"side": "top", "items": top})
-    total = len(pc.wires(board)) + len(board.rails)
+    total = len(board.runs) + len(board.rails)
     rows.append(_row("wire", total, "pieces of hookup wire (each rail counts as one)", "", "", [], "", None, None, None))
     return rows
