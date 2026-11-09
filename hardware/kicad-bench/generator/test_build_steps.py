@@ -22,10 +22,9 @@ B3_TITLES = [
     "Wires: GND (1 of 5)", "Wires: GND (2 of 5)", "Wires: GND (3 of 5)", "Wires: GND (4 of 5)", "Wires: GND (5 of 5)",
     "Wires: +12V", "Wires: VM1", "Wires: VM2",
     "Wires: +3V3 (1 of 4)", "Wires: +3V3 (2 of 4)", "Wires: +3V3 (3 of 4)", "Wires: +3V3 (4 of 4)",
-    "Wires: EN1", "Wires: LED_EN1", "Wires: DIR1", "Wires: STEP1", "Wires: M1_A1", "Wires: M1_A2", "Wires: M1_B1",
-    "Wires: M1_B2", "Wires: DIAG1", "Wires: LED_DIAG1", "Wires: LED_VM1",
-    "Wires: EN2", "Wires: LED_EN2", "Wires: DIR2", "Wires: STEP2", "Wires: M2_A1", "Wires: M2_A2", "Wires: M2_B1",
-    "Wires: M2_B2", "Wires: DIAG2", "Wires: LED_DIAG2", "Wires: LED_VM2"]
+    "Wires: EN1", "Wires: LED_EN1, DIR1, STEP1, M1_A1, M1_A2", "Wires: M1_B1, M1_B2, DIAG1, LED_DIAG1, LED_VM1",
+    "Wires: EN2", "Wires: LED_EN2, DIR2, STEP2, M2_A1, M2_A2", "Wires: M2_B1, M2_B2, DIAG2, LED_DIAG2, LED_VM2",
+    "Plug in and check"]
 
 
 def _b3():
@@ -47,7 +46,7 @@ def _check_exactly_once(tc, b, steps):
     for s in steps:
         if s["side"] == "under":
             for i in s["runs"]:
-                tc.assertEqual(b.runs[i]["net"], s["net"])
+                tc.assertIn(b.runs[i]["net"], s["nets"])
 
 
 class TestB3(unittest.TestCase):
@@ -58,7 +57,7 @@ class TestB3(unittest.TestCase):
 
     def test_b3_titles(self):
         self.assertEqual([s["title"] for s in self.steps], B3_TITLES)
-        self.assertEqual([s["n"] for s in self.steps], list(range(1, 42)))
+        self.assertEqual([s["n"] for s in self.steps], list(range(1, 27)))
 
     def test_b3_first_step(self):
         b3, step = self.b3, self.steps[0]
@@ -94,6 +93,63 @@ class TestB3(unittest.TestCase):
         self.assertEqual(bs.strips(b3.items[diag]), [1])
         row = [r for r in bs.box_rows(b3, self.steps[0]) if r["items"] == [big]][0]
         self.assertEqual((row["count"], row["text"]), (2, "female header 1×8"))
+
+    def test_b3_packing(self):
+        b3 = self.b3
+        total = Counter(net for _, _, net in pc.wires(b3))
+        for net in b3.rails:
+            total[net] += 1
+
+        def count(s):
+            return len(bs.wire_list(b3, s)) + len(s["rails"])
+
+        under = [s for s in self.steps if s["side"] == "under"]
+        self.assertEqual(len(under), 18)
+        for s in under:
+            self.assertLessEqual(count(s), bs.WIRE_CAP, s["title"])
+            if len(s["nets"]) > 1:
+                for net in s["nets"]:
+                    self.assertLessEqual(total[net], 2, s["title"])
+        for a, b in zip(under, under[1:]):
+            small = all(total[n] <= 2 for s in (a, b) for n in s["nets"])
+            if small:
+                self.assertGreater(count(a) + count(b), bs.WIRE_CAP, (a["title"], b["title"]))
+
+    def test_wire_lines_name_both_ends(self):
+        b3 = self.b3
+        lines = []
+        for s in self.steps:
+            if s["side"] != "under":
+                continue
+            wl, wls = bs.wire_list(b3, s), bs.wire_lines(b3, s)
+            self.assertEqual(len(wls), len(wl))
+            for (_, _, net), line in zip(wl, wls):
+                self.assertTrue(line.startswith(net + ": "), line)
+            lines += wls
+        self.assertIn("M1_A1: (8,9) U1 pin 12 → (9,9) M1 pin 2", lines)
+        self.assertIn("GND: (3,8) U1 pin 6 → (4,8)", lines)
+        self.assertIn("GND: (4,8) → (4,7)", lines)
+
+    def test_plug_step_last(self):
+        b3, last = self.b3, self.steps[-1]
+        self.assertEqual((last["side"], last["title"], last["items"]), ("plug", "Plug in and check", []))
+        names = [it.get("ref") or it.get("part") for it in (b3.items[i] for i in last["show"])]
+        self.assertEqual(names, ["U1", "U4", "M1", "M2"])
+        rows = bs.box_rows(b3, last)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0]["text"], "Press each TMC2209 into its sockets with EN and VM (printed on the module) "
+                                          "over the top holes, row 6.")
+        self.assertEqual(rows[0]["polarity"], "If they don't line up, stop.")
+        self.assertEqual(rows[2]["text"], "Check before trusting EN: with the GIGA's RESET held, the green LED must "
+                                          "stay dark.")
+
+    def test_strip_cells(self):
+        b3 = self.b3
+        big = [i for i in _by_ref(b3, "U1") if len(bs.item_holes(b3.items[i])) == 16][0]
+        diag = [i for i in _by_ref(b3, "U1") if len(bs.item_holes(b3.items[i])) == 1][0]
+        cells = bs.strip_cells(b3.items[big])
+        self.assertEqual([sorted(c[0] for c in g) for g in cells], [[3] * 8, [8] * 8])
+        self.assertEqual(bs.strip_cells(b3.items[diag]), [[(9, 14)]])
 
     def test_parts_list_b3(self):
         rows = bs.parts_list(self.b3, self.steps)

@@ -26,6 +26,11 @@ def _col_x(root, label):
                 if el.get("class") == "col" and el.text == label)
 
 
+def bp_name(board, it):
+    """The name a part or socket or header carries on its page: its ref, or its header name."""
+    return it["ref"] if it["type"] == "part" else bs.pc._header_name(it)
+
+
 class B3Pages(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -41,7 +46,7 @@ class B3Pages(unittest.TestCase):
         return k + 1 + (1 if self.steps[k]["side"] == "under" else 0)
 
     def test_page_count_order(self):
-        self.assertEqual(len(self.pages), 43)
+        self.assertEqual(len(self.pages), 28)
         for svg, root in zip(self.pages, self.roots):
             self.assertEqual(root.get("width"), "1600")
             self.assertEqual(root.get("height"), "1131")
@@ -103,6 +108,40 @@ class B3Pages(unittest.TestCase):
             self.assertEqual(len(nos), 1, k)
             self.assertEqual(nos[0].text, str(step["n"]))
             self.assertEqual(nos[0].get("font-size"), "110")
+
+    def test_find_it_ring(self):
+        for k in self.under:
+            step = self.steps[k]
+            root = self.roots[self.page_index(k)]
+            n = len(bs.wire_list(self.b3, step)) + len(step["rails"])
+            self.assertEqual(len(_cls(root, "ring")), n, k)
+
+    def test_underside_outlines(self):
+        names = [bp_name(self.b3, it) for it in self.b3.items]
+        for k in self.under:
+            root = self.roots[self.page_index(k)]
+            self.assertGreaterEqual(len(_cls(root, "outline")), len(self.b3.items), k)
+            text = _texts(root)
+            for name in names:
+                self.assertIn(name, text, (k, name))
+
+    def test_sockets_are_strips(self):
+        socket_strips = sum(len(bs.strips(it)) for it in self.b3.items if it["type"] == "socket")
+        self.assertEqual(len(_cls(self.roots[0], "strip")), socket_strips)
+        for root in self.roots[:-1]:
+            self.assertEqual(_cls(root, "module"), [])
+
+    def test_plug_page(self):
+        root = self.roots[-1]
+        self.assertEqual(len(_cls(root, "hl")), 4)
+        self.assertEqual(len(_cls(root, "module")), 2)
+        self.assertEqual(len(_cls(root, "check")), 3)
+        text = _texts(root)
+        self.assertIn("Plug in and check", text)
+        self.assertIn("TMC2209", text)
+        self.assertIn("A2 · A1 · B1 · B2", text)
+        self.assertIn("RESET", text)
+        self.assertIn("tell Lionel", text)
 
     def test_cover_board(self):
         root = self.roots[0]
