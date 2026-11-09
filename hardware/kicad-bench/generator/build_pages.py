@@ -5,6 +5,7 @@ mirror the board, so the picture matches the board in your hands. Parts and sock
 perf_common's own drawing functions, so they look like the layout drawing, only bigger.
 """
 import html
+import math
 import textwrap
 
 import perf_common as pc
@@ -17,6 +18,7 @@ MARGIN = 40                                               # inner px round the b
 RIGHT_X = 860                                             # the cover's parts list and tools column
 HL_FILL, HL_STROKE = "#fff59d", "#ff6d00"
 RING, RING_PAD = "#ff6d00", 0.6 * pc.PITCH                # find-it ring round each new wire
+LEGEND_SIZE, LEGEND_LEAD = 12, 16                         # the numbered-tag legend under the board
 OUTLINE, GREY_REF = "#9e9e9e", "#757575"                  # underside: part outlines and their refs
 STRIP, MODULE = "#222222", "#263238"                      # socket header strips; the TMC2209 body
 OLD_WIRE, SOLDER, SOLDER_EDGE = "#c4c4c4", "#b0b0b0", "#757575"
@@ -143,15 +145,14 @@ def draw_socket(add, rec, it, X, Y, idx):
 
 
 def draw_module(it, X, Y):
-    """The TMC2209 module's body over its two socket strips, with its name. Drawn on the last page only."""
+    """A module's body over its socket strips. Its name is a label, placed like the others. Plug-in page only."""
     holes = bs.item_holes(it)
     xs = [X(x) for x, _ in holes]
     ys = [Y(y) for _, y in holes]
     pad = 14
     x0, y0, x1, y1 = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
     svg = [f'<rect class="module" x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" rx="6" '
-           f'fill="{MODULE}" stroke="#000000" stroke-width="2"/>',
-           _t((x0 + x1) / 2, (y0 + y1) / 2 + 4, "TMC2209", 11, "middle", bold=True, fill="#ffffff")]
+           f'fill="{MODULE}" stroke="#000000" stroke-width="2"/>']
     return svg, (x0, y0, x1, y1)
 
 
@@ -284,7 +285,7 @@ def _label_cands(board, items, X, Y, bottom):
     return cands
 
 
-def _draw_labels(add, cands, decisions, legend, bh, cls, fill, bold):
+def _draw_labels(add, cands, decisions, legend_lines, bh, cls, fill, bold):
     """Each label where place_labels put it: as text, or as a numbered tag with a leader. Then the legend line."""
     for cand, dec in zip(cands, decisions):
         if "at" in dec:
@@ -297,11 +298,126 @@ def _draw_labels(add, cands, decisions, legend, bh, cls, fill, bold):
                 add(_line((lx, ly), (cx, cy), "#444444", 1))
             add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{pc.TAG_R}" fill="#ffffff" stroke="#444444"/>')
             add(_t(cx, cy + 4, dec["n"], 11, "middle", bold=True))
-    if legend:
-        add(_t(MARGIN, MARGIN + bh * pc.PITCH + 52, "  ".join(f"({n}) {text}" for n, text in legend), 12))
+    for i, ln in enumerate(legend_lines):
+        add(_t(MARGIN, MARGIN + bh * pc.PITCH + 52 + LEGEND_LEAD * i, ln, LEGEND_SIZE, cls="legend"))
 
 
-def _items_page(board, step, faded, shown, page_no, total, modules=False):
+def _frame(board):
+    """Where the board group sits on the page, the page's canvas and the board's rectangle, all in group px."""
+    s = page_scale(board)
+    inner_w, inner_h = inner_size(board)
+    x0, y0 = BOARD_X0 + (BOARD_W - inner_w * s) / 2, BOARD_Y0
+    bw, bh = board_size(board)
+    return {"s": s, "x0": x0, "y0": y0,
+            "canvas": (-x0 / s, -y0 / s, (PAGE_W - x0) / s, (PAGE_H - y0) / s),
+            "board": (MARGIN, MARGIN, MARGIN + bw * pc.PITCH, MARGIN + bh * pc.PITCH)}
+
+
+def _legend_lines(frame, legend):
+    """The numbered-tag legend as lines that each fit the page's width, wrapped at the (n) items."""
+    text = "  ".join(f"({n}) {t}" for n, t in legend)
+    width = int((frame["canvas"][2] - MARGIN) / pc._text_w("x", LEGEND_SIZE))
+    return textwrap.wrap(text, width) if text else []
+
+
+def _reserved(board, frame, mirror, lines):
+    """Boxes no label may touch that are not parts: the caption under the board and the legend lines below it."""
+    bw, bh = board_size(board)
+    bottom = MARGIN + bh * pc.PITCH
+    cap = "UNDERSIDE (the solder side): column 0 is on the RIGHT" if mirror else "TOP SIDE (the parts side)"
+    last = bottom + 52 + LEGEND_LEAD * max(lines - 1, 0)
+    return [(pc._box_at(cap, 12, "start", MARGIN, bottom + 34), None, "text"),
+            ((MARGIN, bottom + 22, frame["canvas"][2], last + 4), None, "text")]
+
+
+def _gap(a, b):
+    """How far apart two boxes are, corner to corner: 0 when they touch or overlap."""
+    return math.hypot(max(0.0, b[0] - a[2], a[0] - b[2]), max(0.0, b[1] - a[3], a[1] - b[3]))
+
+
+def _ring_spots(own, pad_max=48, step=4):
+    """Tag centres just outside a body, nearest ring first: the perimeter of the body's box, grown in steps."""
+    x0 = min(b[0] for b in own)
+    y0 = min(b[1] for b in own)
+    x1 = max(b[2] for b in own)
+    y1 = max(b[3] for b in own)
+    spots = []
+    for pad in range(int(pc.TAG_R) + 3, int(pc.TAG_R) + 3 + pad_max + 1, step):
+        X0, Y0, X1, Y1 = x0 - pad, y0 - pad, x1 + pad, y1 + pad
+        xs = [X0 + k * step for k in range(int((X1 - X0) / step) + 1)]
+        ys = [Y0 + k * step for k in range(int((Y1 - Y0) / step) + 1)]
+        spots += [(x, Y0) for x in xs] + [(x, Y1) for x in xs] + [(X0, y) for y in ys] + [(X1, y) for y in ys]
+    return spots
+
+
+def _fit(c, own, frame):
+    """The candidate with only the spots it may take: a text label inside the page, inside or wholly outside
+    the board, and within 1.5 pitch of its own body; a tag inside the page and clear of the board's edge.
+    A tag that finds no spot of its own may take a ring of spots round its body, without a leader."""
+    cx0, cy0, cx1, cy1 = frame["canvas"]
+    bd = frame["board"]
+
+    def on_page(box):
+        return box[0] >= cx0 and box[1] >= cy0 and box[2] <= cx1 and box[3] <= cy1
+
+    def whole(box):
+        return pc._inside(box, bd) or not pc._overlap(box, bd)
+
+    at = []
+    for spot in c["at"]:
+        a = spot[2] if len(spot) > 2 else c.get("anchor", "start")
+        box = pc._box_at(c["text"], c.get("size", 12), a, spot[0], spot[1])
+        if on_page(box) and whole(box) and (not own or min(_gap(box, b) for b in own) <= 1.5 * pc.PITCH):
+            at.append(spot)
+    tags = []
+    for spot in c["tag_at"]:
+        tb = pc._tag_box((spot[0], spot[1]))
+        lb = pc._seg_box(spot[2], (spot[0], spot[1])) if len(spot) > 2 else None
+        if on_page(tb) and whole(tb) and (lb is None or on_page(lb)):
+            tags.append(spot)
+    if own:
+        for x, y in _ring_spots(own):
+            tb = pc._tag_box((x, y))
+            if on_page(tb) and whole(tb):
+                tags.append((x, y))
+    return dict(c, at=at, tag_at=tags)
+
+
+def _place(board, cands, fixed, dots, bodies, mirror, page_no, rep):
+    """pc.place_labels with the page rules: each label only takes spots that _fit allows, and the caption and
+    the legend lines are solids. Returns (decisions, legend lines). The legend grows a line at a time until
+    the lines it needs are the lines reserved. rep, when given, collects the placed labels and the boxes they
+    had to avoid, for the tests."""
+    frame = _frame(board)
+    bodies = bodies or {}
+    lines = 1
+    while True:
+        solids = list(fixed) + _reserved(board, frame, mirror, lines)
+        fitted = [_fit(c, bodies.get(c["body"], []), frame) for c in cands]
+        decisions, legend = pc.place_labels(fitted, fixed=solids, dots=dots, bodies=bodies)
+        text_lines = _legend_lines(frame, legend)
+        if len(text_lines) <= lines:
+            break
+        lines = len(text_lines)
+    fixed = solids
+    if rep is not None:
+        labels, dropped = [], []
+        for c, dec in zip(cands, decisions):
+            if "at" in dec:
+                x, y, a = dec["at"]
+                box, kind = pc._box_at(c["text"], c["size"], a, x, y), "ref"
+            elif "tag" in dec:
+                box, kind = pc._tag_box(dec["tag"]), "tag"
+            else:
+                dropped.append(c["text"])
+                continue
+            labels.append({"text": c["text"], "kind": kind, "owner": c["body"], "box": box})
+        rep.append({"page": page_no, "frame": frame, "labels": labels, "dropped": dropped,
+                    "own": bodies, "solids": fixed})
+    return decisions, text_lines
+
+
+def _items_page(board, step, faded, shown, page_no, total, modules=False, rep=None):
     """A top-side page: the shown items in full colour with a highlight, the faded items greyed.
     modules: draw the TMC2209 body over each module socket shown (the last page only)."""
     X, Y = mapper(board, False)
@@ -319,6 +435,8 @@ def _items_page(board, step, faded, shown, page_no, total, modules=False):
         inner.append('<g class="faded" opacity="0.3" filter="url(#grey)">' + "".join(fade) + "</g>")
 
     current = {}
+    hls = []
+    mod_boxes = {}
     for i in shown:
         it = board.items[i]
         els, boxes = _collect(board, i, X, Y)
@@ -326,6 +444,7 @@ def _items_page(board, step, faded, shown, page_no, total, modules=False):
             mod_svg, mod_box = draw_module(it, X, Y)
             els = mod_svg + els
             boxes = boxes + [mod_box]
+            mod_boxes[i] = mod_box
         current[i] = boxes
         bodies[i] = boxes
         x0 = min(b[0] for b in boxes) - 5
@@ -334,11 +453,18 @@ def _items_page(board, step, faded, shown, page_no, total, modules=False):
         y1 = max(b[3] for b in boxes) + 5
         inner.append(f'<rect class="hl" x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
                      f'rx="4" fill="{HL_FILL}" stroke="{HL_STROKE}" stroke-width="2.5"/>')
+        hls.append(((x0, y0, x1, y1), i))
         inner += els
 
     bottom = Y(bh - 1) + pc.PITCH / 2 + 30
     cands = _label_cands(board, shown, X, Y, bottom)
+    for k, i in enumerate(shown):
+        if i in mod_boxes:   # a module is named by its name, placed round the module's own box
+            x0m, y0m, x1m, y1m = mod_boxes[i]
+            cands[k] = pc._ref_cand(bs.module_label(board, board.items[i]), i,
+                                    pc._geo([x0m, x1m], [y0m, y1m], 0), bottom)
     fixed = [(box, i, "body") for i, boxes in bodies.items() for box in boxes]
+    fixed += [(box, i, "body") for box, i in hls]
     for text, x, y, anchor, _, _ in _rulers(board, False):
         fixed.append((pc._box_at(text, 10, anchor, x, y), None, "text"))
     dots = []
@@ -348,7 +474,7 @@ def _items_page(board, step, faded, shown, page_no, total, modules=False):
             owner = next((i for i, boxes in current.items()
                           if any(pc._pt_in(px, py, b) for b in boxes)), None)
             dots.append(((px - 3, py - 3, px + 3, py + 3), owner))
-    decisions, legend = pc.place_labels(cands, fixed=fixed, dots=dots, bodies=current)
+    decisions, legend = _place(board, cands, fixed, dots, current, False, page_no, rep)
     _draw_labels(inner.append, cands, decisions, legend, bh, "ref", "#bf360c", True)
 
     body = []
@@ -359,19 +485,19 @@ def _items_page(board, step, faded, shown, page_no, total, modules=False):
     return _page(body, board, page_no, total)
 
 
-def top_page(board, steps, k, page_no, total):
+def top_page(board, steps, k, page_no, total, rep=None):
     earlier = [i for s in steps[:k] if s["side"] == "top" for i in s["items"]]
-    return _items_page(board, steps[k], earlier, steps[k]["items"], page_no, total)
+    return _items_page(board, steps[k], earlier, steps[k]["items"], page_no, total, rep=rep)
 
 
-def plug_page(board, step, page_no, total):
+def plug_page(board, step, page_no, total, rep=None):
     """The last page, from the top side: the two module sockets and the two motor headers highlighted, the rest faded."""
     shown = step["show"]
     faded = [i for i in range(len(board.items)) if i not in shown]
-    return _items_page(board, step, faded, shown, page_no, total, modules=True)
+    return _items_page(board, step, faded, shown, page_no, total, modules=True, rep=rep)
 
 
-def under_page(board, steps, k, page_no, total):
+def under_page(board, steps, k, page_no, total, rep=None):
     step = steps[k]
     X, Y = mapper(board, True)
     bw, bh = board_size(board)
@@ -441,7 +567,7 @@ def under_page(board, steps, k, page_no, total):
             px, py = X(x), Y(y)
             owner = next((i for i, boxes in outlines.items() if any(pc._pt_in(px, py, b) for b in boxes)), None)
             dots.append(((px - 3, py - 3, px + 3, py + 3), owner))
-    decisions, legend = pc.place_labels(cands, fixed=fixed, dots=dots, bodies=outlines)
+    decisions, legend = _place(board, cands, fixed, dots, outlines, True, page_no, rep)
     _draw_labels(inner.append, cands, decisions, legend, bh, "uref", GREY_REF, False)
 
     body = []
@@ -521,18 +647,19 @@ def cover_page(board, steps, page_no, total):
     return _page(body, board, page_no, total)
 
 
-def step_svg(board, steps, k, page_no, page_total):
+def step_svg(board, steps, k, page_no, page_total, rep=None):
     """The page for steps[k]: a top-side step, an underside step, or the last plug-in page."""
     side = steps[k]["side"]
     if side == "top":
-        return top_page(board, steps, k, page_no, page_total)
+        return top_page(board, steps, k, page_no, page_total, rep)
     if side == "plug":
-        return plug_page(board, steps[k], page_no, page_total)
-    return under_page(board, steps, k, page_no, page_total)
+        return plug_page(board, steps[k], page_no, page_total, rep)
+    return under_page(board, steps, k, page_no, page_total, rep)
 
 
-def booklet_svgs(board, steps):
-    """Every page of the booklet as SVG text: cover, top-side steps, the FLIP page, underside steps, plug-in page."""
+def booklet_svgs(board, steps, report=None):
+    """Every page of the booklet as SVG text: cover, top-side steps, the FLIP page, underside steps, plug-in page.
+    report, when given, collects each labelled page's placement (see _place) for the tests."""
     specs = [("cover", None)]
     specs += [("step", k) for k, s in enumerate(steps) if s["side"] == "top"]
     if any(s["side"] == "under" for s in steps):
@@ -547,5 +674,5 @@ def booklet_svgs(board, steps):
         elif kind == "flip":
             out.append(flip_page(board, steps, page_no, total))
         else:
-            out.append(step_svg(board, steps, k, page_no, total))
+            out.append(step_svg(board, steps, k, page_no, total, report))
     return out

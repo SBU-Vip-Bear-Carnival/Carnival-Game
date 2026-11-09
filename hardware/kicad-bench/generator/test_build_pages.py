@@ -163,7 +163,6 @@ class Guards(unittest.TestCase):
 
 
 TRANSFORM = re.compile(r"translate\(([-\d.]+),([-\d.]+)\) scale\(([-\d.]+)\)")
-LEGEND = re.compile(r"^\(\d+\) ")
 
 
 def _page_texts(root):
@@ -221,7 +220,7 @@ class AllBoardPages(unittest.TestCase):
             for entry in rep:
                 root = roots[entry["page"] - 1]
                 furniture = [box for txt, box, cls in _page_texts(root)
-                             if cls in ("col", "row", "side") or LEGEND.match(txt)]
+                             if cls in ("col", "row", "side", "legend")]
                 for lab in entry["labels"]:
                     box = _to_page(entry["frame"], lab["box"])
                     for f in furniture:

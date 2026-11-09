@@ -289,25 +289,59 @@ def _note_sentences(note):
     return [s.strip() for s in re.split(r"(?<=\.)\s+", note or "") if s.strip()]
 
 
-def _pick(sents, start, fallback):
-    """The build note's sentence that starts with `start`, else the fallback wording."""
-    found = [s for s in sents if s.startswith(start)]
-    return found[0] if found else fallback
+CHECK_WORDS = ("Press", "Push", "Plug", "Check", "Insert", "Seat", "Connect")   # a build-note line that tells you to do one
+
+
+def _is_check(sent):
+    """A build-note sentence that starts with one of CHECK_WORDS: a press, plug or check line."""
+    return sent.split(" ", 1)[0].rstrip(",:;") in CHECK_WORDS
+
+
+def _lower_first(s):
+    """'Motor M1' -> 'motor M1'; an acronym such as 'LCD' stays as it is."""
+    return s[:1].lower() + s[1:] if s[1:2].islower() else s
+
+
+def module_label(board, it):
+    """The name on a module's rectangle: the socket's own title, else the module name the build note gives
+    ("Press each X into its sockets"), else the ref."""
+    ref, title = it.get("ref") or "", it.get("title") or ""
+    if title and title != ref:
+        return title
+    for sent in _note_sentences(board.build_note):
+        m = re.match(r"Press each (.+?) into ", sent)
+        if m and _is_check(sent):
+            return m.group(1)
+    return ref
 
 
 def plug_rows(board):
-    """The last page's checks: the build note's own sentences about the modules, the motors and EN."""
+    """The plug-in page's checks, from the board alone: the build note's press lines for its modules, one line
+    for the other pluggable items (motors, and modules the note does not press in), then the note's other
+    press, plug and check lines. Each line takes the note sentence after it as its stop or glow line."""
     sents = _note_sentences(board.build_note)
-    press = _pick(sents, "Press each TMC2209", "Press each TMC2209 into its sockets with EN and VM (printed on "
-                                               "the module) over the top holes, row 6.")
-    stop = _pick(sents, "If they don't line up", "If they don't line up, stop.")
-    motor = _pick(sents, "Motor plug order", "Motor plug order is A2 · A1 · B1 · B2 from the top.")
-    reset = _pick(sents, "Check before trusting EN", "Check before trusting EN: with the GIGA's RESET held, the "
-                                                     "green LED must stay dark.")
-    glow = _pick(sents, "A glow means", "A glow means the module pulls EN down, so tell Lionel.")
-    return [_row("check", 1, press, "", stop, [], "", None, None, None),
-            _row("check", 1, "Plug motor M1 into M1 and motor M2 into M2.", motor, "", [], "", None, None, None),
-            _row("check", 1, reset, "", glow, [], "", None, None, None)]
+    show = [board.items[i] for i in show_items(board)]
+    mods = [it for it in show if it["type"] == "socket"]
+    heads = [it for it in show if it["type"] == "header"]
+
+    def after(sent):
+        i = sents.index(sent)
+        nxt = sents[i + 1] if i + 1 < len(sents) else ""
+        return "" if not nxt or _is_check(nxt) else nxt
+
+    presses = [s for s in sents if _is_check(s) and s.startswith("Press")] if mods else []
+    rows = [_row("check", 1, s, "", after(s), [], "", None, None, None) for s in presses]
+    per = ([] if presses else mods) + heads
+    if per:
+        segs = []
+        for it in per:
+            ref = it["part"] if it["type"] == "header" else it["ref"]
+            segs.append(f"{_lower_first(it['title'] or ref)} into {ref}")
+        plug = next((s for s in sents if re.search(r"\bplug\b", s, re.I) and not _is_check(s)), "")
+        rows.append(_row("check", 1, "Plug " + " and ".join(segs) + ".", plug, "", [], "", None, None, None))
+    rows += [_row("check", 1, s, "", after(s), [], "", None, None, None)
+             for s in sents if _is_check(s) and s not in presses]
+    return rows
 
 
 def box_rows(board, step):
