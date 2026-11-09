@@ -16,6 +16,9 @@ BOARD_X0, BOARD_Y0, BOARD_W, BOARD_H = 520, 70, 1040, 980  # where the board gro
 MARGIN = 40                                               # inner px round the board for the rulers
 RIGHT_X = 860                                             # the cover's parts list and tools column
 HL_FILL, HL_STROKE = "#fff59d", "#ff6d00"
+RING, RING_PAD = "#ff6d00", 0.6 * pc.PITCH                # find-it ring round each new wire
+OUTLINE, GREY_REF = "#9e9e9e", "#757575"                  # underside: part outlines and their refs
+STRIP, MODULE = "#222222", "#263238"                      # socket header strips; the TMC2209 body
 OLD_WIRE, SOLDER, SOLDER_EDGE = "#c4c4c4", "#b0b0b0", "#757575"
 TAN, TAN_EDGE = "#f3e3c3", "#b8a27a"
 DEFS = '<defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs>'
@@ -124,10 +127,40 @@ def _entry_dots(board, X, Y, add):
             f'fill="{SOLDER}" stroke="{SOLDER_EDGE}"/>')
 
 
+def draw_socket(add, rec, it, X, Y, idx):
+    """A socket as one black header strip per column of its holes, a grey pad in each hole, yellow on pin 1."""
+    first = pc._pin_list(it)[0][:2]
+    for group in bs.strip_cells(it):
+        pts = [(X(x), Y(y)) for x, y in group]
+        x0, y0 = min(p[0] for p in pts) - 8, min(p[1] for p in pts) - 8
+        x1, y1 = max(p[0] for p in pts) + 8, max(p[1] for p in pts) + 8
+        add(f'<rect class="strip" x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
+            f'fill="{STRIP}" rx="3"/>')
+        rec("body", idx, x0, y0, x1, y1)
+        for (x, y), (px, py) in zip(group, pts):
+            pf = "#ffd54f" if (x, y) == first else "#dddddd"
+            add(f'<rect x="{px - 4:.1f}" y="{py - 4:.1f}" width="8" height="8" fill="{pf}"/>')
+
+
+def draw_module(it, X, Y):
+    """The TMC2209 module's body over its two socket strips, with its name. Drawn on the last page only."""
+    holes = bs.item_holes(it)
+    xs = [X(x) for x, _ in holes]
+    ys = [Y(y) for _, y in holes]
+    pad = 14
+    x0, y0, x1, y1 = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+    svg = [f'<rect class="module" x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" rx="6" '
+           f'fill="{MODULE}" stroke="#000000" stroke-width="2"/>',
+           _t((x0 + x1) / 2, (y0 + y1) / 2 + 4, "TMC2209", 11, "middle", bold=True, fill="#ffffff")]
+    return svg, (x0, y0, x1, y1)
+
+
 def draw_item(add, rec, board, idx, X, Y):
     it = board.items[idx]
     if it["type"] == "part":
         pc._draw_part(add, rec, it, X, Y, idx)
+    elif it["type"] == "socket":
+        draw_socket(add, rec, it, X, Y, idx)
     else:
         pc._draw_pins(add, rec, [(X(x), Y(y)) for x, y, *_ in pc._pin_list(it)], it["kind"], idx)
 
@@ -163,7 +196,7 @@ def draw_icon(add, row, cx, cy, colour):
         pc._draw_pins(add, noop, pts, row["hkind"], -1)
     elif kind == "wire":
         add(_line((cx - 40, cy), (cx + 40, cy), colour, 5, extra=ROUND))
-    else:  # rail
+    elif kind == "rail":
         add(_line((cx - 40, cy), (cx + 40, cy), "#9e9e9e", 4, extra=ROUND))
 
 
@@ -202,17 +235,20 @@ def draw_box(add, board, rows, x, y, w, heading):
 def left_column(add, step, board):
     h = lambda p: pc.hole_name(board, *p)
     add(_t(LEFT_X, 120, step["n"], 110, cls="stepno", bold=True))
-    add(_t(LEFT_X, 165, step["title"], 26, bold=True))
+    title = textwrap.wrap(step["title"], 28) or [""]
+    for i, ln in enumerate(title):
+        add(_t(LEFT_X, 165 + 30 * i, ln, 26, bold=True))
+    tip0 = 195 + 30 * (len(title) - 1)
     tip = textwrap.wrap(step["tip"], 44)
     for i, ln in enumerate(tip):
-        add(_t(LEFT_X, 195 + 20 * i, ln, 15))
-    box_y = 195 + 20 * len(tip) + 12
-    heading = "Parts for this step" if step["side"] == "top" else "You need"
+        add(_t(LEFT_X, tip0 + 20 * i, ln, 15))
+    box_y = tip0 + 20 * len(tip) + 12
+    heading = {"top": "Parts for this step", "under": "You need", "plug": "Check each one"}[step["side"]]
     y_end = draw_box(add, board, bs.box_rows(board, step), LEFT_X, box_y, LEFT_W, heading)
     if step["side"] != "under":
         return
     y = y_end + 34
-    for ln in textwrap.wrap("Wires this step (holes from the underside picture)", 36):
+    for ln in textwrap.wrap("Wires this step (both ends, by hole)", 36):
         add(_t(LEFT_X, y, ln, 16, bold=True))
         y += 21
     y += 4
@@ -220,8 +256,8 @@ def left_column(add, step, board):
         a, c = bs.rail_line(board, net)
         add(_t(LEFT_X, y, f"{net} rail: {h(a)} → {h(c)}", 15, cls="wline"))
         y += 21
-    for i, (p, q, _) in enumerate(bs.wire_list(board, step), 1):
-        add(_t(LEFT_X, y, f"{i}. {h(p)} → {h(q)}", 15, cls="wline"))
+    for ln in bs.wire_lines(board, step):
+        add(_t(LEFT_X, y, ln, 15, cls="wline"))
         y += 21
 
 
@@ -235,17 +271,47 @@ def _page(body, board, page_no, total):
     return "\n".join(out) + "\n"
 
 
-def top_page(board, steps, k, page_no, total):
-    step = steps[k]
+def _label_cands(board, items, X, Y, bottom):
+    """Label candidates for the given items: a ref for each part, a header or socket name for each socket or header."""
+    cands = []
+    for i in items:
+        it = board.items[i]
+        if it["type"] == "part":
+            cands.append(pc._ref_cand(it["ref"], i, pc._part_geo(it, X, Y), bottom))
+        else:
+            pp = [(X(x), Y(y), name, entry, x, y) for x, y, name, entry in pc._pin_list(it)]
+            cands.append(pc._ref_cand(pc._header_name(it), i, pc._geo_of(pp), bottom))
+    return cands
+
+
+def _draw_labels(add, cands, decisions, legend, bh, cls, fill, bold):
+    """Each label where place_labels put it: as text, or as a numbered tag with a leader. Then the legend line."""
+    for cand, dec in zip(cands, decisions):
+        if "at" in dec:
+            x, y, a = dec["at"]
+            add(_t(x, y, cand["text"], cand["size"], a, cls=cls, bold=bold, fill=fill))
+        elif "tag" in dec:
+            cx, cy = dec["tag"]
+            if dec.get("leader"):
+                lx, ly = dec["leader"]
+                add(_line((lx, ly), (cx, cy), "#444444", 1))
+            add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{pc.TAG_R}" fill="#ffffff" stroke="#444444"/>')
+            add(_t(cx, cy + 4, dec["n"], 11, "middle", bold=True))
+    if legend:
+        add(_t(MARGIN, MARGIN + bh * pc.PITCH + 52, "  ".join(f"({n}) {text}" for n, text in legend), 12))
+
+
+def _items_page(board, step, faded, shown, page_no, total, modules=False):
+    """A top-side page: the shown items in full colour with a highlight, the faded items greyed.
+    modules: draw the TMC2209 body over each module socket shown (the last page only)."""
     X, Y = mapper(board, False)
     bw, bh = board_size(board)
-    earlier = [i for s in steps[:k] if s["side"] == "top" for i in s["items"]]
     inner = []
     board_base(inner.append, board, False)
 
     bodies = {}  # item index -> its body boxes, for every item drawn on this page
     fade = []
-    for i in earlier:
+    for i in faded:
         els, boxes = _collect(board, i, X, Y)
         fade += els
         bodies[i] = boxes
@@ -253,8 +319,13 @@ def top_page(board, steps, k, page_no, total):
         inner.append('<g class="faded" opacity="0.3" filter="url(#grey)">' + "".join(fade) + "</g>")
 
     current = {}
-    for i in step["items"]:
+    for i in shown:
+        it = board.items[i]
         els, boxes = _collect(board, i, X, Y)
+        if modules and it["type"] == "socket" and len(bs.item_holes(it)) >= 2:
+            mod_svg, mod_box = draw_module(it, X, Y)
+            els = mod_svg + els
+            boxes = boxes + [mod_box]
         current[i] = boxes
         bodies[i] = boxes
         x0 = min(b[0] for b in boxes) - 5
@@ -266,14 +337,7 @@ def top_page(board, steps, k, page_no, total):
         inner += els
 
     bottom = Y(bh - 1) + pc.PITCH / 2 + 30
-    cands = []
-    for i in step["items"]:
-        it = board.items[i]
-        if it["type"] == "part":
-            cands.append(pc._ref_cand(it["ref"], i, pc._part_geo(it, X, Y), bottom))
-        else:
-            pp = [(X(x), Y(y), name, entry, x, y) for x, y, name, entry in pc._pin_list(it)]
-            cands.append(pc._ref_cand(pc._header_name(it), i, pc._geo_of(pp), bottom))
+    cands = _label_cands(board, shown, X, Y, bottom)
     fixed = [(box, i, "body") for i, boxes in bodies.items() for box in boxes]
     for text, x, y, anchor, _, _ in _rulers(board, False):
         fixed.append((pc._box_at(text, 10, anchor, x, y), None, "text"))
@@ -285,19 +349,7 @@ def top_page(board, steps, k, page_no, total):
                           if any(pc._pt_in(px, py, b) for b in boxes)), None)
             dots.append(((px - 3, py - 3, px + 3, py + 3), owner))
     decisions, legend = pc.place_labels(cands, fixed=fixed, dots=dots, bodies=current)
-    for cand, dec in zip(cands, decisions):
-        if "at" in dec:
-            x, y, a = dec["at"]
-            inner.append(_t(x, y, cand["text"], cand["size"], a, cls="ref", bold=True, fill="#bf360c"))
-        elif "tag" in dec:
-            cx, cy = dec["tag"]
-            if dec.get("leader"):
-                lx, ly = dec["leader"]
-                inner.append(_line((lx, ly), (cx, cy), "#444444", 1))
-            inner.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{pc.TAG_R}" fill="#ffffff" stroke="#444444"/>')
-            inner.append(_t(cx, cy + 4, dec["n"], 11, "middle", bold=True))
-    if legend:
-        inner.append(_t(MARGIN, MARGIN + bh * pc.PITCH + 52, "  ".join(f"({n}) {text}" for n, text in legend), 12))
+    _draw_labels(inner.append, cands, decisions, legend, bh, "ref", "#bf360c", True)
 
     body = []
     left = []
@@ -307,12 +359,37 @@ def top_page(board, steps, k, page_no, total):
     return _page(body, board, page_no, total)
 
 
+def top_page(board, steps, k, page_no, total):
+    earlier = [i for s in steps[:k] if s["side"] == "top" for i in s["items"]]
+    return _items_page(board, steps[k], earlier, steps[k]["items"], page_no, total)
+
+
+def plug_page(board, step, page_no, total):
+    """The last page, from the top side: the two module sockets and the two motor headers highlighted, the rest faded."""
+    shown = step["show"]
+    faded = [i for i in range(len(board.items)) if i not in shown]
+    return _items_page(board, step, faded, shown, page_no, total, modules=True)
+
+
 def under_page(board, steps, k, page_no, total):
     step = steps[k]
     X, Y = mapper(board, True)
+    bw, bh = board_size(board)
     colours = pc._net_colours(board)
     inner = []
     board_base(inner.append, board, True)
+
+    # every part placed in a top-side step: a faint mirrored outline of its body, with its ref
+    placed = [i for s in steps if s["side"] == "top" for i in s["items"]]
+    outlines = {}
+    for i in placed:
+        _, boxes = _collect(board, i, X, Y)
+        outlines[i] = [b for b in boxes if min(b[2] - b[0], b[3] - b[1]) >= 6]
+    for i in placed:
+        for b in outlines[i]:
+            inner.append(f'<rect class="outline" x="{b[0]:.1f}" y="{b[1]:.1f}" width="{b[2] - b[0]:.1f}" '
+                         f'height="{b[3] - b[1]:.1f}" rx="2" fill="none" stroke="{OUTLINE}" stroke-width="1.5" '
+                         f'opacity="0.6"/>')
 
     old = []
     for s in steps[:k]:
@@ -331,6 +408,16 @@ def under_page(board, steps, k, page_no, total):
         a, c = bs.rail_line(board, net)
         rails.append(((X(a[0]), Y(a[1])), (X(c[0]), Y(c[1])), colours.get(net, "#888888")))
     wl = [((X(p[0]), Y(p[1])), (X(q[0]), Y(q[1])), net) for p, q, net in bs.wire_list(board, step)]
+    segs = [(a, c) for a, c, _ in rails] + [(a, c) for a, c, _ in wl]
+
+    rings = []  # the find-it ring: each new wire's box, padded by 0.6 hole pitch
+    for a, c in segs:
+        rings.append((min(a[0], c[0]) - RING_PAD, min(a[1], c[1]) - RING_PAD,
+                      max(a[0], c[0]) + RING_PAD, max(a[1], c[1]) + RING_PAD))
+    for x0, y0, x1, y1 in rings:
+        inner.append(f'<rect class="ring" x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
+                     f'rx="8" fill="none" stroke="{RING}" stroke-width="3"/>')
+
     for a, c, _ in rails:
         inner.append(_line(a, c, HL_FILL, 12, extra=ROUND))
     for a, c, _ in wl:
@@ -340,11 +427,22 @@ def under_page(board, steps, k, page_no, total):
     for a, c, net in wl:
         inner.append(_line(a, c, colours.get(net, "#444444"), 5, cls="wire-now", extra=ROUND))
     _entry_dots(board, X, Y, inner.append)
-    for i, (a, c, net) in enumerate(wl, 1):
-        mx, my = (a[0] + c[0]) / 2, (a[1] + c[1]) / 2
-        inner.append(f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="6" fill="#ffffff" '
-                     f'stroke="{colours.get(net, "#444444")}"/>')
-        inner.append(_t(mx, my + 3, i, 8, "middle", bold=True))
+
+    bottom = Y(bh - 1) + pc.PITCH / 2 + 30
+    cands = _label_cands(board, placed, X, Y, bottom)
+    fixed = [(box, i, "body") for i, boxes in outlines.items() for box in boxes]
+    fixed += [(pc._seg_box(a, c), None, "wire") for a, c in segs]
+    fixed += [(box, None, "wire") for box in rings]
+    for text, x, y, anchor, _, _ in _rulers(board, True):
+        fixed.append((pc._box_at(text, 10, anchor, x, y), None, "text"))
+    dots = []
+    for y in range(bh):
+        for x in range(bw):
+            px, py = X(x), Y(y)
+            owner = next((i for i, boxes in outlines.items() if any(pc._pt_in(px, py, b) for b in boxes)), None)
+            dots.append(((px - 3, py - 3, px + 3, py + 3), owner))
+    decisions, legend = pc.place_labels(cands, fixed=fixed, dots=dots, bodies=outlines)
+    _draw_labels(inner.append, cands, decisions, legend, bh, "uref", GREY_REF, False)
 
     body = []
     left = []
@@ -424,19 +522,23 @@ def cover_page(board, steps, page_no, total):
 
 
 def step_svg(board, steps, k, page_no, page_total):
-    """The page for steps[k]: a top-side step or an underside step."""
-    if steps[k]["side"] == "top":
+    """The page for steps[k]: a top-side step, an underside step, or the last plug-in page."""
+    side = steps[k]["side"]
+    if side == "top":
         return top_page(board, steps, k, page_no, page_total)
+    if side == "plug":
+        return plug_page(board, steps[k], page_no, page_total)
     return under_page(board, steps, k, page_no, page_total)
 
 
 def booklet_svgs(board, steps):
-    """Every page of the booklet as SVG text: cover, top-side steps, the FLIP page, underside steps."""
+    """Every page of the booklet as SVG text: cover, top-side steps, the FLIP page, underside steps, plug-in page."""
     specs = [("cover", None)]
     specs += [("step", k) for k, s in enumerate(steps) if s["side"] == "top"]
     if any(s["side"] == "under" for s in steps):
         specs.append(("flip", None))
     specs += [("step", k) for k, s in enumerate(steps) if s["side"] == "under"]
+    specs += [("step", k) for k, s in enumerate(steps) if s["side"] == "plug"]
     total = len(specs)
     out = []
     for page_no, (kind, k) in enumerate(specs, 1):

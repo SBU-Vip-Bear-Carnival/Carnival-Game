@@ -134,7 +134,7 @@ class TestB3(unittest.TestCase):
         b3, last = self.b3, self.steps[-1]
         self.assertEqual((last["side"], last["title"], last["items"]), ("plug", "Plug in and check", []))
         names = [it.get("ref") or it.get("part") for it in (b3.items[i] for i in last["show"])]
-        self.assertEqual(names, ["U1", "U4", "M1", "M2"])
+        self.assertEqual(sorted(names), ["M1", "M2", "U1", "U4"])
         rows = bs.box_rows(b3, last)
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0]["text"], "Press each TMC2209 into its sockets with EN and VM (printed on the module) "

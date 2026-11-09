@@ -43,7 +43,8 @@ class B3Pages(unittest.TestCase):
 
     def page_index(self, k):
         # cover is page 0, top steps follow (step k is page k+1), then the FLIP page, then the underside steps
-        return k + 1 + (1 if self.steps[k]["side"] == "under" else 0)
+        # and the plug-in page: every step after the top side is one page further on
+        return k + 1 + (0 if self.steps[k]["side"] == "top" else 1)
 
     def test_page_count_order(self):
         self.assertEqual(len(self.pages), 28)

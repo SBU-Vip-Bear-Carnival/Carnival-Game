@@ -1,5 +1,6 @@
 """LEGO-style build steps for one perfboard: which parts, wires and rails go in each step (stdlib only)."""
 import math
+import re
 
 import perf_common as pc
 
@@ -12,8 +13,10 @@ TIPS = {
     "Diodes": "Check the band (stripe) end against the box before you solder. Then solder and clip.",
     "Capacitors": "Check any + leg against the box before you solder; small caps go either way. Solder and clip.",
     "LEDs": "Check the long leg against the box before you solder. Push them down to the board, solder, clip.",
-    "Wires": "One net per step. Cut each piece to length, strip the ends, solder hole to hole on the underside. "
-             "Any wire colour works: the colours only tell the nets apart. Use thick wire where the build note says.",
+    "Wires": "Cut each piece to length, strip the ends, solder hole to hole on the underside. The orange ring "
+             "shows where. Any wire colour works; the colours just tell the connections apart. Use thick wire where "
+             "the build note says.",
+    "Plug in and check": "Nothing gets soldered on this page. Push the parts in, then do the checks.",
 }
 
 
@@ -48,6 +51,17 @@ def run_count(run):
     return sum(1 for a, b in zip(run["path"], run["path"][1:]) if a != b)
 
 
+def show_items(board):
+    """The items the last page highlights: each module socket (two or more holes) and each motor header."""
+    out = []
+    for i, it in enumerate(board.items):
+        if it["type"] == "socket" and len(item_holes(it)) >= 2:
+            out.append(i)
+        elif it["type"] == "header" and re.fullmatch(r"M\d", it.get("part") or ""):
+            out.append(i)
+    return out
+
+
 def net_rank(net):
     """Order of the nets in the underside steps: ground first, then the supplies, then the rest."""
     if net == "GND":
@@ -69,6 +83,17 @@ def rail_line(board, net):
     return pc._rail_hole(board, row, a), pc._rail_hole(board, row, c)
 
 
+def _units(board, net):
+    """A net's wire units in build order: its bare rail first (1 wire), then its runs by position."""
+    units = []
+    if net in board.rails:
+        units.append(("rail", net, 1))
+    runs = [i for i, r in enumerate(board.runs) if r["net"] == net]
+    for i in sorted(runs, key=lambda i: (*_run_min(board.runs[i]), i)):
+        units.append(("run", i, run_count(board.runs[i])))
+    return units
+
+
 def _run_min(run):
     holes = pc._run_holes(run["path"])
     return min(x for x, _ in holes), min(y for _, y in holes)
@@ -85,10 +110,12 @@ def make_steps(board):
 
     steps = []
 
-    def add(side, title, group, items=(), runs=(), rails=(), net=None):
+    def add(side, title, group, items=(), runs=(), rails=(), nets=(), show=()):
+        nets = list(nets)
         steps.append({"n": len(steps) + 1, "side": side, "title": title, "group": group, "items": list(items),
-                      "runs": list(runs), "rails": list(rails), "net": net,
-                      "tip": TIPS[group if side == "top" else "Wires"]})
+                      "runs": list(runs), "rails": list(rails), "nets": nets,
+                      "net": nets[0] if len(nets) == 1 else None, "show": list(show),
+                      "tip": TIPS["Wires" if side == "under" else group]})
 
     for group in GROUPS:
         idx = sorted(groups[group], key=lambda i: (min(x for x, _ in item_holes(board.items[i])),
@@ -112,21 +139,36 @@ def make_steps(board):
             xs.append(rail_line(board, net)[0][0])
         return min(xs)
 
-    for net in sorted(nets, key=lambda n: (net_rank(n), net_minx(n), n)):
-        units = []
-        if net in board.rails:
-            units.append(("rail", net, 1))
-        runs = [i for i, r in enumerate(board.runs) if r["net"] == net]
-        for i in sorted(runs, key=lambda i: (*_run_min(board.runs[i]), i)):
-            units.append(("run", i, run_count(board.runs[i])))
+    def emit(parts):
+        """One underside step for whole nets: [(net, units)], every unit of every net in it."""
+        units = [u for _, us in parts for u in us]
+        nets_here = [n for n, _ in parts]
+        add("under", f"Wires: {', '.join(nets_here)}", "Wires",
+            runs=[i for kind, i, _ in units if kind == "run"],
+            rails=[u[1] for u in units if u[0] == "rail"], nets=nets_here)
 
-        chunks, cur, total = [], [], 0
+    pending = []   # small nets (2 wires or fewer) waiting to be packed into one step
+    for net in sorted(nets, key=lambda n: (net_rank(n), net_minx(n), n)):
+        units = _units(board, net)
+        total = sum(count for _, _, count in units)
+        if total <= 2:
+            waiting = sum(count for _, us in pending for _, _, count in us)
+            if pending and waiting + total > WIRE_CAP:
+                emit(pending)
+                pending = []
+            pending.append((net, units))
+            continue
+        if pending:
+            emit(pending)
+            pending = []
+
+        chunks, cur, used = [], [], 0
         for unit in units:
-            if cur and total + unit[2] > WIRE_CAP:
+            if cur and used + unit[2] > WIRE_CAP:
                 chunks.append(cur)
-                cur, total = [], 0
+                cur, used = [], 0
             cur.append(unit)
-            total += unit[2]
+            used += unit[2]
         if cur:
             chunks.append(cur)
 
@@ -136,7 +178,13 @@ def make_steps(board):
             add("under", title, "Wires",
                 runs=[i for kind, i, _ in chunk if kind == "run"],
                 rails=[net] if any(kind == "rail" for kind, _, _ in chunk) else [],
-                net=net)
+                nets=[net])
+    if pending:
+        emit(pending)
+
+    show = show_items(board)
+    if show:
+        add("plug", "Plug in and check", "Plug in and check", show=show)
     return steps
 
 
@@ -151,26 +199,59 @@ def wire_list(board, step):
     return out
 
 
+def strip_cells(it):
+    """A socket's holes grouped into its strips: one list of (x, y) per strip, each in board order.
+    A header is one strip."""
+    holes = item_holes(it)
+    if it["type"] == "header":
+        return [holes]
+    xs = {x for x, _ in holes}
+    ys = {y for _, y in holes}
+    if len(xs) == 1 or len(ys) == 1:
+        return [sorted(holes, key=lambda p: (p[1], p[0]))]
+    key = (lambda p: p[0]) if len(xs) <= len(ys) else (lambda p: p[1])
+    groups = {}
+    for p in holes:
+        groups.setdefault(key(p), []).append(p)
+    return [sorted(groups[k], key=lambda p: (p[1], p[0])) for k in sorted(groups)]
+
+
 def strips(it):
     """How many holes long each strip of a socket is, along its own line; a header is one strip."""
     if it["type"] == "header":
         return [it["n"]]
-    holes = item_holes(it)
-    xs = {x for x, _ in holes}
-    ys = {y for _, y in holes}
-    if len(xs) == 1 or len(ys) == 1:
-        if len(xs) == 1:
-            return [max(ys) - min(ys) + 1]
-        return [max(xs) - min(xs) + 1]
-    if len(xs) <= len(ys):
-        groups = {}
-        for x, y in holes:
-            groups.setdefault(x, []).append(y)
-        return [max(v) - min(v) + 1 for _, v in sorted(groups.items())]
-    groups = {}
-    for x, y in holes:
-        groups.setdefault(y, []).append(x)
-    return [max(v) - min(v) + 1 for _, v in sorted(groups.items())]
+    out = []
+    for g in strip_cells(it):
+        xr = max(x for x, _ in g) - min(x for x, _ in g)
+        yr = max(y for _, y in g) - min(y for _, y in g)
+        out.append(max(xr, yr) + 1)
+    return out
+
+
+def _ends(board):
+    """What sits in each hole a wire can reach: the part leg, or the socket or header pin on it."""
+    out = {}
+    for e in pc._entries(board):
+        owner = e["owner"]
+        if e["kind"] in ("part", "pin"):
+            what = f"{e['ref']} pin {owner.split('.')[1]}"
+        elif e["kind"] == "hdr":
+            what = f"{e['ref'].split(':')[-1]} pin {int(owner.split(':')[-1]) + 1}"
+        else:
+            continue
+        out[(e["x"], e["y"])] = what
+    return out
+
+
+def wire_lines(board, step):
+    """One line per wire piece of an underside step: its net, then both ends with what sits in each hole."""
+    ends = _ends(board)
+
+    def end(p):
+        what = ends.get(p)
+        return f"{pc.hole_name(board, *p)} {what}" if what else pc.hole_name(board, *p)
+
+    return [f"{net}: {end(p)} → {end(q)}" for p, q, net in wire_list(board, step)]
 
 
 def polarity(board, idx):
@@ -204,8 +285,35 @@ def _row(kind, count, text, refs, polar, items, value, hkind, pins, net):
             "value": value, "hkind": hkind, "pins": pins, "net": net}
 
 
+def _note_sentences(note):
+    return [s.strip() for s in re.split(r"(?<=\.)\s+", note or "") if s.strip()]
+
+
+def _pick(sents, start, fallback):
+    """The build note's sentence that starts with `start`, else the fallback wording."""
+    found = [s for s in sents if s.startswith(start)]
+    return found[0] if found else fallback
+
+
+def plug_rows(board):
+    """The last page's checks: the build note's own sentences about the modules, the motors and EN."""
+    sents = _note_sentences(board.build_note)
+    press = _pick(sents, "Press each TMC2209", "Press each TMC2209 into its sockets with EN and VM (printed on "
+                                               "the module) over the top holes, row 6.")
+    stop = _pick(sents, "If they don't line up", "If they don't line up, stop.")
+    motor = _pick(sents, "Motor plug order", "Motor plug order is A2 · A1 · B1 · B2 from the top.")
+    reset = _pick(sents, "Check before trusting EN", "Check before trusting EN: with the GIGA's RESET held, the "
+                                                     "green LED must stay dark.")
+    glow = _pick(sents, "A glow means", "A glow means the module pulls EN down, so tell Lionel.")
+    return [_row("check", 1, press, "", stop, [], "", None, None, None),
+            _row("check", 1, "Plug motor M1 into M1 and motor M2 into M2.", motor, "", [], "", None, None, None),
+            _row("check", 1, reset, "", glow, [], "", None, None, None)]
+
+
 def box_rows(board, step):
     """The parts-box rows for one step: parts grouped by kind, value and range, one row per socket or header."""
+    if step["side"] == "plug":
+        return plug_rows(board)
     slots = {}
     for i in step.get("items", []):
         it = board.items[i]
@@ -262,7 +370,8 @@ def box_rows(board, step):
     if step.get("runs"):
         wl = wire_list(board, step)
         if wl:
-            rows.append(_row("wire", len(wl), f"wire pieces, {step['net']}", "", "", [], "", None, None, step["net"]))
+            rows.append(_row("wire", len(wl), f"wire pieces, {', '.join(step['nets'])}", "", "", [], "", None, None,
+                             step["net"]))
     return rows
 
 
