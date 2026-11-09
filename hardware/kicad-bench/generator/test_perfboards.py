@@ -503,6 +503,65 @@ class MotorBoardChecks(unittest.TestCase):
         self.assertEqual(power_logic_touches(b, t), [])
 
 
+class TestNoDiodes(unittest.TestCase):
+    """Rev E.9 (2026-11-08): no diodes on hand. JP3/JP4 are bare wire links in the old D3/D4
+    holes; D5/D6 (the P6KE18A clamps) are removed and their holes stay empty."""
+
+    def setUp(self):
+        self.mods = {m.DESIGN: m for m in pc.load_designs()}
+        self.b3 = self.mods["B3"].BOARDS[0]
+
+    def test_no_diode_parts_on_b3(self):
+        for it in self.b3.items:
+            self.assertNotEqual(it.get("kind"), "D", it.get("ref"))
+            self.assertNotIn(it.get("ref"), ("D3", "D4", "D5", "D6"))
+
+    def test_jp_parts_pins(self):
+        jp = {it["ref"]: it for it in self.b3.items if it.get("ref") in ("JP3", "JP4")}
+        self.assertEqual(set(jp), {"JP3", "JP4"})
+        self.assertEqual(jp["JP3"]["kind"], "JP")
+        self.assertEqual(jp["JP3"]["pins"], [("1", 9, 5), ("2", 9, 0)])
+        self.assertEqual(jp["JP4"]["kind"], "JP")
+        self.assertEqual(jp["JP4"]["pins"], [("1", 21, 5), ("2", 21, 0)])
+
+    def test_removed_tvs_holes_empty(self):
+        holes = pc.holes(self.b3)
+        for h in ((11, 7), (11, 2), (23, 7), (23, 2)):
+            self.assertNotIn(h, holes)
+        self.assertEqual(len(holes), 98)
+
+    def test_jp_holes_named_nets(self):
+        holes = pc.holes(self.b3)
+        self.assertEqual(holes[(9, 5)], ("JP3.1", "VM1"))
+        self.assertEqual(holes[(9, 0)], ("JP3.2", "+12V"))
+        self.assertEqual(holes[(21, 5)], ("JP4.1", "VM2"))
+        self.assertEqual(holes[(21, 0)], ("JP4.2", "+12V"))
+
+    def test_build_note_says_no_diodes(self):
+        note = self.b3.build_note
+        self.assertIn("No diodes: JP3/JP4 are plain wire links in the old D3/D4 holes", note)
+        self.assertIn("Optional TVS: P6KE18A, band toward VM, add later", note)
+        self.assertNotIn("band down", note)
+
+    def test_b3_checks_clean(self):
+        self.assertEqual(pc.check_board(self.b3), [])
+
+    def test_no_diode_kind_on_any_board(self):
+        for mod in self.mods.values():
+            for b in mod.BOARDS:
+                for it in b.items:
+                    self.assertNotEqual(it.get("kind"), "D", f"{b.id} {it.get('ref')}")
+
+    def test_wire_link_drawn_as_wire(self):
+        self.assertEqual(pc.render_svg([self.b3]).count('class="wirelink"'), 2)
+
+    def test_wire_link_build_group_and_polarity(self):
+        import build_steps
+        idx = next(i for i, it in enumerate(self.b3.items) if it.get("ref") == "JP3")
+        self.assertEqual(build_steps.group_of(self.b3.items[idx]), "Wire links")
+        self.assertIsNone(build_steps.polarity(self.b3, idx))
+
+
 class RealBoards(unittest.TestCase):
     def setUp(self):
         self.boards = real_boards()
