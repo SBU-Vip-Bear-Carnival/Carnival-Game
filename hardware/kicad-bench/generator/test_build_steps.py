@@ -94,7 +94,7 @@ class TestB3(unittest.TestCase):
 
     def test_b3_packing(self):
         b3 = self.b3
-        total = Counter(net for _, _, net in pc.wires(b3))
+        total = Counter(r["net"] for r in b3.runs)   # one piece per run since Unit 11
         for net in b3.rails:
             total[net] += 1
 

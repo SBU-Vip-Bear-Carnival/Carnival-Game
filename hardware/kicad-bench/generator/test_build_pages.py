@@ -81,7 +81,7 @@ class B3Pages(unittest.TestCase):
             self.assertEqual(len(_cls(root, "wire-now")), len(wl), k)
             self.assertEqual(len(_cls(root, "wire-old")), old, k)
             self.assertEqual(len(_cls(root, "rail-now")), len(step["rails"]), k)
-            self.assertEqual(len(_cls(root, "wline")), len(wl) + len(step["rails"]), k)
+            self.assertEqual(len(_cls(root, "wline")), len(step["runs"]) + len(step["rails"]), k)
 
     def test_dots(self):
         n = len(pc._entries(self.b3))
