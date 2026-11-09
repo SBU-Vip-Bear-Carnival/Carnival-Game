@@ -320,18 +320,18 @@
 <text x="222.0" y="384.0" font-size="12" text-anchor="end">11</text>
 <text x="222.0" y="404.0" font-size="12" text-anchor="end">12</text>
 <text x="222.0" y="424.0" font-size="12" text-anchor="end">13</text>
-<line x1="260.0" y1="240.0" x2="300.0" y2="240.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="240.0" y1="280.0" x2="260.0" y2="280.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="260.0" y1="280.0" x2="260.0" y2="240.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="380.0" y1="240.0" x2="420.0" y2="240.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="240.0" x2="500.0" y2="240.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="240.0" y1="300.0" x2="460.0" y2="300.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="300.0" x2="460.0" y2="240.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="200.0" x2="420.0" y2="220.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="200.0" x2="540.0" y2="320.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="320.0" x2="240.0" y2="320.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="620.0" y1="200.0" x2="620.0" y2="220.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="240.0" x2="460.0" y2="240.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="240.0" x2="460.0" y2="300.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="300.0" x2="240.0" y2="300.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="580.0" y1="240.0" x2="620.0" y2="240.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="420.0" y1="220.0" x2="420.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="620.0" y1="220.0" x2="620.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="240.0" y1="320.0" x2="540.0" y2="320.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="540.0" y1="320.0" x2="540.0" y2="200.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="300.0" y1="240.0" x2="260.0" y2="240.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="260.0" y1="240.0" x2="260.0" y2="280.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="260.0" y1="280.0" x2="240.0" y2="280.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="380.0" y1="240.0" x2="420.0" y2="240.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="260.0" y1="240.0" x2="260.0" y2="200.0" stroke="#666666" stroke-width="2"/>
 <rect x="254.0" y="206.0" width="12.0" height="28.0" fill="#5b8fd6" stroke="#444444"/>
 <line x1="300.0" y1="240.0" x2="380.0" y2="240.0" stroke="#666666" stroke-width="2"/>
@@ -370,18 +370,18 @@
 <text x="670.0" y="274.0" font-size="12" text-anchor="start">SW7 END switch, bottom to top: 1 LIM_END1_SW · 2 GND</text>
 <text x="670.0" y="292.0" font-size="12" text-anchor="start">LIM1 loom from GIGA, top to bottom: 1 LIM_HOME1 · 2 LIM_END1 · 3 GND</text>
 <text x="670.0" y="328.0" font-size="14" text-anchor="start">Wires on the underside</text>
-<text x="670.0" y="346.0" font-size="12" text-anchor="start">1. (1,4) → (3,4)  LIM_HOME1</text>
-<text x="670.0" y="364.0" font-size="12" text-anchor="start">2. (0,6) → (1,6)  LIM_HOME1</text>
-<text x="670.0" y="382.0" font-size="12" text-anchor="start">3. (1,6) → (1,4)  LIM_HOME1</text>
-<text x="670.0" y="400.0" font-size="12" text-anchor="start">4. (7,4) → (9,4)  LIM_HOME1_SW</text>
-<text x="670.0" y="418.0" font-size="12" text-anchor="start">5. (11,4) → (13,4)  LIM_END1</text>
-<text x="670.0" y="436.0" font-size="12" text-anchor="start">6. (0,7) → (11,7)  LIM_END1</text>
-<text x="670.0" y="454.0" font-size="12" text-anchor="start">7. (11,7) → (11,4)  LIM_END1</text>
+<text x="670.0" y="346.0" font-size="12" text-anchor="start">1. (9,2) → (9,3)  GND</text>
+<text x="670.0" y="364.0" font-size="12" text-anchor="start">2. (15,2) → (15,8)  GND</text>
+<text x="670.0" y="382.0" font-size="12" text-anchor="start">3. (15,8) → (0,8)  GND</text>
+<text x="670.0" y="400.0" font-size="12" text-anchor="start">4. (19,2) → (19,3)  GND</text>
+<text x="670.0" y="418.0" font-size="12" text-anchor="start">5. (13,4) → (11,4)  LIM_END1</text>
+<text x="670.0" y="436.0" font-size="12" text-anchor="start">6. (11,4) → (11,7)  LIM_END1</text>
+<text x="670.0" y="454.0" font-size="12" text-anchor="start">7. (11,7) → (0,7)  LIM_END1</text>
 <text x="670.0" y="472.0" font-size="12" text-anchor="start">8. (17,4) → (19,4)  LIM_END1_SW</text>
-<text x="670.0" y="490.0" font-size="12" text-anchor="start">9. (9,3) → (9,2)  GND</text>
-<text x="670.0" y="508.0" font-size="12" text-anchor="start">10. (19,3) → (19,2)  GND</text>
-<text x="670.0" y="526.0" font-size="12" text-anchor="start">11. (0,8) → (15,8)  GND</text>
-<text x="670.0" y="544.0" font-size="12" text-anchor="start">12. (15,8) → (15,2)  GND</text>
+<text x="670.0" y="490.0" font-size="12" text-anchor="start">9. (3,4) → (1,4)  LIM_HOME1</text>
+<text x="670.0" y="508.0" font-size="12" text-anchor="start">10. (1,4) → (1,6)  LIM_HOME1</text>
+<text x="670.0" y="526.0" font-size="12" text-anchor="start">11. (1,6) → (0,6)  LIM_HOME1</text>
+<text x="670.0" y="544.0" font-size="12" text-anchor="start">12. (7,4) → (9,4)  LIM_HOME1_SW</text>
 <text x="670.0" y="580.0" font-size="14" text-anchor="start">Build 2: ref and loom swaps (build 1 → build 2)</text>
 <text x="670.0" y="598.0" font-size="12" text-anchor="start">C19 → C21</text>
 <text x="670.0" y="616.0" font-size="12" text-anchor="start">R9 → R11</text>

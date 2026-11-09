@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1451" height="2548" viewBox="0 0 1451 2548" font-family="Helvetica, Arial, sans-serif">
-<rect x="0" y="0" width="1451" height="2548" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1451" height="2476" viewBox="0 0 1451 2476" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1451" height="2476" fill="#ffffff"/>
 <text x="230.0" y="24.0" font-size="16" text-anchor="start">B3: Motor drivers 1 + 2 (rev E.9) · top view · 0.1 in grid · 24×18 holes</text>
 <text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 5×7 cm, drawn as 24×18 holes</text>
 <text x="230.0" y="64.0" font-size="12" text-anchor="start">Board: 5×7 cm (24×18 holes), because the design is 24×18 holes and 4×6 cm (14×20 holes, either way round) cannot hold it.</text>
@@ -494,88 +494,84 @@
 <text x="222.0" y="636.0" font-size="12" text-anchor="end">15</text>
 <text x="222.0" y="656.0" font-size="12" text-anchor="end">16</text>
 <text x="222.0" y="676.0" font-size="12" text-anchor="end">17</text>
-<line x1="400.0" y1="492.0" x2="420.0" y2="492.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="572.0" x2="380.0" y2="572.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="380.0" y1="572.0" x2="380.0" y2="632.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="640.0" y1="572.0" x2="620.0" y2="572.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="620.0" y1="572.0" x2="620.0" y2="632.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="260.0" y1="592.0" x2="240.0" y2="592.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="240.0" y1="592.0" x2="240.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="240.0" y1="672.0" x2="340.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="340.0" y1="672.0" x2="340.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="340.0" y1="612.0" x2="380.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="592.0" x2="480.0" y2="592.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="480.0" y1="592.0" x2="480.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="480.0" y1="672.0" x2="580.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="580.0" y1="672.0" x2="580.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="580.0" y1="612.0" x2="620.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="440.0" y1="572.0" x2="420.0" y2="572.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="572.0" x2="420.0" y2="612.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="680.0" y1="572.0" x2="660.0" y2="572.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="660.0" y1="572.0" x2="660.0" y2="612.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="300.0" y1="592.0" x2="300.0" y2="632.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="592.0" x2="540.0" y2="632.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="300.0" y1="452.0" x2="260.0" y2="452.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="260.0" y1="452.0" x2="260.0" y2="472.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="260.0" y1="472.0" x2="240.0" y2="472.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="240.0" y1="472.0" x2="240.0" y2="572.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="240.0" y1="572.0" x2="280.0" y2="572.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="280.0" y1="572.0" x2="280.0" y2="632.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="452.0" x2="500.0" y2="452.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="452.0" x2="500.0" y2="472.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="472.0" x2="480.0" y2="472.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="480.0" y1="472.0" x2="480.0" y2="572.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="480.0" y1="572.0" x2="520.0" y2="572.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="520.0" y1="572.0" x2="520.0" y2="632.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="320.0" y1="372.0" x2="320.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="320.0" y1="492.0" x2="300.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="560.0" y1="372.0" x2="560.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="560.0" y1="492.0" x2="540.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="300.0" y1="472.0" x2="400.0" y2="472.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="540.0" y1="472.0" x2="640.0" y2="472.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="592.0" x2="400.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="640.0" y1="592.0" x2="640.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="612.0" x2="460.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="672.0" x2="380.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="700.0" y1="612.0" x2="700.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="700.0" y1="672.0" x2="620.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="360.0" y1="632.0" x2="360.0" y2="652.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="360.0" y1="652.0" x2="400.0" y2="652.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="632.0" x2="600.0" y2="652.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="600.0" y1="652.0" x2="640.0" y2="652.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="652.0" x2="440.0" y2="652.0" stroke="#bcbd22" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="660.0" y1="652.0" x2="680.0" y2="652.0" stroke="#17becf" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="260.0" y1="492.0" x2="260.0" y2="512.0" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="500.0" y1="492.0" x2="500.0" y2="512.0" stroke="#0b5394" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="572.0" x2="460.0" y2="592.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="700.0" y1="572.0" x2="700.0" y2="592.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="400.0" y1="512.0" x2="420.0" y2="512.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="492.0" x2="420.0" y2="492.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="400.0" y1="532.0" x2="420.0" y2="532.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="400.0" y1="552.0" x2="420.0" y2="552.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="472.0" x2="460.0" y2="412.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="412.0" x2="340.0" y2="412.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="420.0" y1="432.0" x2="420.0" y2="412.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="400.0" y1="412.0" x2="400.0" y2="452.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="300.0" y1="472.0" x2="400.0" y2="472.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="300.0" y1="492.0" x2="320.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="320.0" y1="492.0" x2="320.0" y2="472.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="320.0" y1="472.0" x2="320.0" y2="372.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="300.0" y1="452.0" x2="240.0" y2="452.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="240.0" y1="452.0" x2="240.0" y2="512.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="280.0" y1="452.0" x2="280.0" y2="632.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="300.0" y1="592.0" x2="300.0" y2="632.0" stroke="#9467bd" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="300.0" y1="572.0" x2="320.0" y2="572.0" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="320.0" y1="572.0" x2="320.0" y2="632.0" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="400.0" y1="572.0" x2="380.0" y2="572.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="380.0" y1="572.0" x2="380.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="380.0" y1="612.0" x2="340.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="340.0" y1="612.0" x2="340.0" y2="632.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="400.0" y1="592.0" x2="400.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="400.0" y1="672.0" x2="420.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="400.0" y1="652.0" x2="360.0" y2="652.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="360.0" y1="652.0" x2="360.0" y2="632.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="380.0" y1="612.0" x2="380.0" y2="632.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="380.0" y1="672.0" x2="400.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="260.0" y1="452.0" x2="260.0" y2="472.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="260.0" y1="492.0" x2="260.0" y2="512.0" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="340.0" y1="632.0" x2="340.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="340.0" y1="672.0" x2="240.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="240.0" y1="672.0" x2="240.0" y2="592.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="240.0" y1="592.0" x2="260.0" y2="592.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="472.0" x2="460.0" y2="492.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="572.0" x2="460.0" y2="592.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="612.0" x2="460.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="460.0" y1="672.0" x2="420.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="420.0" y1="612.0" x2="420.0" y2="572.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="420.0" y1="572.0" x2="440.0" y2="572.0" stroke="#1f77b4" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="440.0" y1="652.0" x2="420.0" y2="652.0" stroke="#bcbd22" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="640.0" y1="492.0" x2="660.0" y2="492.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="640.0" y1="512.0" x2="660.0" y2="512.0" stroke="#e377c2" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="640.0" y1="492.0" x2="660.0" y2="492.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="640.0" y1="532.0" x2="660.0" y2="532.0" stroke="#bcbd22" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="640.0" y1="552.0" x2="660.0" y2="552.0" stroke="#17becf" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="700.0" y1="472.0" x2="700.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="700.0" y1="412.0" x2="580.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="660.0" y1="432.0" x2="660.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="640.0" y1="412.0" x2="640.0" y2="452.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="540.0" y1="472.0" x2="640.0" y2="472.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="540.0" y1="492.0" x2="560.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="560.0" y1="492.0" x2="560.0" y2="472.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="560.0" y1="472.0" x2="560.0" y2="372.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="540.0" y1="452.0" x2="480.0" y2="452.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="480.0" y1="452.0" x2="480.0" y2="512.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="520.0" y1="452.0" x2="520.0" y2="632.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="540.0" y1="592.0" x2="540.0" y2="632.0" stroke="#8c564b" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="300.0" y1="572.0" x2="320.0" y2="572.0" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="320.0" y1="572.0" x2="320.0" y2="632.0" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="540.0" y1="572.0" x2="560.0" y2="572.0" stroke="#0b5394" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="560.0" y1="572.0" x2="560.0" y2="632.0" stroke="#0b5394" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="640.0" y1="572.0" x2="620.0" y2="572.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="620.0" y1="572.0" x2="620.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="620.0" y1="612.0" x2="580.0" y2="612.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="580.0" y1="612.0" x2="580.0" y2="632.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="640.0" y1="592.0" x2="640.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="640.0" y1="672.0" x2="660.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="640.0" y1="652.0" x2="600.0" y2="652.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="600.0" y1="652.0" x2="600.0" y2="632.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="620.0" y1="612.0" x2="620.0" y2="632.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="620.0" y1="672.0" x2="640.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="500.0" y1="452.0" x2="500.0" y2="472.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="500.0" y1="492.0" x2="500.0" y2="512.0" stroke="#0b5394" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="580.0" y1="632.0" x2="580.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="580.0" y1="672.0" x2="480.0" y2="672.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="480.0" y1="672.0" x2="480.0" y2="592.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="480.0" y1="592.0" x2="500.0" y2="592.0" stroke="#8c00c8" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="700.0" y1="472.0" x2="700.0" y2="492.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="700.0" y1="572.0" x2="700.0" y2="592.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="700.0" y1="612.0" x2="700.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="700.0" y1="672.0" x2="660.0" y2="672.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="660.0" y1="612.0" x2="660.0" y2="572.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="660.0" y1="572.0" x2="680.0" y2="572.0" stroke="#2ca02c" stroke-width="3" stroke-dasharray="3 3"/>
-<line x1="680.0" y1="652.0" x2="660.0" y2="652.0" stroke="#17becf" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="492.0" x2="460.0" y2="432.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="460.0" y1="432.0" x2="420.0" y2="432.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="432.0" x2="420.0" y2="452.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="420.0" y1="452.0" x2="400.0" y2="452.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="452.0" x2="400.0" y2="412.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="412.0" x2="340.0" y2="412.0" stroke="#38761d" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="700.0" y1="492.0" x2="700.0" y2="432.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="700.0" y1="432.0" x2="660.0" y2="432.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="660.0" y1="432.0" x2="660.0" y2="452.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="660.0" y1="452.0" x2="640.0" y2="452.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="640.0" y1="452.0" x2="640.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="640.0" y1="412.0" x2="580.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
 <rect x="232.0" y="324.0" width="16.0" height="56.0" fill="#2e7d32" rx="3"/>
 <rect x="236.0" y="328.0" width="8" height="8" fill="#ffd54f"/>
 <rect x="236.0" y="368.0" width="8" height="8" fill="#dddddd"/>
@@ -690,7 +686,7 @@
 <line x1="660.0" y1="672.0" x2="660.0" y2="652.0" stroke="#666666" stroke-width="2"/>
 <circle cx="660.0" cy="672.0" r="8" fill="#e53935" stroke="#555555"/>
 <text x="240.0" y="354.4" font-size="8" text-anchor="middle" fill="#ffffff">1</text>
-<text x="414.0" y="465.3" font-size="11" text-anchor="start">U1</text>
+<text x="286.0" y="525.3" font-size="11" text-anchor="end">U1</text>
 <text x="300.0" y="584.4" font-size="8" text-anchor="middle" fill="#ffffff">1</text>
 <text x="300.0" y="564.4" font-size="8" text-anchor="middle" fill="#ffffff">2</text>
 <text x="300.0" y="544.4" font-size="8" text-anchor="middle" fill="#ffffff">3</text>
@@ -717,13 +713,13 @@
 <text x="330.0" y="634.4" font-size="8" text-anchor="middle" fill="#ffffff">3</text>
 <text x="350.0" y="634.4" font-size="8" text-anchor="middle" fill="#ffffff">4</text>
 <text x="366.0" y="665.3" font-size="11" text-anchor="end">C14</text>
-<text x="246.0" y="445.3" font-size="11" text-anchor="end">D14</text>
+<text x="246.0" y="465.3" font-size="11" text-anchor="end">D14</text>
 <text x="260.0" y="605.3" font-size="11" text-anchor="middle">R23</text>
-<text x="474.0" y="445.3" font-size="11" text-anchor="start">R17</text>
+<text x="446.0" y="465.3" font-size="11" text-anchor="end">R17</text>
 <text x="434.0" y="565.3" font-size="11" text-anchor="start">U1</text>
 <text x="426.0" y="645.3" font-size="11" text-anchor="end">R25</text>
 <text x="434.0" y="665.3" font-size="11" text-anchor="start">D16</text>
-<text x="654.0" y="465.3" font-size="11" text-anchor="start">U4</text>
+<text x="526.0" y="525.3" font-size="11" text-anchor="end">U4</text>
 <text x="540.0" y="584.4" font-size="8" text-anchor="middle" fill="#ffffff">1</text>
 <text x="540.0" y="564.4" font-size="8" text-anchor="middle" fill="#ffffff">2</text>
 <text x="540.0" y="544.4" font-size="8" text-anchor="middle" fill="#ffffff">3</text>
@@ -750,7 +746,7 @@
 <text x="570.0" y="634.4" font-size="8" text-anchor="middle" fill="#ffffff">3</text>
 <text x="590.0" y="634.4" font-size="8" text-anchor="middle" fill="#ffffff">4</text>
 <text x="606.0" y="665.3" font-size="11" text-anchor="end">C15</text>
-<text x="514.0" y="425.3" font-size="11" text-anchor="start">D15</text>
+<text x="486.0" y="465.3" font-size="11" text-anchor="end">D15</text>
 <text x="500.0" y="605.3" font-size="11" text-anchor="middle">R24</text>
 <text x="714.0" y="525.3" font-size="11" text-anchor="start">R18</text>
 <text x="714.0" y="605.3" font-size="11" text-anchor="start">D11</text>
@@ -793,89 +789,85 @@
 <text x="750.0" y="914.0" font-size="12" text-anchor="start">DRV2 loom, left to right: 1 EN2 · 2 DIR2 · 3 STEP2 · 4 +3V3 · 5 GND</text>
 <text x="750.0" y="932.0" font-size="12" text-anchor="start">U4 (U4 DIAG), : 17 DIAG2</text>
 <text x="750.0" y="968.0" font-size="14" text-anchor="start">Wires on the underside</text>
-<text x="750.0" y="986.0" font-size="12" text-anchor="start">1. (8,8) → (9,8)  M1_A2</text>
-<text x="750.0" y="1004.0" font-size="12" text-anchor="start">2. (8,9) → (9,9)  M1_A1</text>
-<text x="750.0" y="1022.0" font-size="12" text-anchor="start">3. (8,10) → (9,10)  M1_B1</text>
-<text x="750.0" y="1040.0" font-size="12" text-anchor="start">4. (8,11) → (9,11)  M1_B2</text>
-<text x="750.0" y="1058.0" font-size="12" text-anchor="start">5. (11,7) → (11,4)  VM1</text>
-<text x="750.0" y="1076.0" font-size="12" text-anchor="start">6. (11,4) → (5,4)  VM1</text>
-<text x="750.0" y="1094.0" font-size="12" text-anchor="start">7. (9,5) → (9,4)  VM1</text>
-<text x="750.0" y="1112.0" font-size="12" text-anchor="start">8. (8,4) → (8,6)  VM1</text>
-<text x="750.0" y="1130.0" font-size="12" text-anchor="start">9. (3,7) → (8,7)  GND</text>
-<text x="750.0" y="1148.0" font-size="12" text-anchor="start">10. (3,8) → (4,8)  GND</text>
-<text x="750.0" y="1166.0" font-size="12" text-anchor="start">11. (4,8) → (4,7)  GND</text>
-<text x="750.0" y="1184.0" font-size="12" text-anchor="start">12. (4,7) → (4,2)  GND</text>
-<text x="750.0" y="1202.0" font-size="12" text-anchor="start">13. (3,6) → (0,6)  EN1</text>
-<text x="750.0" y="1220.0" font-size="12" text-anchor="start">14. (0,6) → (0,9)  EN1</text>
-<text x="750.0" y="1238.0" font-size="12" text-anchor="start">15. (2,6) → (2,15)  EN1</text>
-<text x="750.0" y="1256.0" font-size="12" text-anchor="start">16. (3,13) → (3,15)  DIR1</text>
-<text x="750.0" y="1274.0" font-size="12" text-anchor="start">17. (3,12) → (4,12)  STEP1</text>
-<text x="750.0" y="1292.0" font-size="12" text-anchor="start">18. (4,12) → (4,15)  STEP1</text>
-<text x="750.0" y="1310.0" font-size="12" text-anchor="start">19. (8,12) → (7,12)  +3V3</text>
-<text x="750.0" y="1328.0" font-size="12" text-anchor="start">20. (7,12) → (7,14)  +3V3</text>
-<text x="750.0" y="1346.0" font-size="12" text-anchor="start">21. (7,14) → (5,14)  +3V3</text>
-<text x="750.0" y="1364.0" font-size="12" text-anchor="start">22. (5,14) → (5,15)  +3V3</text>
-<text x="750.0" y="1382.0" font-size="12" text-anchor="start">23. (8,13) → (8,17)  GND</text>
-<text x="750.0" y="1400.0" font-size="12" text-anchor="start">24. (8,17) → (9,17)  GND</text>
-<text x="750.0" y="1418.0" font-size="12" text-anchor="start">25. (8,16) → (6,16)  GND</text>
-<text x="750.0" y="1436.0" font-size="12" text-anchor="start">26. (6,16) → (6,15)  GND</text>
-<text x="750.0" y="1454.0" font-size="12" text-anchor="start">27. (7,14) → (7,15)  +3V3</text>
-<text x="750.0" y="1472.0" font-size="12" text-anchor="start">28. (7,17) → (8,17)  GND</text>
-<text x="750.0" y="1490.0" font-size="12" text-anchor="start">29. (1,6) → (1,7)  EN1</text>
-<text x="750.0" y="1508.0" font-size="12" text-anchor="start">30. (1,8) → (1,9)  LED_EN1</text>
-<text x="750.0" y="1526.0" font-size="12" text-anchor="start">31. (5,15) → (5,17)  +3V3</text>
-<text x="750.0" y="1544.0" font-size="12" text-anchor="start">32. (5,17) → (0,17)  +3V3</text>
-<text x="750.0" y="1562.0" font-size="12" text-anchor="start">33. (0,17) → (0,13)  +3V3</text>
-<text x="750.0" y="1580.0" font-size="12" text-anchor="start">34. (0,13) → (1,13)  +3V3</text>
-<text x="750.0" y="1598.0" font-size="12" text-anchor="start">35. (11,7) → (11,8)  VM1</text>
-<text x="750.0" y="1616.0" font-size="12" text-anchor="start">36. (11,12) → (11,13)  LED_VM1</text>
-<text x="750.0" y="1634.0" font-size="12" text-anchor="start">37. (11,14) → (11,17)  GND</text>
-<text x="750.0" y="1652.0" font-size="12" text-anchor="start">38. (11,17) → (9,17)  GND</text>
-<text x="750.0" y="1670.0" font-size="12" text-anchor="start">39. (9,14) → (9,12)  DIAG1</text>
-<text x="750.0" y="1688.0" font-size="12" text-anchor="start">40. (9,12) → (10,12)  DIAG1</text>
-<text x="750.0" y="1706.0" font-size="12" text-anchor="start">41. (10,16) → (9,16)  LED_DIAG1</text>
-<text x="750.0" y="1724.0" font-size="12" text-anchor="start">42. (20,8) → (21,8)  M2_A2</text>
-<text x="750.0" y="1742.0" font-size="12" text-anchor="start">43. (20,9) → (21,9)  M2_A1</text>
-<text x="750.0" y="1760.0" font-size="12" text-anchor="start">44. (20,10) → (21,10)  M2_B1</text>
-<text x="750.0" y="1778.0" font-size="12" text-anchor="start">45. (20,11) → (21,11)  M2_B2</text>
-<text x="750.0" y="1796.0" font-size="12" text-anchor="start">46. (23,7) → (23,4)  VM2</text>
-<text x="750.0" y="1814.0" font-size="12" text-anchor="start">47. (23,4) → (17,4)  VM2</text>
-<text x="750.0" y="1832.0" font-size="12" text-anchor="start">48. (21,5) → (21,4)  VM2</text>
-<text x="750.0" y="1850.0" font-size="12" text-anchor="start">49. (20,4) → (20,6)  VM2</text>
-<text x="750.0" y="1868.0" font-size="12" text-anchor="start">50. (15,7) → (20,7)  GND</text>
-<text x="750.0" y="1886.0" font-size="12" text-anchor="start">51. (15,8) → (16,8)  GND</text>
-<text x="750.0" y="1904.0" font-size="12" text-anchor="start">52. (16,8) → (16,7)  GND</text>
-<text x="750.0" y="1922.0" font-size="12" text-anchor="start">53. (16,7) → (16,2)  GND</text>
-<text x="750.0" y="1940.0" font-size="12" text-anchor="start">54. (15,6) → (12,6)  EN2</text>
-<text x="750.0" y="1958.0" font-size="12" text-anchor="start">55. (12,6) → (12,9)  EN2</text>
-<text x="750.0" y="1976.0" font-size="12" text-anchor="start">56. (14,6) → (14,15)  EN2</text>
-<text x="750.0" y="1994.0" font-size="12" text-anchor="start">57. (15,13) → (15,15)  DIR2</text>
-<text x="750.0" y="2012.0" font-size="12" text-anchor="start">58. (15,12) → (16,12)  STEP2</text>
-<text x="750.0" y="2030.0" font-size="12" text-anchor="start">59. (16,12) → (16,15)  STEP2</text>
-<text x="750.0" y="2048.0" font-size="12" text-anchor="start">60. (20,12) → (19,12)  +3V3</text>
-<text x="750.0" y="2066.0" font-size="12" text-anchor="start">61. (19,12) → (19,14)  +3V3</text>
-<text x="750.0" y="2084.0" font-size="12" text-anchor="start">62. (19,14) → (17,14)  +3V3</text>
-<text x="750.0" y="2102.0" font-size="12" text-anchor="start">63. (17,14) → (17,15)  +3V3</text>
-<text x="750.0" y="2120.0" font-size="12" text-anchor="start">64. (20,13) → (20,17)  GND</text>
-<text x="750.0" y="2138.0" font-size="12" text-anchor="start">65. (20,17) → (21,17)  GND</text>
-<text x="750.0" y="2156.0" font-size="12" text-anchor="start">66. (20,16) → (18,16)  GND</text>
-<text x="750.0" y="2174.0" font-size="12" text-anchor="start">67. (18,16) → (18,15)  GND</text>
-<text x="750.0" y="2192.0" font-size="12" text-anchor="start">68. (19,14) → (19,15)  +3V3</text>
-<text x="750.0" y="2210.0" font-size="12" text-anchor="start">69. (19,17) → (20,17)  GND</text>
-<text x="750.0" y="2228.0" font-size="12" text-anchor="start">70. (13,6) → (13,7)  EN2</text>
-<text x="750.0" y="2246.0" font-size="12" text-anchor="start">71. (13,8) → (13,9)  LED_EN2</text>
-<text x="750.0" y="2264.0" font-size="12" text-anchor="start">72. (17,15) → (17,17)  +3V3</text>
-<text x="750.0" y="2282.0" font-size="12" text-anchor="start">73. (17,17) → (12,17)  +3V3</text>
-<text x="750.0" y="2300.0" font-size="12" text-anchor="start">74. (12,17) → (12,13)  +3V3</text>
-<text x="750.0" y="2318.0" font-size="12" text-anchor="start">75. (12,13) → (13,13)  +3V3</text>
-<text x="750.0" y="2336.0" font-size="12" text-anchor="start">76. (23,7) → (23,8)  VM2</text>
-<text x="750.0" y="2354.0" font-size="12" text-anchor="start">77. (23,12) → (23,13)  LED_VM2</text>
-<text x="750.0" y="2372.0" font-size="12" text-anchor="start">78. (23,14) → (23,17)  GND</text>
-<text x="750.0" y="2390.0" font-size="12" text-anchor="start">79. (23,17) → (21,17)  GND</text>
-<text x="750.0" y="2408.0" font-size="12" text-anchor="start">80. (21,14) → (21,12)  DIAG2</text>
-<text x="750.0" y="2426.0" font-size="12" text-anchor="start">81. (21,12) → (22,12)  DIAG2</text>
-<text x="750.0" y="2444.0" font-size="12" text-anchor="start">82. (22,16) → (21,16)  LED_DIAG2</text>
-<text x="1435.0" y="2490.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
-<text x="1435.0" y="2510.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
-<text x="1435.0" y="2530.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
+<text x="750.0" y="986.0" font-size="12" text-anchor="start">1. (8,12) → (7,12)  +3V3</text>
+<text x="750.0" y="1004.0" font-size="12" text-anchor="start">2. (7,12) → (7,15)  +3V3</text>
+<text x="750.0" y="1022.0" font-size="12" text-anchor="start">3. (20,12) → (19,12)  +3V3</text>
+<text x="750.0" y="1040.0" font-size="12" text-anchor="start">4. (19,12) → (19,15)  +3V3</text>
+<text x="750.0" y="1058.0" font-size="12" text-anchor="start">5. (1,13) → (0,13)  +3V3</text>
+<text x="750.0" y="1076.0" font-size="12" text-anchor="start">6. (0,13) → (0,17)  +3V3</text>
+<text x="750.0" y="1094.0" font-size="12" text-anchor="start">7. (0,17) → (5,17)  +3V3</text>
+<text x="750.0" y="1112.0" font-size="12" text-anchor="start">8. (5,17) → (5,14)  +3V3</text>
+<text x="750.0" y="1130.0" font-size="12" text-anchor="start">9. (5,14) → (7,14)  +3V3</text>
+<text x="750.0" y="1148.0" font-size="12" text-anchor="start">10. (13,13) → (12,13)  +3V3</text>
+<text x="750.0" y="1166.0" font-size="12" text-anchor="start">11. (12,13) → (12,17)  +3V3</text>
+<text x="750.0" y="1184.0" font-size="12" text-anchor="start">12. (12,17) → (17,17)  +3V3</text>
+<text x="750.0" y="1202.0" font-size="12" text-anchor="start">13. (17,17) → (17,14)  +3V3</text>
+<text x="750.0" y="1220.0" font-size="12" text-anchor="start">14. (17,14) → (19,14)  +3V3</text>
+<text x="750.0" y="1238.0" font-size="12" text-anchor="start">15. (10,12) → (9,12)  DIAG1</text>
+<text x="750.0" y="1256.0" font-size="12" text-anchor="start">16. (9,12) → (9,14)  DIAG1</text>
+<text x="750.0" y="1274.0" font-size="12" text-anchor="start">17. (22,12) → (21,12)  DIAG2</text>
+<text x="750.0" y="1292.0" font-size="12" text-anchor="start">18. (21,12) → (21,14)  DIAG2</text>
+<text x="750.0" y="1310.0" font-size="12" text-anchor="start">19. (3,13) → (3,15)  DIR1</text>
+<text x="750.0" y="1328.0" font-size="12" text-anchor="start">20. (15,13) → (15,15)  DIR2</text>
+<text x="750.0" y="1346.0" font-size="12" text-anchor="start">21. (3,6) → (1,6)  EN1</text>
+<text x="750.0" y="1364.0" font-size="12" text-anchor="start">22. (1,6) → (1,7)  EN1</text>
+<text x="750.0" y="1382.0" font-size="12" text-anchor="start">23. (1,7) → (0,7)  EN1</text>
+<text x="750.0" y="1400.0" font-size="12" text-anchor="start">24. (0,7) → (0,12)  EN1</text>
+<text x="750.0" y="1418.0" font-size="12" text-anchor="start">25. (0,12) → (2,12)  EN1</text>
+<text x="750.0" y="1436.0" font-size="12" text-anchor="start">26. (2,12) → (2,15)  EN1</text>
+<text x="750.0" y="1454.0" font-size="12" text-anchor="start">27. (15,6) → (13,6)  EN2</text>
+<text x="750.0" y="1472.0" font-size="12" text-anchor="start">28. (13,6) → (13,7)  EN2</text>
+<text x="750.0" y="1490.0" font-size="12" text-anchor="start">29. (13,7) → (12,7)  EN2</text>
+<text x="750.0" y="1508.0" font-size="12" text-anchor="start">30. (12,7) → (12,12)  EN2</text>
+<text x="750.0" y="1526.0" font-size="12" text-anchor="start">31. (12,12) → (14,12)  EN2</text>
+<text x="750.0" y="1544.0" font-size="12" text-anchor="start">32. (14,12) → (14,15)  EN2</text>
+<text x="750.0" y="1562.0" font-size="12" text-anchor="start">33. (4,2) → (4,8)  GND</text>
+<text x="750.0" y="1580.0" font-size="12" text-anchor="start">34. (4,8) → (3,8)  GND</text>
+<text x="750.0" y="1598.0" font-size="12" text-anchor="start">35. (16,2) → (16,8)  GND</text>
+<text x="750.0" y="1616.0" font-size="12" text-anchor="start">36. (16,8) → (15,8)  GND</text>
+<text x="750.0" y="1634.0" font-size="12" text-anchor="start">37. (3,7) → (8,7)  GND</text>
+<text x="750.0" y="1652.0" font-size="12" text-anchor="start">38. (15,7) → (20,7)  GND</text>
+<text x="750.0" y="1670.0" font-size="12" text-anchor="start">39. (8,13) → (8,17)  GND</text>
+<text x="750.0" y="1688.0" font-size="12" text-anchor="start">40. (20,13) → (20,17)  GND</text>
+<text x="750.0" y="1706.0" font-size="12" text-anchor="start">41. (11,14) → (11,17)  GND</text>
+<text x="750.0" y="1724.0" font-size="12" text-anchor="start">42. (11,17) → (7,17)  GND</text>
+<text x="750.0" y="1742.0" font-size="12" text-anchor="start">43. (23,14) → (23,17)  GND</text>
+<text x="750.0" y="1760.0" font-size="12" text-anchor="start">44. (23,17) → (19,17)  GND</text>
+<text x="750.0" y="1778.0" font-size="12" text-anchor="start">45. (6,15) → (6,16)  GND</text>
+<text x="750.0" y="1796.0" font-size="12" text-anchor="start">46. (6,16) → (8,16)  GND</text>
+<text x="750.0" y="1814.0" font-size="12" text-anchor="start">47. (18,15) → (18,16)  GND</text>
+<text x="750.0" y="1832.0" font-size="12" text-anchor="start">48. (18,16) → (20,16)  GND</text>
+<text x="750.0" y="1850.0" font-size="12" text-anchor="start">49. (9,16) → (10,16)  LED_DIAG1</text>
+<text x="750.0" y="1868.0" font-size="12" text-anchor="start">50. (21,16) → (22,16)  LED_DIAG2</text>
+<text x="750.0" y="1886.0" font-size="12" text-anchor="start">51. (1,8) → (1,9)  LED_EN1</text>
+<text x="750.0" y="1904.0" font-size="12" text-anchor="start">52. (13,8) → (13,9)  LED_EN2</text>
+<text x="750.0" y="1922.0" font-size="12" text-anchor="start">53. (11,12) → (11,13)  LED_VM1</text>
+<text x="750.0" y="1940.0" font-size="12" text-anchor="start">54. (23,12) → (23,13)  LED_VM2</text>
+<text x="750.0" y="1958.0" font-size="12" text-anchor="start">55. (8,9) → (9,9)  M1_A1</text>
+<text x="750.0" y="1976.0" font-size="12" text-anchor="start">56. (8,8) → (9,8)  M1_A2</text>
+<text x="750.0" y="1994.0" font-size="12" text-anchor="start">57. (8,10) → (9,10)  M1_B1</text>
+<text x="750.0" y="2012.0" font-size="12" text-anchor="start">58. (8,11) → (9,11)  M1_B2</text>
+<text x="750.0" y="2030.0" font-size="12" text-anchor="start">59. (20,9) → (21,9)  M2_A1</text>
+<text x="750.0" y="2048.0" font-size="12" text-anchor="start">60. (20,8) → (21,8)  M2_A2</text>
+<text x="750.0" y="2066.0" font-size="12" text-anchor="start">61. (20,10) → (21,10)  M2_B1</text>
+<text x="750.0" y="2084.0" font-size="12" text-anchor="start">62. (20,11) → (21,11)  M2_B2</text>
+<text x="750.0" y="2102.0" font-size="12" text-anchor="start">63. (3,12) → (4,12)  STEP1</text>
+<text x="750.0" y="2120.0" font-size="12" text-anchor="start">64. (4,12) → (4,15)  STEP1</text>
+<text x="750.0" y="2138.0" font-size="12" text-anchor="start">65. (15,12) → (16,12)  STEP2</text>
+<text x="750.0" y="2156.0" font-size="12" text-anchor="start">66. (16,12) → (16,15)  STEP2</text>
+<text x="750.0" y="2174.0" font-size="12" text-anchor="start">67. (11,8) → (11,5)  VM1</text>
+<text x="750.0" y="2192.0" font-size="12" text-anchor="start">68. (11,5) → (9,5)  VM1</text>
+<text x="750.0" y="2210.0" font-size="12" text-anchor="start">69. (9,5) → (9,6)  VM1</text>
+<text x="750.0" y="2228.0" font-size="12" text-anchor="start">70. (9,6) → (8,6)  VM1</text>
+<text x="750.0" y="2246.0" font-size="12" text-anchor="start">71. (8,6) → (8,4)  VM1</text>
+<text x="750.0" y="2264.0" font-size="12" text-anchor="start">72. (8,4) → (5,4)  VM1</text>
+<text x="750.0" y="2282.0" font-size="12" text-anchor="start">73. (23,8) → (23,5)  VM2</text>
+<text x="750.0" y="2300.0" font-size="12" text-anchor="start">74. (23,5) → (21,5)  VM2</text>
+<text x="750.0" y="2318.0" font-size="12" text-anchor="start">75. (21,5) → (21,6)  VM2</text>
+<text x="750.0" y="2336.0" font-size="12" text-anchor="start">76. (21,6) → (20,6)  VM2</text>
+<text x="750.0" y="2354.0" font-size="12" text-anchor="start">77. (20,6) → (20,4)  VM2</text>
+<text x="750.0" y="2372.0" font-size="12" text-anchor="start">78. (20,4) → (17,4)  VM2</text>
+<text x="1435.0" y="2418.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
+<text x="1435.0" y="2438.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
+<text x="1435.0" y="2458.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
 </svg>

@@ -323,3 +323,11 @@ One PDF per board, LEGO style: a cover with the finished board, the parts list a
     python3 gen_build_steps.py "$HOME/Downloads/Carnival build steps B3" --only B3
 
 The steps come from the same `perf_bN.py` board files as the layouts, so a booklet can't drift from its drawing.
+
+## Underside wires are routed (Unit 11)
+
+The `b.run(...)` calls in `perf_bN.py` are the connectivity spec: they say which pins join. `trace_opt.py` re-cuts those runs into the fewest bent wires, with at most 2 wires in any hole and never more total length than the hand layout. The drawings and booklets show the routed wires, not the hand-written ones.
+
+Each wire in the booklet is one bent wire, cut to length, bent along the drawn path and soldered at every dot its line lists.
+
+To see the numbers, run `python3 trace_report.py` from `hardware/kicad-bench/generator`.
