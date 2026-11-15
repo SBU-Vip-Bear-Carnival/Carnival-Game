@@ -48,10 +48,10 @@ class TraceReport(unittest.TestCase):
         b3 = [r for r in self.rows if r.startswith("| B3 | ")]
         self.assertEqual(len(b3), 1, "\n".join(self.lines))
         row = b3[0]
-        self.assertTrue(row.startswith("| B3 | 82 → "), row)
+        self.assertTrue(row.startswith("| B3 | 83 → "), row)
         cells = [c.strip() for c in row.strip("|").split("|")]
         before = [c.split("→")[0].strip() for c in cells[1:]]
-        self.assertEqual(before, ["82", "82", "180", "3", "6", "0"], row)
+        self.assertEqual(before, ["83", "83", "181", "3", "6", "0"], row)
 
     def test_totals_line(self):
         totals = [ln for ln in self.lines if ln.startswith("total pieces: ")]

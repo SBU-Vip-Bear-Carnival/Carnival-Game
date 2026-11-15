@@ -262,7 +262,7 @@ class Board:
         self.items.append({"type": "socket", "ref": ref, "kind": kind, "title": title,
                            "cells": flat})
 
-    def header(self, x, y, loom=None, part=None, part_pins=None, d="r", kind="F", title=""):
+    def header(self, x, y, loom=None, part=None, part_pins=None, d="r", kind="F", title="", step=None):
         """A header. Give exactly one of loom= (signals from LOOMS) or part= + part_pins=."""
         if (loom is None) == (part is None):
             raise ValueError("header needs exactly one of loom= or part=")
@@ -272,7 +272,7 @@ class Board:
             if not part_pins:
                 raise ValueError("part= header needs part_pins=")
             n = len(part_pins)
-        step = 2 if kind == "SCREW" else 1
+        step = step or (2 if kind == "SCREW" else 1)
         dx, dy = DIRS[d]
         pos = [(x + k * step * dx, y + k * step * dy) for k in range(n)]
         self.items.append({"type": "header", "loom": loom, "part": part,

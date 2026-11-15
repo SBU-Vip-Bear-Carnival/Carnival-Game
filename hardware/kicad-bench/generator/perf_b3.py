@@ -16,7 +16,7 @@ BUILD_NOTE = (
     "Driver 1 is the left half (U1, motor M1), driver 2 the right half (U4, motor M2): same layout, "
     "12 holes apart. Thick wire (20 AWG solid, or two 22 AWG side by side) for: the +12V and GND rails, "
     "every VM run, the four coil runs to each motor header, and the GND run from the module's GND pin "
-    "along row 7 and up column 4 (16) to the GND rail. No diodes: JP3/JP4 are plain wire links in the old D3/D4 holes, so check + and − on the 12V screw terminal before first power (backwards 12V kills both TMC2209s); never connect or disconnect a motor with power on. Optional TVS: P6KE18A, band toward VM, add later, in the empty holes (11,7)–(11,2) and (23,7)–(23,2). C1/C5 + leg in row 4. Press each TMC2209 into its sockets with EN "
+    "along row 7 and up column 4 (16) to the GND rail. No diodes: JP3/JP4 are plain wire links in the old D3/D4 holes, so check + and − on the 12V screw terminal before first power (backwards 12V kills both TMC2209s); never connect or disconnect a motor with power on. Optional TVS: P6KE18A, band toward VM, add later, in the empty holes (11,7)–(11,2) and (23,7)–(22,2) ((23,2) now holds the GND link). C1/C5 + leg in row 4. Press each TMC2209 into its sockets with EN "
     "and VM (printed on the module) over the top holes, row 6. If they don't line up, stop. Motor plug "
     "order is A2 · A1 · B1 · B2 from the top: a plug made for the old driver board (A1 · A2 · B1 · B2) "
     "runs the motor backwards, so swap its first two pins. DIAG is optional: a female-to-male jumper "
@@ -25,10 +25,11 @@ BUILD_NOTE = (
     "dark. A glow means the module pulls EN down against the 10k (R21/R22), so tell Lionel."
 )
 
-b = Board("B3", DESIGN, TITLE, 24, 18, {"+12V": (0, 0, 21), "GND": (2, 0, 23)}, build_note=BUILD_NOTE)
+b = Board("B3", DESIGN, TITLE, 24, 18, {"+12V": (0, 0, 23), "GND": (2, 0, 23)}, build_note=BUILD_NOTE)
 
-# 12V in: +12V on row 0, GND on row 2 (step 2 for the screw terminal)
-b.header(0, 0, loom="PWR12_B3", d="d", kind="SCREW", title="12V in")
+# 12V in: screw terminal on the right edge: + (23,0) on row 0, GND (23,1) linked to row 2
+b.header(23, 0, loom="PWR12_B3", d="d", kind="SCREW", step=1, title="12V in")
+b.run("GND", [(23, 1), (23, 2)])  # terminal GND pin to the end of the GND rail
 
 # ---- driver 1 (left) ----
 b.socket2("U1", {(3, 6): "8", (8, 6): "9", (3, 7): "7", (8, 7): "10", (3, 8): "6", (8, 8): "11", (3, 9): "5", (8, 9): "12", (3, 10): "4", (8, 10): "13", (3, 11): "3", (8, 11): "14", (3, 12): "2", (8, 12): "15", (3, 13): "1", (8, 13): "16"}, title="U1")

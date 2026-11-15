@@ -61,7 +61,7 @@ class TestB3(unittest.TestCase):
     def test_b3_first_step(self):
         b3, step = self.b3, self.steps[0]
         names = [it.get("ref") or it.get("loom") or it.get("part") for it in (b3.items[i] for i in step["items"])]
-        self.assertEqual(names, ["PWR12_B3", "DRV1", "U1", "M1", "U1"])
+        self.assertEqual(names, ["DRV1", "U1", "M1", "U1", "DRV2"])
         gnd = self.steps[7]
         self.assertEqual(gnd["rails"], ["GND"])
         self.assertLessEqual(len(gnd["runs"]) + len(gnd["rails"]), bs.WIRE_CAP)
@@ -164,9 +164,9 @@ class TestB3(unittest.TestCase):
         self.assertEqual(trace_opt.trace_errors(self.b3, spec=spec), [])
 
     def test_b3_holes_pinned(self):
-        # rev E.9: 98 holes (D5/D6 holes gone, JP3/JP4 in the D3/D4 holes); re-pinned 2026-11-09
+        # rev E.9 holes; re-pinned 2026-11-14 (12V terminal on the right edge)
         digest = hashlib.sha256(repr(sorted(pc.holes(self.b3).items(), key=lambda kv: kv[0])).encode()).hexdigest()
-        self.assertEqual(digest, "ad449b9025a9de9fa9f1c5b0355f835ce89428d8813eb03801d9ff834f355cba")
+        self.assertEqual(digest, "2413fdfe106a2a74727ad7382cd8d0b29e514680e99ad146c4f6886726c4cba2")
 
     def test_checker_unchanged(self):
         out = subprocess.run([sys.executable, "check_perfboards.py"], cwd=HERE, capture_output=True, text=True)
