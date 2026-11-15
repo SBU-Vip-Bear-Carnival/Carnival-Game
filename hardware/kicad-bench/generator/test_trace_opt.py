@@ -133,6 +133,12 @@ class TestRealBoards(unittest.TestCase):
             with self.subTest(hole=p):
                 self.assertLessEqual(c[p], 2)
 
+    def test_b3_terminal_right_edge(self):
+        b3 = [b for b in routed().values() if b.id == "B3"][0]
+        term = [h for h in b3.items if h["type"] == "header" and h["loom"] == "PWR12_B3"][0]
+        self.assertEqual(term["pos"], [(23, 0), (23, 1)])
+        self.assertEqual(b3.rails["+12V"], (0, 0, 23))
+
 
 class TestInvariance(unittest.TestCase):
     def test_property_split_shuffle(self):
