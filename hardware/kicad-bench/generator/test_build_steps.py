@@ -153,6 +153,10 @@ class TestB3(unittest.TestCase):
         self.assertEqual([sorted(c[0] for c in g) for g in cells], [[3] * 8, [8] * 8])
         self.assertEqual(bs.strip_cells(b3.items[diag]), [[(9, 14)]])
 
+    def test_screw_terminal_pitch_follows_step(self):
+        texts = [r["text"] for r in bs.parts_list(self.b3, self.steps)]
+        self.assertIn("2-pin screw terminal (0.1 in / 2.54 mm)", texts)
+
     def test_parts_list_b3(self):
         rows = bs.parts_list(self.b3, self.steps)
         self.assertEqual(len(rows), 19)
