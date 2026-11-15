@@ -425,7 +425,8 @@ def box_rows(board, step):
             elif hk == "M":
                 text = f"male header 1×{n}"
             else:
-                text = f"{n}-pin screw terminal (0.2 in / 5.08 mm)"
+                (x0, y0), (x1, y1) = it["pos"][:2]
+                text = f"{n}-pin screw terminal ({'0.2 in / 5.08' if abs(x1 - x0) + abs(y1 - y0) == 2 else '0.1 in / 2.54'} mm)"
             rows.append(_row("header", 1, text, pc._header_name(it), polar, [i], "", hk, n, None))
 
     for net in step.get("rails", []):
