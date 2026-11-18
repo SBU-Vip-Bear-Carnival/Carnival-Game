@@ -20,8 +20,8 @@ def giga_sym():
        "SERIAL1 -> MP3",("R18","D0/RX0"),("R17","D1/TX0"),None,
        "LED DATA",("R5","D13"),("R6","D12"),None,
        "DEBUG LEDS",("H15","D34"),("H17","D36")]
-    R=["TRACK 1 DRIVER",("H34","D53"),("H32","D51"),("H31","D50"),None,
-       "TRACK 2 DRIVER",("H30","D49"),("H28","D47"),("H14","D33"),None,
+    R=["TRACK 1 DRIVER",("H34","D53"),("H32","D51"),("H25","D44"),None,
+       "TRACK 2 DRIVER",("H30","D49"),("H28","D47"),("H27","D46"),None,
        "LIMIT SWITCHES",("H6","D25"),("H4","D23"),("H10","D29"),("H8","D27"),None,
        "BUTTONS",("H24","D43"),("H22","D41"),("H20","D39"),("H18","D37"),("H16","D35"),None,
        "LCD (4-bit)",("H3","D22"),("H5","D24"),("H7","D26"),("H9","D28"),("H11","D30"),("H13","D32")]
@@ -122,7 +122,7 @@ def giga():
     P("carnival:GIGA_R1_Used","A1","Arduino GIGA R1 WiFi",x,y,conns={
         "L11":"pwr:+12V^","L7":"~~~pwr:+3V3^","L9":"pwr:GND",
         "L12":"PLATE1","L13":"PLATE2","L14":"VSENSE","R18":"UART1_RX","R17":"UART1_TX","R5":"STRIP_DIN","R6":"STRIP2_DIN",
-        "H34":"STEP1","H32":"DIR1","H31":"EN1","H30":"STEP2","H28":"DIR2","H14":"EN2",
+        "H34":"STEP1","H32":"DIR1","H25":"EN1","H30":"STEP2","H28":"DIR2","H27":"EN2",
         "H6":"LIM_HOME1","H4":"LIM_END1","H10":"LIM_HOME2","H8":"LIM_END2",
         "H24":"BTN_FORWARD","H22":"BTN_STOP","H20":"BTN_SLOWER","H18":"BTN_FASTER","H16":"BTN_REVERSE",
         "H15":"STATUS","H17":"FAULT","H3":"LCD_RS","H5":"LCD_E","H7":"LCD_D4","H9":"LCD_D5","H11":"LCD_D6","H13":"LCD_D7"},lab=(0,-46.99,""))
@@ -326,7 +326,7 @@ def controls():
     T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,411.48)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.9)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.10)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -340,7 +340,8 @@ def header():
       "Rev E.6 (2026-10-06): 19 protection caps C9-C27 on the rails, drivers, MP3, LCD, limit and button lines. Why each one: page 2 (WHY THE CAPS).\n"
       "Rev E.7 (2026-11-03): driver DIAG LEDs on page 12: DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22. EN1 moved D31 -> D50: D31 (PJ_3) is dead on the bench GIGA.\n"
       "Rev E.8 (2026-11-04): EN1 / EN2 green LEDs back (D14 / D15, 1k R23 / R24); all driver lights on the motor-driver board.\n"
-      "Rev E.9 (2026-11-08): no diodes on hand. D3/D4 are wire links JP3/JP4; the P6KE18A clamps D5/D6 are gone (optional, add later).",15.24,31.75)
+      "Rev E.9 (2026-11-08): no diodes on hand. D3/D4 are wire links JP3/JP4; the P6KE18A clamps D5/D6 are gone (optional, add later).\n"
+      "Rev E.10 (2026-11-17): EN1 D50 -> D44, EN2 D33 -> D46 (D33/D50 read LOW from a grounded EN wire, re-test showed them fine; dead GIGA pins: D10, D31, D52).",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
@@ -364,7 +365,7 @@ def build(OUT):
         sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-11-03"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.9",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.10",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -376,7 +377,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.9",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.10",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":

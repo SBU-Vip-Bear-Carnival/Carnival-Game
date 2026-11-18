@@ -20,8 +20,8 @@ KB = os.path.dirname(HERE)                                  # hardware/kicad-ben
 LAYOUTS = os.path.abspath(os.path.join(KB, "..", "perfboard", "layouts"))
 FULL = os.path.join(KB, "full", "carnival_full.pdf")
 CLEAN = os.path.join(KB, "clean", "carnival_clean.pdf")
-EVERYTHING = "Carnival Game schematics rev E.9 - everything.pdf"
-BOARDS = "Carnival Game perfboards rev E.9.pdf"
+EVERYTHING = "Carnival Game schematics rev E.10 - everything.pdf"
+BOARDS = "Carnival Game perfboards rev E.10.pdf"
 
 
 def board_svgs():

@@ -7,7 +7,7 @@ from pypdf import PdfReader, PdfWriter, PageObject, Transformation
 from pypdf.generic import RectangleObject
 HERE=os.path.dirname(os.path.abspath(__file__)); BASE=os.path.dirname(HERE)
 FULL=os.path.join(BASE,"full","carnival_full.pdf"); CLEAN=os.path.join(BASE,"clean","carnival_clean.pdf")
-EVERYTHING="Carnival Game schematics rev E.9 - everything.pdf"; BOARDS="Carnival Game perfboards rev E.9.pdf"
+EVERYTHING="Carnival Game schematics rev E.10 - everything.pdf"; BOARDS="Carnival Game perfboards rev E.10.pdf"
 # clean/ is multi-page: page 1 = overview, pages 2-12 = one block each (order of PAGES in gen_clean.py)
 NAMES=["01 Power input","02 Motor driver 1","03 Motor driver 2","04 Motors and limit switches","05 Buttons",
        "06 LCD","07 LED strips","08 Pressure plates","09 Audio","10 GIGA pins","11 Troubleshooting LEDs"]

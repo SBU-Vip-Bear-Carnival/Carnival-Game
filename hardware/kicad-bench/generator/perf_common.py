@@ -806,7 +806,7 @@ def _draw(boards):
         add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
     # title block and notes (outline labels are notes too: they are not drawn on the board)
-    text(ML, 24, f"{b.design}: {b.title} (rev E.9) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
+    text(ML, 24, f"{b.design}: {b.title} (rev E.10) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
     for ln in notes:

@@ -50,7 +50,7 @@ class TestRevE9Schematics(unittest.TestCase):
             os.path.join(KB, "full", "carnival_full.kicad_sch"),
             os.path.join(KB, "clean", "carnival_clean.kicad_sch"),
         ):
-            self.assertIn('(rev "E.9")', read(path), path)
+            self.assertIn('(rev "E.10")', read(path), path)
 
     def test_no_diode_symbols(self):
         for path in (
@@ -63,7 +63,7 @@ class TestRevE9Schematics(unittest.TestCase):
 
     def test_everything_pdf_exists(self):
         self.assertTrue(os.path.isfile(os.path.join(
-            KB, "exports", "Carnival Game schematics rev E.9 - everything.pdf")))
+            KB, "exports", "Carnival Game schematics rev E.10 - everything.pdf")))
 
 
 if __name__ == "__main__":
