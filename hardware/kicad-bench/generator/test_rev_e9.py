@@ -22,8 +22,12 @@ class TestRevE9Nets(unittest.TestCase):
         with open(os.path.join(HERE, "expected_full.json"), encoding="utf-8") as f:
             cls.nets = json.load(f)
 
-    def test_72_nets(self):
-        self.assertEqual(len(self.nets), 72)
+    def test_74_nets(self):
+        self.assertEqual(len(self.nets), 74)
+
+    def test_tmc_uart(self):   # rev E.11: GIGA TX1 (D18) / TX2 (D16) -> each driver's PDN_UART (pin 5), write-only, no resistor
+        self.assertEqual(self.nets["PDN_UART1"], ["A1.R23", "U1.5"])
+        self.assertEqual(self.nets["PDN_UART2"], ["A1.R21", "U4.5"])
 
     def test_no_removed_diode_pins(self):
         for net, members in self.nets.items():
@@ -50,7 +54,7 @@ class TestRevE9Schematics(unittest.TestCase):
             os.path.join(KB, "full", "carnival_full.kicad_sch"),
             os.path.join(KB, "clean", "carnival_clean.kicad_sch"),
         ):
-            self.assertIn('(rev "E.10")', read(path), path)
+            self.assertIn('(rev "E.11")', read(path), path)
 
     def test_no_diode_symbols(self):
         for path in (
@@ -63,7 +67,7 @@ class TestRevE9Schematics(unittest.TestCase):
 
     def test_everything_pdf_exists(self):
         self.assertTrue(os.path.isfile(os.path.join(
-            KB, "exports", "Carnival Game schematics rev E.10 - everything.pdf")))
+            KB, "exports", "Carnival Game schematics rev E.11 - everything.pdf")))
 
 
 if __name__ == "__main__":
