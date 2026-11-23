@@ -21,6 +21,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 with open(os.path.join(HERE, "expected_full.json"), encoding="utf-8") as _fh:
     NETS = json.load(_fh)
+# rev E.11: PDN_UART1/2 are flying Dupont wires GIGA TX1/TX2 -> each driver's RX pin. B3 has no free path
+# for a loom pin there (the U1/U4 RX holes are walled in by the EN/STEP/DIR/GND runs), so the boards don't carry them.
+for _n in ("PDN_UART1", "PDN_UART2"):
+    NETS.pop(_n)
 
 
 def _reverse(nets):
@@ -806,7 +810,7 @@ def _draw(boards):
         add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}"{extra}>{html.escape(s)}</text>')
 
     # title block and notes (outline labels are notes too: they are not drawn on the board)
-    text(ML, 24, f"{b.design}: {b.title} (rev E.10) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
+    text(ML, 24, f"{b.design}: {b.title} (rev E.11) · top view · 0.1 in grid · {b.w}×{b.h} holes", 16)
     text(ML, 44, f"Stock: {stock_name}, drawn as {bw}×{bh} holes")
     line = 64
     for ln in notes:

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1451" height="2476" viewBox="0 0 1451 2476" font-family="Helvetica, Arial, sans-serif">
-<rect x="0" y="0" width="1451" height="2476" fill="#ffffff"/>
-<text x="230.0" y="24.0" font-size="16" text-anchor="start">B3: Motor drivers 1 + 2 (rev E.9) · top view · 0.1 in grid · 24×18 holes</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1451" height="2494" viewBox="0 0 1451 2494" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1451" height="2494" fill="#ffffff"/>
+<text x="230.0" y="24.0" font-size="16" text-anchor="start">B3: Motor drivers 1 + 2 (rev E.11) · top view · 0.1 in grid · 24×18 holes</text>
 <text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 5×7 cm, drawn as 24×18 holes</text>
 <text x="230.0" y="64.0" font-size="12" text-anchor="start">Board: 5×7 cm (24×18 holes), because the design is 24×18 holes and 4×6 cm (14×20 holes, either way round) cannot hold it.</text>
 <text x="230.0" y="82.0" font-size="12" text-anchor="start">Note: Driver 1 is the left half (U1, motor M1), driver 2 the right half (U4, motor M2): same layout, 12 holes apart. Thick wire</text>
@@ -8,12 +8,12 @@
 <text x="230.0" y="118.0" font-size="12" text-anchor="start">the GND run from the module&#x27;s GND pin along row 7 and up column 4 (16) to the GND rail. No diodes: JP3/JP4 are plain wire links in</text>
 <text x="230.0" y="136.0" font-size="12" text-anchor="start">the old D3/D4 holes, so check + and − on the 12V screw terminal before first power (backwards 12V kills both TMC2209s); never</text>
 <text x="230.0" y="154.0" font-size="12" text-anchor="start">connect or disconnect a motor with power on. Optional TVS: P6KE18A, band toward VM, add later, in the empty holes (11,7)–(11,2)</text>
-<text x="230.0" y="172.0" font-size="12" text-anchor="start">and (23,7)–(23,2). C1/C5 + leg in row 4. Press each TMC2209 into its sockets with EN and VM (printed on the module) over the top</text>
-<text x="230.0" y="190.0" font-size="12" text-anchor="start">holes, row 6. If they don&#x27;t line up, stop. Motor plug order is A2 · A1 · B1 · B2 from the top: a plug made for the old driver</text>
-<text x="230.0" y="208.0" font-size="12" text-anchor="start">board (A1 · A2 · B1 · B2) runs the motor backwards, so swap its first two pins. DIAG is optional: a female-to-male jumper from the</text>
-<text x="230.0" y="226.0" font-size="12" text-anchor="start">module&#x27;s DIAG pin into the 1-hole socket marked U1 DIAG (U4 DIAG). With no jumper, the red LED stays dark. Check before trusting</text>
-<text x="230.0" y="244.0" font-size="12" text-anchor="start">EN: with the GIGA&#x27;s RESET held, the green LED must stay dark. A glow means the module pulls EN down against the 10k (R21/R22), so</text>
-<text x="230.0" y="262.0" font-size="12" text-anchor="start">tell Lionel.</text>
+<text x="230.0" y="172.0" font-size="12" text-anchor="start">and (23,7)–(22,2) ((23,2) now holds the GND link). C1/C5 + leg in row 4. Press each TMC2209 into its sockets with EN and VM</text>
+<text x="230.0" y="190.0" font-size="12" text-anchor="start">(printed on the module) over the top holes, row 6. If they don&#x27;t line up, stop. Motor plug order is A2 · A1 · B1 · B2 from the</text>
+<text x="230.0" y="208.0" font-size="12" text-anchor="start">top: a plug made for the old driver board (A1 · A2 · B1 · B2) runs the motor backwards, so swap its first two pins. DIAG is</text>
+<text x="230.0" y="226.0" font-size="12" text-anchor="start">optional: a female-to-male jumper from the module&#x27;s DIAG pin into the 1-hole socket marked U1 DIAG (U4 DIAG). With no jumper, the</text>
+<text x="230.0" y="244.0" font-size="12" text-anchor="start">red LED stays dark. Check before trusting EN: with the GIGA&#x27;s RESET held, the green LED must stay dark. A glow means the module</text>
+<text x="230.0" y="262.0" font-size="12" text-anchor="start">pulls EN down against the 10k (R21/R22), so tell Lionel.</text>
 <text x="230.0" y="280.0" font-size="12" text-anchor="start">Coloured lines are wires on the underside; flip the board and left/right swap.</text>
 <rect x="230.0" y="322.0" width="480" height="360" fill="#f3e3c3" stroke="#b8a27a" stroke-width="2"/>
 <circle cx="240.0" cy="332.0" r="3" fill="#9e9e9e"/>
@@ -448,7 +448,7 @@
 <circle cx="660.0" cy="672.0" r="3" fill="#9e9e9e"/>
 <circle cx="680.0" cy="672.0" r="3" fill="#9e9e9e"/>
 <circle cx="700.0" cy="672.0" r="3" fill="#9e9e9e"/>
-<rect x="232.0" y="326.0" width="436" height="12" fill="#eb7800" fill-opacity="0.35"/>
+<rect x="232.0" y="326.0" width="476" height="12" fill="#eb7800" fill-opacity="0.35"/>
 <text x="190.0" y="336.0" font-size="12" text-anchor="end">+12V rail (rails team)</text>
 <rect x="232.0" y="366.0" width="476" height="12" fill="#000000" fill-opacity="0.35"/>
 <text x="190.0" y="376.0" font-size="12" text-anchor="end">GND rail (rails team)</text>
@@ -526,6 +526,7 @@
 <line x1="480.0" y1="472.0" x2="480.0" y2="572.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="480.0" y1="572.0" x2="520.0" y2="572.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="520.0" y1="572.0" x2="520.0" y2="632.0" stroke="#7f7f7f" stroke-width="3" stroke-dasharray="3 3"/>
+<line x1="700.0" y1="352.0" x2="700.0" y2="372.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="320.0" y1="372.0" x2="320.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="320.0" y1="492.0" x2="300.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="560.0" y1="372.0" x2="560.0" y2="492.0" stroke="#000000" stroke-width="3" stroke-dasharray="3 3"/>
@@ -572,9 +573,9 @@
 <line x1="660.0" y1="452.0" x2="640.0" y2="452.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="640.0" y1="452.0" x2="640.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
 <line x1="640.0" y1="412.0" x2="580.0" y2="412.0" stroke="#741b47" stroke-width="3" stroke-dasharray="3 3"/>
-<rect x="232.0" y="324.0" width="16.0" height="56.0" fill="#2e7d32" rx="3"/>
-<rect x="236.0" y="328.0" width="8" height="8" fill="#ffd54f"/>
-<rect x="236.0" y="368.0" width="8" height="8" fill="#dddddd"/>
+<rect x="692.0" y="324.0" width="16.0" height="36.0" fill="#2e7d32" rx="3"/>
+<rect x="696.0" y="328.0" width="8" height="8" fill="#ffd54f"/>
+<rect x="696.0" y="348.0" width="8" height="8" fill="#dddddd"/>
 <rect x="292.0" y="444.0" width="116.0" height="156.0" fill="#222222" rx="3"/>
 <rect x="296.0" y="588.0" width="8" height="8" fill="#ffd54f"/>
 <rect x="296.0" y="568.0" width="8" height="8" fill="#dddddd"/>
@@ -685,7 +686,6 @@
 <rect x="674.0" y="578.0" width="12.0" height="68.0" fill="#e8c99b" stroke="#444444"/>
 <line x1="660.0" y1="672.0" x2="660.0" y2="652.0" stroke="#666666" stroke-width="2"/>
 <circle cx="660.0" cy="672.0" r="8" fill="#e53935" stroke="#555555"/>
-<text x="240.0" y="354.4" font-size="8" text-anchor="middle" fill="#ffffff">1</text>
 <text x="286.0" y="525.3" font-size="11" text-anchor="end">U1</text>
 <text x="300.0" y="584.4" font-size="8" text-anchor="middle" fill="#ffffff">1</text>
 <text x="300.0" y="564.4" font-size="8" text-anchor="middle" fill="#ffffff">2</text>
@@ -821,53 +821,54 @@
 <text x="750.0" y="1508.0" font-size="12" text-anchor="start">30. (12,7) → (12,12)  EN2</text>
 <text x="750.0" y="1526.0" font-size="12" text-anchor="start">31. (12,12) → (14,12)  EN2</text>
 <text x="750.0" y="1544.0" font-size="12" text-anchor="start">32. (14,12) → (14,15)  EN2</text>
-<text x="750.0" y="1562.0" font-size="12" text-anchor="start">33. (4,2) → (4,8)  GND</text>
-<text x="750.0" y="1580.0" font-size="12" text-anchor="start">34. (4,8) → (3,8)  GND</text>
-<text x="750.0" y="1598.0" font-size="12" text-anchor="start">35. (16,2) → (16,8)  GND</text>
-<text x="750.0" y="1616.0" font-size="12" text-anchor="start">36. (16,8) → (15,8)  GND</text>
-<text x="750.0" y="1634.0" font-size="12" text-anchor="start">37. (3,7) → (8,7)  GND</text>
-<text x="750.0" y="1652.0" font-size="12" text-anchor="start">38. (15,7) → (20,7)  GND</text>
-<text x="750.0" y="1670.0" font-size="12" text-anchor="start">39. (8,13) → (8,17)  GND</text>
-<text x="750.0" y="1688.0" font-size="12" text-anchor="start">40. (20,13) → (20,17)  GND</text>
-<text x="750.0" y="1706.0" font-size="12" text-anchor="start">41. (11,14) → (11,17)  GND</text>
-<text x="750.0" y="1724.0" font-size="12" text-anchor="start">42. (11,17) → (7,17)  GND</text>
-<text x="750.0" y="1742.0" font-size="12" text-anchor="start">43. (23,14) → (23,17)  GND</text>
-<text x="750.0" y="1760.0" font-size="12" text-anchor="start">44. (23,17) → (19,17)  GND</text>
-<text x="750.0" y="1778.0" font-size="12" text-anchor="start">45. (6,15) → (6,16)  GND</text>
-<text x="750.0" y="1796.0" font-size="12" text-anchor="start">46. (6,16) → (8,16)  GND</text>
-<text x="750.0" y="1814.0" font-size="12" text-anchor="start">47. (18,15) → (18,16)  GND</text>
-<text x="750.0" y="1832.0" font-size="12" text-anchor="start">48. (18,16) → (20,16)  GND</text>
-<text x="750.0" y="1850.0" font-size="12" text-anchor="start">49. (9,16) → (10,16)  LED_DIAG1</text>
-<text x="750.0" y="1868.0" font-size="12" text-anchor="start">50. (21,16) → (22,16)  LED_DIAG2</text>
-<text x="750.0" y="1886.0" font-size="12" text-anchor="start">51. (1,8) → (1,9)  LED_EN1</text>
-<text x="750.0" y="1904.0" font-size="12" text-anchor="start">52. (13,8) → (13,9)  LED_EN2</text>
-<text x="750.0" y="1922.0" font-size="12" text-anchor="start">53. (11,12) → (11,13)  LED_VM1</text>
-<text x="750.0" y="1940.0" font-size="12" text-anchor="start">54. (23,12) → (23,13)  LED_VM2</text>
-<text x="750.0" y="1958.0" font-size="12" text-anchor="start">55. (8,9) → (9,9)  M1_A1</text>
-<text x="750.0" y="1976.0" font-size="12" text-anchor="start">56. (8,8) → (9,8)  M1_A2</text>
-<text x="750.0" y="1994.0" font-size="12" text-anchor="start">57. (8,10) → (9,10)  M1_B1</text>
-<text x="750.0" y="2012.0" font-size="12" text-anchor="start">58. (8,11) → (9,11)  M1_B2</text>
-<text x="750.0" y="2030.0" font-size="12" text-anchor="start">59. (20,9) → (21,9)  M2_A1</text>
-<text x="750.0" y="2048.0" font-size="12" text-anchor="start">60. (20,8) → (21,8)  M2_A2</text>
-<text x="750.0" y="2066.0" font-size="12" text-anchor="start">61. (20,10) → (21,10)  M2_B1</text>
-<text x="750.0" y="2084.0" font-size="12" text-anchor="start">62. (20,11) → (21,11)  M2_B2</text>
-<text x="750.0" y="2102.0" font-size="12" text-anchor="start">63. (3,12) → (4,12)  STEP1</text>
-<text x="750.0" y="2120.0" font-size="12" text-anchor="start">64. (4,12) → (4,15)  STEP1</text>
-<text x="750.0" y="2138.0" font-size="12" text-anchor="start">65. (15,12) → (16,12)  STEP2</text>
-<text x="750.0" y="2156.0" font-size="12" text-anchor="start">66. (16,12) → (16,15)  STEP2</text>
-<text x="750.0" y="2174.0" font-size="12" text-anchor="start">67. (11,8) → (11,5)  VM1</text>
-<text x="750.0" y="2192.0" font-size="12" text-anchor="start">68. (11,5) → (9,5)  VM1</text>
-<text x="750.0" y="2210.0" font-size="12" text-anchor="start">69. (9,5) → (9,6)  VM1</text>
-<text x="750.0" y="2228.0" font-size="12" text-anchor="start">70. (9,6) → (8,6)  VM1</text>
-<text x="750.0" y="2246.0" font-size="12" text-anchor="start">71. (8,6) → (8,4)  VM1</text>
-<text x="750.0" y="2264.0" font-size="12" text-anchor="start">72. (8,4) → (5,4)  VM1</text>
-<text x="750.0" y="2282.0" font-size="12" text-anchor="start">73. (23,8) → (23,5)  VM2</text>
-<text x="750.0" y="2300.0" font-size="12" text-anchor="start">74. (23,5) → (21,5)  VM2</text>
-<text x="750.0" y="2318.0" font-size="12" text-anchor="start">75. (21,5) → (21,6)  VM2</text>
-<text x="750.0" y="2336.0" font-size="12" text-anchor="start">76. (21,6) → (20,6)  VM2</text>
-<text x="750.0" y="2354.0" font-size="12" text-anchor="start">77. (20,6) → (20,4)  VM2</text>
-<text x="750.0" y="2372.0" font-size="12" text-anchor="start">78. (20,4) → (17,4)  VM2</text>
-<text x="1435.0" y="2418.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
-<text x="1435.0" y="2438.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
-<text x="1435.0" y="2458.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
+<text x="750.0" y="1562.0" font-size="12" text-anchor="start">33. (23,1) → (23,2)  GND</text>
+<text x="750.0" y="1580.0" font-size="12" text-anchor="start">34. (4,2) → (4,8)  GND</text>
+<text x="750.0" y="1598.0" font-size="12" text-anchor="start">35. (4,8) → (3,8)  GND</text>
+<text x="750.0" y="1616.0" font-size="12" text-anchor="start">36. (16,2) → (16,8)  GND</text>
+<text x="750.0" y="1634.0" font-size="12" text-anchor="start">37. (16,8) → (15,8)  GND</text>
+<text x="750.0" y="1652.0" font-size="12" text-anchor="start">38. (3,7) → (8,7)  GND</text>
+<text x="750.0" y="1670.0" font-size="12" text-anchor="start">39. (15,7) → (20,7)  GND</text>
+<text x="750.0" y="1688.0" font-size="12" text-anchor="start">40. (8,13) → (8,17)  GND</text>
+<text x="750.0" y="1706.0" font-size="12" text-anchor="start">41. (20,13) → (20,17)  GND</text>
+<text x="750.0" y="1724.0" font-size="12" text-anchor="start">42. (11,14) → (11,17)  GND</text>
+<text x="750.0" y="1742.0" font-size="12" text-anchor="start">43. (11,17) → (7,17)  GND</text>
+<text x="750.0" y="1760.0" font-size="12" text-anchor="start">44. (23,14) → (23,17)  GND</text>
+<text x="750.0" y="1778.0" font-size="12" text-anchor="start">45. (23,17) → (19,17)  GND</text>
+<text x="750.0" y="1796.0" font-size="12" text-anchor="start">46. (6,15) → (6,16)  GND</text>
+<text x="750.0" y="1814.0" font-size="12" text-anchor="start">47. (6,16) → (8,16)  GND</text>
+<text x="750.0" y="1832.0" font-size="12" text-anchor="start">48. (18,15) → (18,16)  GND</text>
+<text x="750.0" y="1850.0" font-size="12" text-anchor="start">49. (18,16) → (20,16)  GND</text>
+<text x="750.0" y="1868.0" font-size="12" text-anchor="start">50. (9,16) → (10,16)  LED_DIAG1</text>
+<text x="750.0" y="1886.0" font-size="12" text-anchor="start">51. (21,16) → (22,16)  LED_DIAG2</text>
+<text x="750.0" y="1904.0" font-size="12" text-anchor="start">52. (1,8) → (1,9)  LED_EN1</text>
+<text x="750.0" y="1922.0" font-size="12" text-anchor="start">53. (13,8) → (13,9)  LED_EN2</text>
+<text x="750.0" y="1940.0" font-size="12" text-anchor="start">54. (11,12) → (11,13)  LED_VM1</text>
+<text x="750.0" y="1958.0" font-size="12" text-anchor="start">55. (23,12) → (23,13)  LED_VM2</text>
+<text x="750.0" y="1976.0" font-size="12" text-anchor="start">56. (8,9) → (9,9)  M1_A1</text>
+<text x="750.0" y="1994.0" font-size="12" text-anchor="start">57. (8,8) → (9,8)  M1_A2</text>
+<text x="750.0" y="2012.0" font-size="12" text-anchor="start">58. (8,10) → (9,10)  M1_B1</text>
+<text x="750.0" y="2030.0" font-size="12" text-anchor="start">59. (8,11) → (9,11)  M1_B2</text>
+<text x="750.0" y="2048.0" font-size="12" text-anchor="start">60. (20,9) → (21,9)  M2_A1</text>
+<text x="750.0" y="2066.0" font-size="12" text-anchor="start">61. (20,8) → (21,8)  M2_A2</text>
+<text x="750.0" y="2084.0" font-size="12" text-anchor="start">62. (20,10) → (21,10)  M2_B1</text>
+<text x="750.0" y="2102.0" font-size="12" text-anchor="start">63. (20,11) → (21,11)  M2_B2</text>
+<text x="750.0" y="2120.0" font-size="12" text-anchor="start">64. (3,12) → (4,12)  STEP1</text>
+<text x="750.0" y="2138.0" font-size="12" text-anchor="start">65. (4,12) → (4,15)  STEP1</text>
+<text x="750.0" y="2156.0" font-size="12" text-anchor="start">66. (15,12) → (16,12)  STEP2</text>
+<text x="750.0" y="2174.0" font-size="12" text-anchor="start">67. (16,12) → (16,15)  STEP2</text>
+<text x="750.0" y="2192.0" font-size="12" text-anchor="start">68. (11,8) → (11,5)  VM1</text>
+<text x="750.0" y="2210.0" font-size="12" text-anchor="start">69. (11,5) → (9,5)  VM1</text>
+<text x="750.0" y="2228.0" font-size="12" text-anchor="start">70. (9,5) → (9,6)  VM1</text>
+<text x="750.0" y="2246.0" font-size="12" text-anchor="start">71. (9,6) → (8,6)  VM1</text>
+<text x="750.0" y="2264.0" font-size="12" text-anchor="start">72. (8,6) → (8,4)  VM1</text>
+<text x="750.0" y="2282.0" font-size="12" text-anchor="start">73. (8,4) → (5,4)  VM1</text>
+<text x="750.0" y="2300.0" font-size="12" text-anchor="start">74. (23,8) → (23,5)  VM2</text>
+<text x="750.0" y="2318.0" font-size="12" text-anchor="start">75. (23,5) → (21,5)  VM2</text>
+<text x="750.0" y="2336.0" font-size="12" text-anchor="start">76. (21,5) → (21,6)  VM2</text>
+<text x="750.0" y="2354.0" font-size="12" text-anchor="start">77. (21,6) → (20,6)  VM2</text>
+<text x="750.0" y="2372.0" font-size="12" text-anchor="start">78. (20,6) → (20,4)  VM2</text>
+<text x="750.0" y="2390.0" font-size="12" text-anchor="start">79. (20,4) → (17,4)  VM2</text>
+<text x="1435.0" y="2436.0" font-size="14" text-anchor="end">Designed by Lionel Weng</text>
+<text x="1435.0" y="2456.0" font-size="14" text-anchor="end">VIP Bear Carnival</text>
+<text x="1435.0" y="2476.0" font-size="14" text-anchor="end">Director: Dr. Chan</text>
 </svg>

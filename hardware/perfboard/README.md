@@ -197,6 +197,7 @@ R18, D11, C15, U4 socket, motor M2)**
 - [ ] R17 → D10 anode
 - [ ] **+3V3:** U1 **VIO** pin, C14
 - [ ] Signal edge: U1 STEP ← **D53**, DIR ← **D51**, EN ← **D44** (track 2: D49, D47, D46)
+- [ ] Rev E.11 motor current over UART: one flying Dupont wire from GIGA **D18 (TX1)** to U1 **RX** (4th pin from EN, PDN_UART) (track 2: **D16 (TX2)** to U4 RX). Write-only, no resistor. B3 has no free path for it, so it is not on the layout drawing.
 - [ ] motor header → U1 **A1, A2, B1, B2** (coil A = black + green, coil B = red + blue)
 - [ ] fit C1 and C12 **right next to** the VM pin, with short leads; that's where they do their job
 

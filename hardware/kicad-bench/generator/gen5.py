@@ -160,6 +160,7 @@ def build(OUT,order=None):
     for n,d,r,sw in (("LIM_HOME1","D25","R9","SW6"),("LIM_END1","D23","R10","SW7"),("LIM_HOME2","D29","R11","SW8"),("LIM_END2","D27","R12","SW9")):
         N(n,A(d),(r,"1"),("C"+str(19+int(r[1:])-9),"1")); N(n+"_SW",(r,"2"),(sw,"2"))   # wired NC (confirmed 2026-10-02): signal on NC, C to GND
     N("EN1",A("D44"),("U1","8"),("R21","1"),("D14","1")); N("EN2",A("D46"),("U4","8"),("R22","1"),("D15","1"))
+    N("PDN_UART1",A("D18/TX1"),("U1","5")); N("PDN_UART2",A("D16/TX2"),("U4","5"))   # rev E.11: TX1 / TX2 -> driver RX = PDN_UART (write-only, no resistor)
     N("DIAG1",("U1","17"),("R25","1")); N("DIAG2",("U4","17"),("R26","1"))
     for r,_,d,_,_,ln in DLEDS: N(ln,(r,"2"),(d,"2"))
     N("VSENSE",A("A2/D78"),("R6","2"),("R7","1"))
@@ -204,6 +205,7 @@ def build(OUT,order=None):
             "SAFETY: one plug. PSU -> power switch -> resettable fuse (resets itself after power-off) -> 1N5822 (wrong-polarity brick blocked) -> +12V, P6KE15A clamps spikes.\n"
             "+12V -> 100k -> A2 -> 10k -> GND lets the firmware see a weak brick (divides by 11: a wrong 24 V brick still only puts 2.2 V on A2).\n"
             "EN on D44/D46 so the firmware powers the motors down when idle. 1k in series on the limit-switch lines and the MP3 TX line protects the GIGA pins.\n"
+            "MOTOR CURRENT (rev E.11): GIGA D18 (TX1) -> driver 1 RX (PDN_UART), D16 (TX2) -> driver 2 RX (PDN_UART), one wire each, write-only, no resistor. Firmware sets current + spreadCycle over UART; the Vref pot is ignored. TX unused.\n"
             "+3V3 comes from the GIGA's own 3V3 pin (drivers' logic + plates + nothing else, under 10 mA). Plug/unplug motor leads only with the power OFF.\n"
             "LED STRIPS: strip 1 data D13 -> 330R -> DIN, strip 2 data D12 -> 330R -> DIN. Both strips take +5V from the buck (never the GIGA 5V pin), 1000uF across each strip's input.\n"
             "Two strips share the 5 V buck: at brightness 120 / 29 LEDs each it is fine; full white on long strips can exceed the buck's 3 A.\n"
@@ -235,7 +237,7 @@ def build(OUT,order=None):
             x0,y0=330.2+col*27.94,26.67+row*4.445+0.9     # a short drawn swatch (graphic line, not a wire)
             sh.items.append(f'(polyline (pts (xy {x0-5.08:.2f} {y0:.2f}) (xy {x0-1.27:.2f} {y0:.2f})) (stroke (width 0.6) (type default) (color {r} {gc_} {b} 1)) (uuid {K.U()}))')
     sh.date="2026-11-03"
-    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.10",c1="Rev E.10: EN1 D50->D44, EN2 D33->D46 (dead pins); Rev E.9: no diodes on the drivers (D3/D4 -> wire links JP3/JP4, D5/D6 removed); Rev E.8: EN1/EN2 green LEDs back (D14/D15, R23/R24); E.7: DIAG LEDs + EN pull-ups; EN1 D31 -> D50")
+    sh.write("carnival_full.kicad_sch","Full wiring diagram",1,rev="E.11",c1="Rev E.11: D18/D16 -> driver RX (PDN_UART), current set by UART; Rev E.10: EN1 D50->D44, EN2 D33->D46 (dead pins); Rev E.9: no diodes on the drivers (D3/D4 -> wire links JP3/JP4, D5/D6 removed); Rev E.8: EN1/EN2 green LEDs back (D14/D15, R23/R24); E.7: DIAG LEDs + EN pull-ups; EN1 D31 -> D50")
     finish(OUT,"carnival_full")
     json.dump({n:sorted(f"{r}.{p}" for r,p in v if not r.startswith("#")) for n,v in D.nets.items()},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"expected_full.json"),"w"),indent=1)
     return fails

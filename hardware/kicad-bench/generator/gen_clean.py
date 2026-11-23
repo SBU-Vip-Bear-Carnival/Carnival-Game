@@ -20,8 +20,8 @@ def giga_sym():
        "SERIAL1 -> MP3",("R18","D0/RX0"),("R17","D1/TX0"),None,
        "LED DATA",("R5","D13"),("R6","D12"),None,
        "DEBUG LEDS",("H15","D34"),("H17","D36")]
-    R=["TRACK 1 DRIVER",("H34","D53"),("H32","D51"),("H25","D44"),None,
-       "TRACK 2 DRIVER",("H30","D49"),("H28","D47"),("H27","D46"),None,
+    R=["TRACK 1 DRIVER",("H34","D53"),("H32","D51"),("H25","D44"),("R23","D18/TX1"),None,
+       "TRACK 2 DRIVER",("H30","D49"),("H28","D47"),("H27","D46"),("R21","D16/TX2"),None,
        "LIMIT SWITCHES",("H6","D25"),("H4","D23"),("H10","D29"),("H8","D27"),None,
        "BUTTONS",("H24","D43"),("H22","D41"),("H20","D39"),("H18","D37"),("H16","D35"),None,
        "LCD (4-bit)",("H3","D22"),("H5","D24"),("H7","D26"),("H9","D28"),("H11","D30"),("H13","D32")]
@@ -122,7 +122,7 @@ def giga():
     P("carnival:GIGA_R1_Used","A1","Arduino GIGA R1 WiFi",x,y,conns={
         "L11":"pwr:+12V^","L7":"~~~pwr:+3V3^","L9":"pwr:GND",
         "L12":"PLATE1","L13":"PLATE2","L14":"VSENSE","R18":"UART1_RX","R17":"UART1_TX","R5":"STRIP_DIN","R6":"STRIP2_DIN",
-        "H34":"STEP1","H32":"DIR1","H25":"EN1","H30":"STEP2","H28":"DIR2","H27":"EN2",
+        "H34":"STEP1","H32":"DIR1","H25":"EN1","R23":"PDN_UART1","R21":"PDN_UART2","H30":"STEP2","H28":"DIR2","H27":"EN2",
         "H6":"LIM_HOME1","H4":"LIM_END1","H10":"LIM_HOME2","H8":"LIM_END2",
         "H24":"BTN_FORWARD","H22":"BTN_STOP","H20":"BTN_SLOWER","H18":"BTN_FASTER","H16":"BTN_REVERSE",
         "H15":"STATUS","H17":"FAULT","H3":"LCD_RS","H5":"LCD_E","H7":"LCD_D4","H9":"LCD_D5","H11":"LCD_D6","H13":"LCD_D7"},lab=(0,-46.99,""))
@@ -172,7 +172,7 @@ def driver(t):
     if t==1: BOX(215.9,43.18,447.04,142.24,"MOTOR DRIVER 1 (TMC2209, Track 1) (no diodes: JP3 wire link)")
     else: BOX(449.58,43.18,584.2,142.24,"MOTOR DRIVER 2 (TMC2209, Track 2)")
     P("carnival:TMC2209_Module",u,f"TMC2209 driver {t}",xd,yd,conns={
-        "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":"NC","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":f"DIAG{t}","18":"NC","19":"NC",
+        "8":f"EN{t}","7":"pwr:GND","6":"pwr:GND","5":f"PDN_UART{t}","4":"NC","3":"NC","2":f"STEP{t}","1":f"DIR{t}","17":f"DIAG{t}","18":"NC","19":"NC",
         "10":"~~~~~pwr:GND","11":f"M{t}_A2","12":f"M{t}_A1","13":f"M{t}_B1","14":f"M{t}_B2","15":"pwr:+3V3","16":"pwr:GNDv"},lab=(0,-25.4,""))
     vm=pt(u,"9"); yr=yd-30.48
     W(vm,(xd+17.78,vm[1]),(xd+17.78,yr),(xd+77.47,yr))
@@ -188,11 +188,11 @@ def driver(t):
     if t==2:
         T("JP4 / C5: same as driver 1 (a wire link, no diode),\nsee page 3.",xd+25.4,yd-5.08,1.27,True)
         T("C13 100nF on VM2: fast spikes.\nC15 100nF on +3V3 at VIO: logic\ndecoupling. See page 2 (WHY THE CAPS).",xd+45.72,yd+12.7)
-        T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",xd-22.86,yd+30.48)
+        T("EN low = driver on (firmware drives EN2). MS1, MS2 -> GND: 1/8 microstep.\nRX (PDN_UART) <- GIGA TX1 D18 / TX2 D16: firmware sets current + spreadCycle over UART; the Vref pot is ignored.\nTX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",xd-22.86,yd+30.48)
     else:
         T("WHY THESE 3 PARTS (per driver)",342.9,50.8,1.5,True)
         T(WHY,342.9,55.88)
-        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nCurrent set on the Vref pot. RX / TX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",342.9,88.9)
+        T("EN low = driver on (firmware drives EN1 / EN2). MS1, MS2 -> GND: 1/8 microstep.\nRX (PDN_UART) <- GIGA TX1 D18 / TX2 D16: firmware sets current +\nspreadCycle over UART; the Vref pot is ignored.\nTX / CLK / INDEX not used. DIAG (pin 17) = red LED on page 12.",342.9,83.82)
         T("C12 100nF on VM1: fast spikes the 100uF is too slow for (C1 stays the bulk cap).\nC14 100nF on +3V3 at VIO: logic decoupling. See page 2 (WHY THE CAPS).",342.9,99.06)
 
 WHY=("Pushing the carriage by hand turns the motor into a generator; its voltage flows back\n"
@@ -326,7 +326,7 @@ def controls():
     T("Pressed = LOW. Pins 43 / 41 / 39 / 37 / 35 confirmed 2026-09-30.\nC23-C27 100nF on each button line: debounce + ESD (people touch these buttons).",426.72,411.48)
 
 def header():
-    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.10)",15.24,13.97,3.0,True)
+    T("CARNIVAL GAME - CLEAN SCHEMATIC (rev E.11)",15.24,13.97,3.0,True)
     T("Same parts, refs and connections as the full wiring diagram (full/), drawn the conventional way: each subsystem on its own page, "
       "the GIGA in the middle with only the pins in use.\n"
       "Wires join only inside a page. Between pages, a GLOBAL LABEL is the connection: every label with the same name is the same wire. "
@@ -341,7 +341,8 @@ def header():
       "Rev E.7 (2026-11-03): driver DIAG LEDs on page 12: DIAG1 / DIAG2 red, and the EN pull-ups R21 / R22. EN1 moved D31 -> D50: D31 (PJ_3) is dead on the bench GIGA.\n"
       "Rev E.8 (2026-11-04): EN1 / EN2 green LEDs back (D14 / D15, 1k R23 / R24); all driver lights on the motor-driver board.\n"
       "Rev E.9 (2026-11-08): no diodes on hand. D3/D4 are wire links JP3/JP4; the P6KE18A clamps D5/D6 are gone (optional, add later).\n"
-      "Rev E.10 (2026-11-17): EN1 D50 -> D44, EN2 D33 -> D46 (D33/D50 read LOW from a grounded EN wire, re-test showed them fine; dead GIGA pins: D10, D31, D52).",15.24,31.75)
+      "Rev E.10 (2026-11-17): EN1 D50 -> D44, EN2 D33 -> D46 (D33/D50 read LOW from a grounded EN wire, re-test showed them fine; dead GIGA pins: D10, D31, D52).\n"
+      "Rev E.11 (2026-11-23): GIGA D18 (TX1) / D16 (TX2) -> driver 1 / 2 RX (PDN_UART), no resistor: firmware sets motor current + spreadCycle over UART, the Vref pot is ignored.",15.24,31.75)
 
 PAGES=[("power","Power input & protection",power),("driver1","Motor driver 1",lambda: driver(1)),("driver2","Motor driver 2",lambda: driver(2)),
        ("motors","Motors + limit switches",motors),("buttons","Buttons",controls),("lcd","LCD 16x2",lcd),("leds","LED strips",leds),
@@ -365,7 +366,7 @@ def build(OUT):
         sh=Sheet(f"/{root}/{su}"); sh.uuid=str(uuid.uuid4()); sh.tail=""; sh.paper="A4"; sh.date="2026-11-03"
         BOXES.clear(); fn(); bx=BOXES[0]
         sh.items=shift(sh.items,12.7-bx[1],15.24-bx[2])
-        sh.write(f"{name}.kicad_sch",title,n,rev="E.10",c1=f"Clean schematic, page {n}: {title}")
+        sh.write(f"{name}.kicad_sch",title,n,rev="E.11",c1=f"Clean schematic, page {n}: {title}")
         rs.items.append(f'(sheet (at {x:.2f} {y:.2f}) (size {w:.2f} {hh:.2f}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.25) (type solid)) (fill (color 255 255 225 1)) (uuid "{su}")'
             f'(property "Sheetname" "{n}  {title}" (at {x:.2f} {y-0.7:.2f} 0) (effects (font (size 1.8 1.8) (bold yes)) (justify left bottom)))'
             f'(property "Sheetfile" "{name}.kicad_sch" (at {x:.2f} {y+hh+0.6:.2f} 0) (effects (font (size 1.27 1.27)) (justify left top)))'
@@ -377,7 +378,7 @@ def build(OUT):
     for a,b in arrows:
         sh.items.append(f'(polyline (pts (xy {a[0]:.2f} {a[1]:.2f}) (xy {b[0]:.2f} {b[1]:.2f})) (stroke (width 0.4) (type default) (color 80 80 80 1)) (uuid {U()}))')
     T("+12V / +5V / +3V3 / GND come from page 2 (Power) and reach every page as power symbols.",20.32,262.89,1.5)
-    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.10",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
+    rs.write(f"{PROJ}.kicad_sch","Clean schematic - overview",1,rev="E.11",c1="Clean schematic: same nets as the full wiring diagram, joined by name")
     open(os.path.join(OUT,f"{PROJ}.kicad_pro"),"w").write(json.dumps({"meta":{"filename":f"{PROJ}.kicad_pro","version":1}},indent=2))
 
 if __name__=="__main__":

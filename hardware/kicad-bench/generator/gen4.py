@@ -231,7 +231,7 @@ def full(OUT):
     drv.text("THE GIGA TALKS TO THE DRIVER (STEP, DIR); THE DRIVER TALKS TO THE MOTOR (A1 A2 B1 B2).\n"
              "Drawn as the real StepStick, top view: EN MS1 MS2 RX TX CLK STEP DIR down the left, VM GND A2 A1 B1 B2 VIO GND down the right,\n"
              "DIAG INDEX VREF pads on top. Left pin numbers are BTT's header order (DIR = 1 ... EN = 8); right side numbered 9-16 top to bottom.\n"
-             "EN, MS1, MS2 -> GND: always on, 1/8 microstep.  CLK open.  RX/TX unused: current from the Vref pot, Vref = I_rms x 1.41.\n"
+             "EN, MS1, MS2 -> GND: always on, 1/8 microstep.  CLK open.  RX (PDN_UART) <- GIGA TX1 D18 / TX2 D16: firmware sets current + spreadCycle over UART; the Vref pot is ignored. TX unused.\n"
              "VIO on +3V3 to match the GIGA's 3.3 V logic.  C1 right at VM.  Never plug a motor in with VM powered.",63.5,149.86)
 
     # ---- track (used twice): motor + both limit switches -------------------------------------

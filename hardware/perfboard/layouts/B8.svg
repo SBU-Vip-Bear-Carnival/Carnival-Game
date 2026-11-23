@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1126" height="558" viewBox="0 0 1126 558" font-family="Helvetica, Arial, sans-serif">
 <rect x="0" y="0" width="1126" height="558" fill="#ffffff"/>
-<text x="230.0" y="24.0" font-size="16" text-anchor="start">B8: Pressure plate (rev E.9) · top view · 0.1 in grid · 9×5 holes</text>
+<text x="230.0" y="24.0" font-size="16" text-anchor="start">B8: Pressure plate (rev E.11) · top view · 0.1 in grid · 9×5 holes</text>
 <text x="230.0" y="44.0" font-size="12" text-anchor="start">Stock: 4×6 cm, drawn as 20×14 holes</text>
 <text x="230.0" y="64.0" font-size="12" text-anchor="start">Note: 3.3 V only, never 5 V. Count the holes before soldering.</text>
 <text x="230.0" y="82.0" font-size="12" text-anchor="start">Coloured lines are wires on the underside; flip the board and left/right swap.</text>

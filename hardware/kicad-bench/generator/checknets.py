@@ -14,7 +14,7 @@ want=[[P("D43"),"SW1.1"],[P("D41"),"SW2.1"],[P("D39"),"SW3.1"],[P("D37"),"SW4.1"
  [P("D22"),"DS1.4"],[P("D24"),"DS1.6"],[P("D26"),"DS1.11"],[P("D28"),"DS1.12"],[P("D30"),"DS1.13"],[P("D32"),"DS1.14"],
  [P("D1/TX0"),"R3.1"],["R3.2","U5.2"],[P("D0/RX0"),"U5.3"],["LS1.1","U5.6"],["LS1.2","U5.8"],["DS1.3","RV1.2"],["DS1.15","R2.2"],
  [P("~D13"),"R1.1"],["J1.2","R1.2"]]+[[f"M{t}.{p}",f"{u}.{q}"] for t,u in ((1,"U1"),(2,"U4")) for p,q in ((1,12),(2,11),(3,13),(4,14))]
-if mode=="full": want.append([P("D44"),"U1.8","R21.1"])   # rev E.10: EN1 on D44 (A1.H25), with its 10k pull-up R21
+if mode=="full": want+=[[P("D44"),"U1.8","R21.1"],[P("D18/TX1"),"U1.5"],[P("D16/TX2"),"U4.5"]]   # rev E.10: EN1 on D44 (A1.H25), with its 10k pull-up R21
 bad=[w for w in want if sorted(w) not in nets]
 print("signal nets missing:",bad or "none")
 v12=names.get("+12V",[]); v5=names.get("+5V",[]); v33=names.get("+3V3",[]); g=names.get("GND",[])
