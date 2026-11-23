@@ -8,6 +8,7 @@ Two versions of the same wiring:
 | `clean/` | **Multi-page conventional schematic** (rev E.6): page 1 is an overview (bench notes + one sheet box per block), pages 2-11 are one block each on A4 (power, driver 1, driver 2, motors + limits, buttons, LCD, LED strips, plates, audio, GIGA pins). Pages connect by global labels with the wiring diagram's net names, rails by power symbols. Same refs and connections as `full/`. |
 | `simplified/` | One page, only the pins in use. Same connections as `full/`. |
 | `shield/` | **The PCB**: a GIGA shield that plugs straight onto the headers (like a Pi HAT), with every off-board part on a labelled connector. Same nets as `full/`, checked pin for pin. See `shield/README.md`. |
+| `uno/` | **Rev U1 (2026-11-23), the 3-Arduino-Uno game** (the GIGA R1 boards died): 5 pages. 1 master overview + Rules, 2 Track Uno A1 + TMC2209 drivers U1/U2 + limit switches + motors, 3 Brain Uno A2 + LCD + pressure plates + buttons, 4 Lights Uno A3 + LED strips, 5 Power. Same look as `full/` (real part drawings, every pin, every connection a routed wire); pages join by global label and power symbol. The GIGA folders above are unchanged. |
 
 Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in KiCad 10. PDFs sit next to them.
 
@@ -81,3 +82,14 @@ python3 generator/checknets.py full.xml full    # needs num.json, which gen4.py'
 ```
 
 If you edit a schematic by hand in KiCad, the generator will overwrite that edit. Pick one or the other.
+
+## uno/ (rev U1)
+
+`generator/gen_uno.py` writes it (a hand edit is overwritten, same rule as `full/`); `generator/test_uno_u1.py` exports the KiCad netlist and checks every listed connection, that `+5V_BUCK` never meets a Uno 5V pin, and the no-connect pins:
+
+```bash
+cd generator && python3 gen_uno.py ../uno
+python3 -m unittest -v test_uno_u1
+kicad-cli sch erc --severity-all -o /tmp/erc.txt ../uno/carnival_uno.kicad_sch     # only lib_symbol_issues (library table), no errors
+kicad-cli sch export pdf -o "../exports/Carnival Game schematics rev U1 (3 Unos) - everything.pdf" ../uno/carnival_uno.kicad_sch
+```

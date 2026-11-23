@@ -72,7 +72,8 @@ class UnoNetlist(unittest.TestCase):
         for i, net in enumerate(root.find("nets")):
             cls.count[i] = len(net)
             for n in net:
-                for key in (n.get("pin"), n.get("pinfunction")):
+                fn = n.get("pinfunction") or ""      # KiCad 10 writes NAME_NUMBER
+                for key in (n.get("pin"), fn, fn[:-len(n.get("pin")) - 1] if fn.endswith("_" + n.get("pin")) else fn):
                     cls.node.setdefault((n.get("ref"), key), []).append(i)
 
     def nets(self, spec):
