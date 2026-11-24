@@ -1,8 +1,9 @@
-# Rev U1/U2: the 3-Arduino-Uno game (the GIGA R1 boards died). Same look as rev E's gen5.py: real-looking parts, every pin,
+# Rev U1/U2/U3: the 3-Arduino-Uno game (the GIGA R1 boards died). Same look as rev E's gen5.py: real-looking parts, every pin,
 # every connection a real routed wire; one page per subsystem, nets cross pages by global label / power symbol.
 #   python3 gen_uno.py ../uno            (then: kicad-cli sch export pdf ... ; see README "uno/")
 # Pages: 1 master (sheet boxes + links + Rules), 2 Track Uno A1 + drivers U1/U2 + switches + motors, 3 Brain Uno A2 + LCD +
-# plates + buttons, 4 Lights Uno A3 + strips, 5 Power (rev U2: two LM2596 bucks, +5V_LED for the strips, +5V_LOGIC for driver VIO). Checked by test_uno_u1.py (netlist) and kicad-cli ERC.
+# plates + buttons, 4 Lights Uno A3 + strips, 5 Power (rev U2: two LM2596 bucks, +5V_LED for the strips, +5V_LOGIC for driver VIO). Checked by test_uno.py (netlist) and kicad-cli ERC.
+# Rev U3 matches the bench firmware (firmware/uno): direct Brain D1 links (no 1k), T2 END on D13, strip 2 on A0, LCD contrast pot + 330R backlight.
 import sys, os, re, uuid, math
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)      # gen5 reads gen4.py by relative path
 import gen5
@@ -10,7 +11,7 @@ import kicore as K
 from kicore import Sheet, U, G, CUSTOM
 from wiring import Diagram
 
-DATE, REV, PROJ = "2026-11-23", "U2", "carnival_uno"
+DATE, REV, PROJ = "2026-11-24", "U3", "carnival_uno"
 UNO, LED5, LOGIC5, UNO5 = "carnival:Arduino_UNO_R3_M", "+5V_LED", "+5V_LOGIC", "+5V_A2"
 
 # ---- symbols: the stock Uno, mirrored (digital pins on the right, analog on the left) so wires run toward the parts ----
@@ -26,6 +27,7 @@ CUSTOM[UNO] = uno_txt.replace('(symbol "Arduino_UNO_R3"', f'(symbol "{UNO}"', 1)
 for rail in (LED5, LOGIC5, UNO5):      # a 5 V rail symbol per source, so a buck rail can never merge with an Uno's 5V pin or the other buck
     CUSTOM["power:" + rail] = K.dump(K.libsym("power", "+5V")).replace('(symbol "+5V"', f'(symbol "power:{rail}"', 1).replace('"+5V_', f'"{rail}_').replace('"+5V"', f'"{rail}"')
 
+CUSTOM["carnival:WS2812B_Strip"] = CUSTOM["carnival:WS2812B_Strip"].replace("x 29", "x 35")     # the bench strips (lights.ino LED_COUNT)
 PIN = {p[1]: p[0] for p in reversed(K.pins(K.libsym("MCU_Module", "Arduino_UNO_R3")))}      # pin name -> number
 UGND = ("6", "7", "29")
 def uno(name): return PIN[name]
@@ -73,10 +75,13 @@ class Page:
         for (x, y, title, body) in notes:
             sh.text(title, x, y, 2.2, True); sh.text(body, x, y + 6.0, 1.5)
         sh.items = [re.sub(r'(\(property "Value" "PWR_FLAG" \(at [^)]*\))', r'\1 (hide yes)', re.sub(r'(\(property "Reference" "#[^"]*" \(at [^)]*\))', r'\1 (hide yes)', i)) if i.startswith("(symbol") else i for i in sh.items]
-        sh.write(s.fn, s.title, s.n, rev=REV, c1=f"Rev U2: three Arduino Unos (TRACK A1, BRAIN A2, LIGHTS A3), page {s.n} of 5",
-                 c2="Replaces the GIGA R1 version (rev E). U2: two LM2596 bucks")
+        sh.write(s.fn, s.title, s.n, rev=REV, c1=f"Rev U3: three Arduino Unos (TRACK A1, BRAIN A2, LIGHTS A3), page {s.n} of 5",
+                 c2="Replaces the GIGA R1 version (rev E). U3: matches the bench firmware")
 
 def note_block(page, x, y, w, h): page.D.block(x, y, x + w, y + h)
+
+UPLOAD = ("Uploading to the Track or Lights Uno: pull ITS D0 wire first. Both D0s share the Brain's TX wire, and the other Uno's\n"
+          "USB chip holds that wire HIGH through its 1k, so the upload's LOWs only reach ~2.5 V. The Brain lets go of it between commands.")
 
 # ---- page 2: TRACK Uno A1 + two TMC2209 drivers + limit switches + motors ----------------------------------------------------
 def track(root, order=None):
@@ -91,11 +96,11 @@ def track(root, order=None):
     N = pg.net
     for t, u in ((1, "U1"), (2, "U2")):      # motor coils first: they get the straight runs
         for c, dp, mp in (("A2", "11", "2"), ("A1", "12", "1"), ("B1", "13", "3"), ("B2", "14", "4")): N(f"M{t}_{c}", (u, dp), (f"M{t}", mp))
-    for t, (u, d0, d1, d2, d3, sa, sb, ha, hb) in {1: ("U1", "D2", "D3", "D4", "D7", "SW6", "SW7", "D5", "D6"), 2: ("U2", "D8", "D9", "D10", "A0", "SW8", "SW9", "D11", "D12")}.items():
+    for t, (u, d0, d1, d2, d3, sa, sb, ha, hb) in {1: ("U1", "D2", "D3", "D4", "D7", "SW6", "SW7", "D5", "D6"), 2: ("U2", "D8", "D9", "D10", "A0", "SW8", "SW9", "D11", "D13")}.items():
         N(f"STEP{t}", ("A1", uno(d0)), (u, "2")); N(f"DIR{t}", ("A1", uno(d1)), (u, "1")); N(f"EN{t}", ("A1", uno(d2)), (u, "8"))
         N(f"PDN_UART{t}", ("A1", uno(d3)), (u, "5"))                      # TMC2209 RX = PDN_UART
         N(f"LIM_HOME{t}", ("A1", uno(ha)), (sa, "2")); N(f"LIM_END{t}", ("A1", uno(hb)), (sb, "2"))     # switches wired NC, C to GND
-    pg.ext("LINK_TRACK_RX", "A1", uno("D0/RX")); pg.ext("TRACK_TX", "A1", uno("D1/TX"))
+    pg.ext("BRAIN_TX", "A1", uno("D0/RX")); pg.ext("TRACK_TX", "A1", uno("D1/TX"))
     N("+12V", ("A1", uno("VIN")), ("U1", "9"), ("U2", "9"), ("C1", "1"), ("C2", "1"))
     N(LOGIC5, ("U1", "15"), ("U2", "15"))
     N("GND", *[("A1", g) for g in UGND], *[(u, p) for u in ("U1", "U2") for p in ("10", "16")], ("C1", "2"), ("C2", "2"),
@@ -105,12 +110,14 @@ def track(root, order=None):
     return fails, pg, sig
 TRACK_NOTES = [(12.7, 215.9, "TRACK UNO (A1)",
     "Drives both tracks through two TMC2209 drivers (UART mode: Uno D7 / A0 -> driver RX = PDN_UART, one wire each, write-only).\n"
+    "A1 is the firmware's dummy RX for that UART: leave it unconnected. D12 is not used (its wire run is broken).\n"
     "STEP / DIR / EN: Track 1 on D2 / D3 / D4, Track 2 on D8 / D9 / D10.  MS1, MS2, CLK, TX are not used (no-connect).\n"
     "LIMIT SWITCHES wired NC: C -> GND, NC -> Uno pin, NO unused. Closed at rest (pin LOW), open when pressed\n"
-    "(INPUT_PULLUP, pin HIGH): a cut wire reads as pressed. T1 HOME D5, T1 END D6, T2 HOME D11, T2 END D12.\n"
+    "(INPUT_PULLUP, pin HIGH): a cut wire reads as pressed. T1 HOME D5, T1 END D6, T2 HOME D11, T2 END D13.\n"
+    "D13 also blinks the on-board LED at boot, so the closed NC switch there sees a brief drive; A2 is the better pin if it is rewired.\n"
     "MOTOR WIRES: black + green = one coil (A1 + A2), red + blue = the other coil (B1 + B2).\n"
     "VM from +12V with a 100 uF electrolytic (VM-GND) at each driver. Driver VIO from +5V_LOGIC (Buck B), never from an Uno.\n"
-    "D0 (RX) and D1 (TX) are the link to the Brain Uno (via the 1k on page 3). Pull the D0 wire before uploading.\n"
+    "LINKS: D0 (RX) <- Brain D1 (TX), a direct wire. D1 (TX) -> Brain D7: REQUIRED, the Brain shows E3 without it.\n" + UPLOAD + "\n"
     "12 V OFF before touching any wire or driver."),
     (175.0, 255.5, "WIRE COLOURS", "motor coil A: A1 black, A2 green | coil B: B1 red, B2 blue\n+12V orange  +5V red  GND black  limit switches pink  STEP/DIR/EN gold")]
 
@@ -118,33 +125,36 @@ TRACK_NOTES = [(12.7, 215.9, "TRACK UNO (A1)",
 def brain(root, order=None):
     pg = Page("brain.kicad_sch", "3  Brain Uno A2 + LCD + pressure plates + buttons", 3, root); pg.pending = []; P = pg.part
     P(UNO, "A2", "BRAIN Uno (Arduino Uno R3)", 190.5, 101.6, stub=3, lab=(-38.1, -33.02))
-    P("carnival:R_V", "R1", "1k", 251.46, 55.88, lab=(3.81, -1.27)); P("carnival:R_V", "R2", "1k", 269.24, 55.88, lab=(3.81, -1.27))
     for i, (r, v) in enumerate([("SW1", "FORWARD"), ("SW2", "STOP"), ("SW3", "SLOWER"), ("SW4", "FASTER"), ("SW5", "REVERSE")]):
         P("Switch:SW_Push", r, v, 330.2, 83.82 + i * 25.4)
     P("carnival:LCD1602_Module", "DS1", "16x2 LCD (HD44780)", 256.54, 215.9, stub=6)
+    P("carnival:POT_V", "RV1", "10k contrast", 203.2, 167.64); P("carnival:R_V", "R7", "330R", 292.1, 167.64)
     for i, (pp, r) in enumerate((("PP1", "R5"), ("PP2", "R6"))):
         y = 93.98 + i * 50.8
         P("carnival:Pressure_Plate", pp, f"Pressure plate {i+1} connector", 63.5, y)
         P("carnival:R_V", r, "10k", 119.38, y - 17.78)
     N = pg.net
-    N("UART_BRAIN_TX", ("A2", uno("D1/TX")), ("R1", "1"), ("R2", "1"))
-    pg.ext("LINK_TRACK_RX", "R1", "2"); pg.ext("LINK_LIGHTS_RX", "R2", "2"); pg.ext("TRACK_TX", "A2", uno("D7"))
+    pg.ext("BRAIN_TX", "A2", uno("D1/TX")); pg.ext("TRACK_TX", "A2", uno("D7"))
+    N("LCD_V0", ("RV1", "2"), ("DS1", "3")); N("LCD_LED_A", ("R7", "2"), ("DS1", "15"))
     for r, d, n in (("SW1", "D2", "FORWARD"), ("SW2", "D3", "STOP"), ("SW3", "D4", "SLOWER"), ("SW4", "D5", "FASTER"), ("SW5", "D6", "REVERSE")): N("BTN_" + n, ("A2", uno(d)), (r, "1"))
     for d, p, n in (("D9", "4", "LCD_RS"), ("D10", "6", "LCD_E"), ("D11", "11", "LCD_D4"), ("D12", "12", "LCD_D5"), ("D13", "13", "LCD_D6"), ("A2", "14", "LCD_D7")): N(n, ("A2", uno(d)), ("DS1", p))
     for i, (pp, r, a) in enumerate((("PP1", "R5", "A0"), ("PP2", "R6", "A1")), 1): N(f"PLATE{i}", ("A2", uno(a)), (r, "2"), (pp, "1"))
-    N(UNO5, ("A2", uno("+5V")), ("DS1", "2"), ("DS1", "15"), ("R5", "1"), ("R6", "1"))
+    N(UNO5, ("A2", uno("+5V")), ("DS1", "2"), ("RV1", "1"), ("R7", "1"), ("R5", "1"), ("R6", "1"))
     N("+12V", ("A2", uno("VIN")))
-    N("GND", *[("A2", g) for g in UGND], *[("DS1", p) for p in ("1", "3", "5", "16")], *[(f"SW{i}", "2") for i in range(1, 6)], ("PP1", "2"), ("PP2", "2"))
+    N("GND", *[("A2", g) for g in UGND], *[("DS1", p) for p in ("1", "5", "16")], ("RV1", "3"), *[(f"SW{i}", "2") for i in range(1, 6)], ("PP1", "2"), ("PP2", "2"))
     note_block(pg, 12.7, 215, 130, 60); note_block(pg, 345, 130, 60, 50)
     fails, sig = pg.run({"GND", "+12V", UNO5}, order)
     return fails, pg, sig
 BRAIN_NOTES = [(12.7, 215.9, "BRAIN UNO (A2)",
-    "LCD 16x2 (HD44780, 4-bit): D9 RS, D10 E, D11 D4, D12 D5, D13 D6, A2 -> D7. VDD and A (backlight) from A2's own 5V pin.\n"
-    "VSS, RW, K and V0 to GND. If the text is too dark, put 1-2.2k from V0 to GND.\n"
+    "LCD 16x2 (HD44780, 4-bit): D9 RS, D10 E, D11 D4, D12 D5, D13 D6, A2 -> D7. VDD from A2's own 5V pin. VSS, RW, K to GND.\n"
+    "CONTRAST: 10k pot RV1, ends to 5V and GND, wiper to V0; turn it until the text shows. BACKLIGHT: 5V -> 330R (R7) -> A.\n"
     "PRESSURE PLATES: A2's 5V -> 10k -> A0 -> plate 1 -> GND; same for plate 2 on A1. Stepping on a plate lowers its\n"
     "resistance, so the reading drops.\n"
     "BUTTONS: D2 FORWARD, D3 STOP, D4 SLOWER, D5 FASTER, D6 REVERSE, each to GND (INPUT_PULLUP).\n"
-    "LINKS: D1 (TX) -> 1k -> Track Uno D0 (RX) and -> a second 1k -> Lights Uno D0 (RX). D7 listens to the Track Uno's D1 (TX).\n"
+    "LINKS: D1 (TX) -> Track Uno D0 (RX) and Lights Uno D0 (RX), direct wires. No 1k: each Uno already has a 1k between its USB chip\n"
+    "and D0, so with a second 1k the Brain's LOW only reached ~2.5 V. Direct, the Brain wins cleanly and a fight with a USB chip is\n"
+    "capped at 5 mA. The Brain turns TX on only while sending. D7 <- Track Uno D1 (TX): REQUIRED, the Brain shows E3 without it.\n"
+    + UPLOAD + "\nD8 (the firmware's spare serial TX, driven) and A3 stay unconnected.\n"
     "A2's 5V pin powers only the LCD and the plate dividers. VIN from +12V.")]
 
 # ---- page 4: LIGHTS Uno A3 + two LED strips ------------------------------------------------------------------------------------
@@ -153,19 +163,19 @@ def lights(root, order=None):
     P(UNO, "A3", "LIGHTS Uno (Arduino Uno R3)", 50.8, 88.9, stub=3, lab=(-38.1, -33.02))
     for i, (r, j) in enumerate((("R3", "J2"), ("R4", "J3"))):
         y = 63.5 + i * 50.8
-        P("carnival:R_H", r, "330R", 121.92, y); P("carnival:WS2812B_Strip", j, f"WS2812B strip {i+1} (29 LEDs)", 170.18, y, stub=3)
+        P("carnival:R_H", r, "330R", 121.92, y); P("carnival:WS2812B_Strip", j, f"WS2812B strip {i+1} (35 LEDs)", 170.18, y, stub=3)
     N = pg.net
-    pg.ext("LINK_LIGHTS_RX", "A3", uno("D0/RX"))
+    pg.ext("BRAIN_TX", "A3", uno("D0/RX"))
     N("STRIP1_DIN", ("A3", uno("D8")), ("R3", "1")); N("STRIP1_R", ("R3", "2"), ("J2", "2"))
-    N("STRIP2_DIN", ("A3", uno("D9")), ("R4", "1")); N("STRIP2_R", ("R4", "2"), ("J3", "2"))
+    N("STRIP2_DIN", ("A3", uno("A0")), ("R4", "1")); N("STRIP2_R", ("R4", "2"), ("J3", "2"))
     N(LED5, ("J2", "1"), ("J3", "1")); N("+12V", ("A3", uno("VIN")))
     N("GND", *[("A3", g) for g in UGND], ("J2", "3"), ("J3", "3"))
     note_block(pg, 12.7, 130, 200, 56)
     fails, sig = pg.run({"GND", "+12V", LED5}, order)
     return fails, pg, [n for n in sig if not n.endswith("_R")]      # the +5V_LED name sits where STRIP_R's label would go
 LIGHTS_NOTES = [(12.7, 130.5, "LIGHTS UNO (A3)",
-    "D8 -> 330R -> strip 1 DIN, D9 -> 330R -> strip 2 DIN. Each strip's 5V comes from +5V_LED (Buck A, never from the Uno's 5V pin), GND is common.\n"
-    "D0 (RX) listens to the Brain Uno's D1 (TX) through a 1k (on page 3). Pull the D0 wire before uploading.\n"
+    "D8 -> 330R -> strip 1 DIN, A0 -> 330R -> strip 2 DIN (35 LEDs each). Each strip's 5V comes from +5V_LED (Buck A, never from the Uno's 5V pin), GND is common.\n"
+    "D0 (RX) <- Brain Uno D1 (TX), a direct wire. D9 is not used.\n" + UPLOAD + "\n"
     "Uno VIN from +12V. The Uno's own 5V pin is not connected to anything.\n"
     "Full white on both strips can exceed the buck's rating: keep the brightness limit in the firmware (LM2596 = 3 A max).")]
 
@@ -216,17 +226,17 @@ def master(root, pages):
     def arrow(pts, col):
         line(pts, 0.6, col); (x0, y0), (x1, y1) = pts[-2], pts[-1]; n = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / n, (y1 - y0) / n
         line([(x1 - 3 * ux - 1.6 * uy, y1 - 3 * uy + 1.6 * ux), (x1, y1), (x1 - 3 * ux + 1.6 * uy, y1 - 3 * uy - 1.6 * ux)], 0.6, col)
-    T("CARNIVAL GAME - 3 ARDUINO UNO WIRING (rev U2)", 12.7, 14.0, 4.5, True)
+    T("CARNIVAL GAME - 3 ARDUINO UNO WIRING (rev U3)", 12.7, 14.0, 4.5, True)
     T("The GIGA R1 boards died. The game now runs on three Arduino Uno R3 boards: TRACK (A1), BRAIN (A2) and LIGHTS (A3).\n"
       "Each box below is a page (double-click it in KiCad). Signals cross pages by global label, rails by power symbol.", 12.7, 24.0, 2.0)
     W, H, Y = 100.0, 58.0, 48.0
     box = {"track": (15.24, Y), "brain": (160.02, Y), "lights": (304.8, Y)}
-    inside = {"track": "A1  TRACK Uno (Arduino Uno R3)\n\nD2 D3 D4 D7   -> driver 1 STEP DIR EN RX\nD8 D9 D10 A0   -> driver 2 STEP DIR EN RX\nD5 D6 D11 D12  -> limit switches (NC)\n"
-                       "D0 (RX) <- Brain D1 via 1k\nD1 (TX) -> Brain D7\n2x TMC2209, 2x motor, 4x limit switch",
+    inside = {"track": "A1  TRACK Uno (Arduino Uno R3)\n\nD2 D3 D4 D7   -> driver 1 STEP DIR EN RX\nD8 D9 D10 A0   -> driver 2 STEP DIR EN RX\nD5 D6 D11 D13  -> limit switches (NC)\nA1 D12        not connected\n"
+                       "D0 (RX) <- Brain D1 (direct)\nD1 (TX) -> Brain D7 (required)\n2x TMC2209, 2x motor, 4x limit switch",
               "brain": "A2  BRAIN Uno (Arduino Uno R3)\n\nD9-D13 + A2 -> LCD 16x2 (4-bit)\nA0 A1       <- pressure plates 1 2\nD2-D6       <- 5 buttons\n"
-                       "D1 (TX) -> 1k -> Track D0\nD1 (TX) -> 1k -> Lights D0\nD7 (RX) <- Track D1 (TX)",
-              "lights": "A3  LIGHTS Uno (Arduino Uno R3)\n\nD8 -> 330R -> LED strip 1 DIN\nD9 -> 330R -> LED strip 2 DIN\nstrip 5V from +5V_LED (Buck A)\n"
-                        "D0 (RX) <- Brain D1 via 1k", "power": "12 V brick -> rocker -> 4 A fuse -> +12V\n+12V -> 2 buck IN+, every Uno VIN, driver VM\n"
+                       "D1 (TX) -> Track D0 (direct)\nD1 (TX) -> Lights D0 (direct)\nD7 (RX) <- Track D1 (TX)\nRV1 10k LCD contrast, R7 330R backlight",
+              "lights": "A3  LIGHTS Uno (Arduino Uno R3)\n\nD8 -> 330R -> LED strip 1 DIN\nA0 -> 330R -> LED strip 2 DIN\nstrip 5V from +5V_LED (Buck A)\n"
+                        "D0 (RX) <- Brain D1 (direct)", "power": "12 V brick -> rocker -> 4 A fuse -> +12V\n+12V -> 2 buck IN+, every Uno VIN, driver VM\n"
                         "Buck A -> +5V_LED -> strip 5V only\nBuck B -> +5V_LOGIC -> driver VIO only\nneither touches a Uno 5V pin"}
     box["power"] = (160.02, 150.0)
     for name, title, fn, n, su in pages:
@@ -237,9 +247,9 @@ def master(root, pages):
             f'(instances (project "{PROJ}" (path "/{root}" (page "{n}")))))')
         T(inside[name], x + 3.0, y + 3.0, 1.7)
     NAVY = "0 0 130"
-    arrow([(160.02, 70.0), (115.24, 70.0)], NAVY); T("A2 D1 (TX)\n-> 1k ->\nA1 D0 (RX)", 121.0, 60.0, 1.6)
-    arrow([(115.24, 94.0), (160.02, 94.0)], NAVY); T("A1 D1 (TX)\n-> A2 D7", 121.0, 86.0, 1.6)
-    arrow([(260.02, 70.0), (304.8, 70.0)], NAVY); T("A2 D1 (TX)\n-> 1k ->\nA3 D0 (RX)", 266.0, 60.0, 1.6)
+    arrow([(160.02, 70.0), (115.24, 70.0)], NAVY); T("A2 D1 (TX)\n-> direct ->\nA1 D0 (RX)", 121.0, 60.0, 1.6)
+    arrow([(115.24, 94.0), (160.02, 94.0)], NAVY); T("A1 D1 (TX) -> A2 D7\n(required)", 121.0, 86.0, 1.6)
+    arrow([(260.02, 70.0), (304.8, 70.0)], NAVY); T("A2 D1 (TX)\n-> direct ->\nA3 D0 (RX)", 266.0, 60.0, 1.6)
     ORANGE, RED, PURPLE = "235 120 0", "210 0 0", "170 0 170"        # +12V feeds all three Unos; +5V_LOGIC the drivers (page 2), +5V_LED the strips (page 4)
     for pts in ([(190.0, 150.0), (190.0, 126.0), (50.0, 126.0), (50.0, 106.0)], [(190.0, 126.0), (190.0, 106.0)], [(190.0, 126.0), (340.0, 126.0), (340.0, 106.0)]):
         arrow(pts, ORANGE)
@@ -248,12 +258,21 @@ def master(root, pages):
     rs.items.append(f'(rectangle (start 15.24 150.0) (end 140.0 240.0) (stroke (width 0.6) (type solid) (color 200 0 0 1)) (fill (type color) (color 255 235 235 1)) (uuid {U()}))')
     T("RULES", 19.0, 154.0, 3.0, True)
     T("1. 12 V OFF before touching any wire or driver.\n    No probes or screwdrivers on a live driver.\n\n2. Driver VIO comes from the logic buck (+5V_LOGIC), never from an Uno.\n\n"
-      "3. 330 ohm on the strip data lines, 1k ohm on the Uno-to-Uno links.\n\n4. Pull the Track and Lights D0 wire before uploading.\n\n5. Power-up: USB first, then 12 V.", 19.0, 163.0, 2.0)
+      "3. 330 ohm on the strip data lines. Uno-to-Uno links are direct wires.\n\n4. Uploading to the Track or Lights Uno: pull its D0 wire first.\n\n5. Power-up: USB first, then 12 V.", 19.0, 163.0, 2.0)
     T("KEY\nA1 Track Uno   A2 Brain Uno   A3 Lights Uno\nU1 U2 TMC2209 drivers (track 1, 2)   M1 M2 motors\nSW6-SW9 limit switches (NC)   SW1-SW5 buttons\n"
-      "DS1 LCD   PP1 PP2 pressure plates   R1 R2 1k   R3 R4 330R\nJ1 12 V brick   J2 J3 LED strips   BK1 Buck A   BK2 Buck B   F1 fuse   SW10 rocker\n\n"
+      "DS1 LCD   PP1 PP2 pressure plates   RV1 10k pot   R7 330R   R3 R4 330R\nJ1 12 V brick   J2 J3 LED strips   BK1 Buck A   BK2 Buck B   F1 fuse   SW10 rocker\n\n"
       "One common GND: brick, bucks, drivers, 3 Unos, strips, LCD.\nWires: +12V orange, +5V_LOGIC red, +5V_LED purple, serial links navy.", 160.02, 197.0, 1.6)
-    rs.write(f"{PROJ}.kicad_sch", "Rev U2 - master overview", 1, rev=REV, c1="Rev U2: three Arduino Unos (TRACK A1, BRAIN A2, LIGHTS A3), page 1 of 5: overview",
-             c2="Replaces the GIGA R1 version (rev E). U2: two LM2596 bucks")
+    T("CHANGES IN U3 (2026-11-24): matches the bench firmware", 270.0, 154.0, 2.0, True)
+    T("Links: R1 and R2 (1k) are gone. Brain D1 -> Track D0 and Brain D1 -> Lights D0 are direct\n"
+      "wires. Each Uno already has a 1k between its USB chip and D0, so with a second 1k the Brain's\n"
+      "LOW only reached ~2.5 V; direct, the Brain wins cleanly and a fight with a USB chip is capped\n"
+      "at 5 mA. Track D1 -> Brain D7 is required (the Brain shows E3 without it).\n"
+      "Track: T2 END moved off D12 (broken run) to D13; A1, the UART's dummy RX, stays unconnected.\n"
+      "Lights: strip 2 data on A0 (was D9), still through its 330R; the strips are 35 LEDs.\n"
+      "LCD: 10k contrast pot RV1 on V0 (was V0 to GND); 330R R7 in series with the backlight A.\n"
+      "Uploading to the Track or Lights Uno: pull its D0 wire first (page 3 says why).", 270.0, 160.0, 1.6)
+    rs.write(f"{PROJ}.kicad_sch", "Rev U3 - master overview", 1, rev=REV, c1="Rev U3: three Arduino Unos (TRACK A1, BRAIN A2, LIGHTS A3), page 1 of 5: overview",
+             c2="Replaces the GIGA R1 version (rev E). U3: matches the bench firmware")
 
 def build(OUT):
     os.makedirs(OUT, exist_ok=True); K.OUT = OUT; K.PROJ = PROJ; root = K.ROOT = str(uuid.uuid4()); pages = []
