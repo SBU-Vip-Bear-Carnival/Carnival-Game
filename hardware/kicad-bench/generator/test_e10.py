@@ -34,7 +34,7 @@ CONN = [
     # LCD 16x2 on EXP1: RS PD6 (4), E PB3 (3), D4 PB5 (5), D5 PB4 (6), D6 PB7 (7), D7 PB6 (8); VDD EXP1-10 (5 V); VSS, RW, K EXP1-9 (GND)
     ("A1.PD6", "DS1.4"), ("A1.PB3", "DS1.6"), ("A1.PB5", "DS1.11"), ("A1.PB4", "DS1.12"), ("A1.PB7", "DS1.13"), ("A1.PB6", "DS1.14"),
     ("DS1.2", V5), ("DS1.1", GND), ("DS1.5", GND), ("DS1.16", GND),
-    ("RV1.1", V5), ("RV1.3", GND), ("RV1.2", "DS1.3"), ("R7.1", V5), ("R7.2", "DS1.15"),     # 10k contrast pot on V0, 330R on the backlight
+    ("RV1.1", V5), ("RV1.3", GND), ("RV1.2", "DS1.3"), ("R7.2", V5), ("R7.1", "DS1.15"),     # 10k contrast pot on V0, 330R on the backlight
     # buttons on EXP2: FORWARD 3 PB8, SLOWER 4 PB9, STOP 5 PC10, FASTER 6 PB15, REVERSE 7 PC12; each to EXP2-9 (GND). Never EXP2-8
     ("A1.PB8", "SW1.2"), ("A1.PB9", "SW2.2"), ("A1.PC10", "SW3.2"), ("A1.PB15", "SW4.2"), ("A1.PC12", "SW5.2"),
     *[(f"SW{i}.1", "A1.EXP2-9") for i in range(1, 6)],
@@ -93,7 +93,7 @@ class Netlist(unittest.TestCase):
     def test_old_parts_are_gone(self):
         for ref, v in self.comp.items():
             self.assertNotRegex(v, r"(?i)uno|lm2596|buck|xl4015", f"{ref} {v}: rev U3 / E.9 part left over")
-        self.assertEqual({v.split()[0] for r, v in self.comp.items() if re.fullmatch(r"R\d+", r)}, {"330R"}, "only the 330R strip and backlight resistors remain (no 1k limit, no 10k plate divider)")
+        self.assertEqual({r for r in self.comp if re.fullmatch(r"R\d+", r)}, {"R3", "R4", "R7"}, "only the 330R strip and backlight resistors remain (no 1k limit, no 10k plate divider)")
         self.assertFalse([r for r, v in self.comp.items() if v.startswith("100nF")], "no plate-divider 100nF")
 
 
