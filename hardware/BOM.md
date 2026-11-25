@@ -47,3 +47,21 @@ What the shield adds on top of the parts above. The board itself: 2 layers, 101.
 | 1206 resistors 1 kΩ, rev E.8 driver LED current limit | 4 | R23-R26 |
 | LED 1206 green, rev E.8 driver enabled | 2 | D14 (EN1), D15 (EN2) |
 | LED 1206 red, rev E.7 driver error | 2 | D16 (DIAG1), D17 (DIAG2) |
+
+## Rev E10: one Manta M5P (see `kicad-bench/e10/`, plan: Carnival Game - Rev E10 Manta M5P)
+
+| Part | Qty | Notes |
+|---|---|---|
+| BIGTREETECH Manta M5P V1.0 | 1 | replaces the 3 Unos; drivers, 5 V rail and LEDs are on the board |
+| TMC2209 (BTT V1.3) + heatsink | 2 | in the M5P's Motor1 / Motor2 sockets, UART jumper, 0.61 A, 1/8 step |
+| 12 V brick, 5 A | 1 | into DCIN, 18 AWG solid |
+| Fuse, 4 A (inline holder or resettable PTC) | 1 | F1, in the brick + wire |
+| 1N5822 Schottky diode | 1 | D1, anode on the fuse side: blocks a reversed brick |
+| JST-XH pre-crimped pigtails | 4-pin x2, 3-pin x6, 2-pin x2 | M1 / M2, MIN1-4 + RGB1/2, TH0/TH1; spliced to 22 AWG solid wire |
+| 2x5 IDC ribbon + 2x5 breakout board (10 screw terminals) | 2 + 2 | EXP1 (LCD) and EXP2 (buttons) |
+| 330 Ω resistor | 3 | LCD backlight (R7), strip DIN (R3, R4) |
+| Trimmer 10 kΩ | 1 | LCD contrast (RV1) |
+| Electrolytic 1000 µF 10 V | 2 | across each strip input (C4, C8) |
+| Solid wire 18 AWG (12 V) and 22 AWG (everything else), heat-shrink | | |
+
+No longer used from rev U3 and earlier: Arduino Uno R3 (3), LM2596 buck modules (2), the 1 kΩ limit-switch resistors, the plate dividers (10 kΩ + 100 nF), the seven troubleshooting LEDs and their resistors, the loose TMC2209 boards' own supplies, and the DFPlayer / speaker (U3 had no audio).

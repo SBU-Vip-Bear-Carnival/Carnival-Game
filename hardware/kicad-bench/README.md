@@ -9,6 +9,7 @@ Two versions of the same wiring:
 | `simplified/` | One page, only the pins in use. Same connections as `full/`. |
 | `shield/` | **The PCB**: a GIGA shield that plugs straight onto the headers (like a Pi HAT), with every off-board part on a labelled connector. Same nets as `full/`, checked pin for pin. See `shield/README.md`. |
 | `uno/` | **Rev U3 (2026-11-24), the 3-Arduino-Uno game, matching the bench firmware in `firmware/uno`** (the GIGA R1 boards died): 5 pages. 1 master overview + Rules, 2 Track Uno A1 + TMC2209 drivers U1/U2 + limit switches + motors, 3 Brain Uno A2 + LCD + pressure plates + buttons, 4 Lights Uno A3 + LED strips, 5 Power (12 V -> two LM2596 bucks: Buck A +5V_LED feeds the strips only, Buck B +5V_LOGIC feeds the drivers' VIO only; neither touches a Uno 5V pin; page 5 explains why no 3.3 V). Same look as `full/` (real part drawings, every pin, every connection a routed wire); pages join by global label and power symbol. The GIGA folders above are unchanged. |
+| `e10/` | **Rev E10 (2026-11-24), the whole game on one BIGTREETECH Manta M5P V1.0** (replaces the three Unos of `uno/`): one A2 sheet. The M5P is drawn with only the connectors the game uses, each pin named port + MCU pin as printed on the board (`MIN1 PD3`, `EXP1-4 PD6`, `RGB1 PC11`, `TH0 PA1`, `M1 2B`). See the Rev E10 paragraph below. |
 
 Open `full/carnival_full.kicad_pro` or `simplified/carnival_simple.kicad_pro` in KiCad 10. PDFs sit next to them.
 
@@ -93,3 +94,20 @@ python3 -m unittest -v test_uno
 kicad-cli sch erc --severity-all -o /tmp/erc.txt ../uno/carnival_uno.kicad_sch     # only lib_symbol_issues (library table), no errors
 kicad-cli sch export pdf -o "../exports/Carnival Game schematics rev U3 (3 Unos) - everything.pdf" ../uno/carnival_uno.kicad_sch
 ```
+
+## e10/ (rev E10: the whole game on one Manta M5P)
+
+**Rev E10, 2026-11-24:** one BIGTREETECH Manta M5P V1.0 replaces the three Unos, both LM2596 bucks, the 1k limit-switch resistors, the plate dividers and the troubleshooting LEDs (the board has its own power, fan and heater LEDs). 12 V brick -> 4 A fuse -> 1N5822 (anode on the fuse side) -> **DCIN +**, brick - -> **DCIN -**: the M5P has no reverse protection, so the diode and fuse are not optional. The TMC2209s sit in the board's Motor1 / Motor2 sockets (UART jumper, driver power on **VBB**, never HV; VUSB jumper off), so only the motor plugs are wired: **M1 / M2**. Limit switches wired NC (C to the middle GND pin, NC to the signal, 5 V pin empty, no resistor) on **MIN1-MIN4** = PD3 / PD2 / PC3 / PC2. LCD on **EXP1** (RS PD6, E PB3, D4-D7 PB5 PB4 PB7 PB6; VDD = EXP1-10, VSS + RW + K = EXP1-9; 10k pot on V0, 330R on the backlight). Five buttons on **EXP2** pins 3-7 (PB8 PB9 PC10 PB15 PC12) to EXP2-9; **never EXP2-8, it is the MCU reset**. WS2812B strips on **RGB1 / RGB2** (PC11 / PC14) through 330R, 5 V from the board's own rail (TPS5450, 5 A), 1000 uF at each strip input. Pressure plates on **TH0 / TH1** (PA1 / PA2), plate between the pin and GND only: the board's 4.7k pull-up to 3.3 V is the divider, so recalibrate the threshold. U3 had no buzzer or MP3 module, so E10 has none (the plan note's FAN1 / EXP1-1 rows are dropped). Same wire colours as above. Plan of record: the note *Carnival Game - Rev E10 Manta M5P* in the Citadel vault.
+
+`generator/gen_e10.py` writes the sheet and `generator/expected_e10.json` (a hand edit is overwritten, same rule as `full/`); `generator/test_e10.py` checks every pin-table row as a net in that json, the exported netlist against it, that no Uno / LM2596 / 1k / plate-divider part is left, that EXP2-8 is alone, that net labels sit on stubs and that the title says rev E10:
+
+```bash
+cd generator && python3 gen_e10.py ../e10
+python3 -m unittest -v test_e10
+kicad-cli sch export netlist --format kicadxml -o e10.xml ../e10/carnival_e10.kicad_sch && python3 checkflat.py e10.xml expected_e10.json   # every net exact, no strays
+kicad-cli sch erc --severity-all -o /tmp/erc.txt ../e10/carnival_e10.kicad_sch     # only lib_symbol_issues (library table), no errors
+kicad-cli sch export pdf -o "../exports/Carnival Game schematics rev E10 (one Manta M5P) - everything.pdf" ../e10/carnival_e10.kicad_sch
+python3 booklet_e10.py      # the LEGO-style wiring booklet: ../exports/Carnival rev E10 wiring booklet.pdf (11 pages; needs rsvg-convert, gs optional)
+```
+
+The booklet draws every plug on the real M5P render (`generator/booklet_img/`, BTT's picture). The port positions were checked with a marker render; the RGB1 / RGB2 pin order (5V, DIN, GND, left to right) comes from the plan note, not from the board's silkscreen: meter it before the first strip (booklet page 11).
