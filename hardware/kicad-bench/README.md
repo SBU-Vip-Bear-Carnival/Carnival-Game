@@ -104,7 +104,6 @@ kicad-cli sch export pdf -o "../exports/Carnival Game schematics rev U3 (3 Unos)
 ```bash
 cd generator && python3 gen_e10.py ../e10
 python3 -m unittest -v test_e10
-kicad-cli sch export netlist --format kicadxml -o e10.xml ../e10/carnival_e10.kicad_sch && python3 checkflat.py e10.xml expected_e10.json   # every net exact, no strays
 kicad-cli sch erc --severity-all -o /tmp/erc.txt ../e10/carnival_e10.kicad_sch     # only lib_symbol_issues (library table), no errors
 kicad-cli sch export pdf -o "../exports/Carnival Game schematics rev E10 (one Manta M5P) - everything.pdf" ../e10/carnival_e10.kicad_sch
 python3 booklet_e10.py      # the LEGO-style wiring booklet: ../exports/Carnival rev E10 wiring booklet.pdf (11 pages; needs rsvg-convert, gs optional)

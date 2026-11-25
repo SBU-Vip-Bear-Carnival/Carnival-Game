@@ -158,12 +158,12 @@ def lcd_scene():
     o.append(f'<rect x="330" y="960" width="{56 * 13}" height="130" fill="#b6e3a6" stroke="#333" stroke-width="3"/>' + txt(330 + 56 * 6.5, 1040, "16 x 2 LCD", 40, "normal", "#335", "middle"))
     for i, nm in enumerate(names):
         o += [f'<circle cx="{X(i)}" cy="834" r="12" fill="#d9b44a" stroke="#555" stroke-width="2"/>', txt(X(i), 893, str(i + 1), 26, "bold", "#fff", "middle"), txt(X(i) + 8, 930, nm, 22, "normal", "#dde", "start", 90)]
-    tied = {3: ("pot", "#e67800"), 1: (9, BLK), 2: (10, RED), 4: (3, "#783c00"), 5: (9, BLK), 6: (4, "#e67800"), 11: (5, "#aa003c"), 12: (6, "#6e6e00"), 13: (7, "#00785a"), 14: (8, "#6e28aa"), 16: (9, BLK)}
+    tied = {3: ("pot", "#8a8a8a"), 1: (9, BLK), 2: (10, RED), 4: (4, "#783c00"), 5: (9, BLK), 6: (3, "#e67800"), 11: (5, "#aa003c"), 12: (6, "#6e6e00"), 13: (7, "#00785a"), 14: (8, "#6e28aa"), 16: (9, BLK)}
     for p, (t, c) in tied.items(): o += [line((X(p - 1), 822), (X(p - 1), 770), c), badge(X(p - 1), 746, str(t), c)]
     o += [line((X(14), 822), (X(14), 790), BLK, 6), f'<rect x="{X(14) - 26}" y="715" width="52" height="70" rx="6" fill="#d9c9a8" stroke="#555" stroke-width="3"/>', txt(X(14), 745, "330", 20, "bold", "#333", "middle"), txt(X(14), 770, "ohm", 18, "normal", "#333", "middle"),
           line((X(14), 715), (X(14), 690), RED, 6), badge(X(14), 666, "10", RED)]
     o.append(f'<circle cx="130" cy="880" r="56" fill="#2b6fd6" stroke="#123" stroke-width="4"/><path d="M130 880 l28 -28" stroke="#ddd" stroke-width="8"/>' + txt(130, 800, "10k contrast pot", 24, "bold", "#1b1b1b", "middle"))
-    for dx, p, c in ((-46, "1", BLK), (0, "3", "#e67800"), (46, "2", RED)): o += [line((130 + dx, 930), (130 + dx, 985), c), badge(130 + dx, 1020, p, c)]
+    for dx, p, c in ((-46, "1", BLK), (0, "3", "#8a8a8a"), (46, "2", RED)): o += [line((130 + dx, 930), (130 + dx, 985), c), badge(130 + dx, 1020, p, c)]
     o.append(txt(130, 1085, "legs: LCD pin 1, 3, 2", 22, "normal", "#555", "middle"))
     return "".join(o)
 
