@@ -63,7 +63,7 @@ struct Settings {
   uint8_t mode, level;    // the last game picked in the menu: Solo/VS, Easy..Super
 };
 static_assert(sizeof(Settings) <= EE_HOME, "the Settings overlap the Track's bytes");
-const Settings DEFAULTS = {SETTINGS_VERSION, 60, WIN_PRESSES, 2, 0, 120, 0, 0};
+const Settings DEFAULTS = {SETTINGS_VERSION, 75, WIN_PRESSES, 2, 0, 120, 0, 0};   // 75: the 4.7k TH pull-up needs it to count the same press force (~7.8 kOhm) the Uno did at 60
 Settings cfg = DEFAULTS, savedCfg = DEFAULTS;   // savedCfg: what is in flash (an edit reverts to it)
 
 void loadSettings() {
