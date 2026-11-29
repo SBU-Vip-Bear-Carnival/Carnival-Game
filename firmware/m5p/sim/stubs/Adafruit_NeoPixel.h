@@ -48,8 +48,12 @@ struct Adafruit_NeoPixel {
     advance(5000);   // the frame's soft-float maths on the M0+ (no FPU): a guess, ~300,000 cycles
     frames.push_back({g_now, px, g_frameLabel ? g_frameLabel() : ""});
     g_shows++;
+    unsigned long long clock = g_now - g_lost;
     noInterrupts();   // 35 LEDs x 30 us: the ISR waits
     advance(1050);
+    // The library's STM32 path times the bits on SysTick, then writes SysTick->VAL (which clears it) and the one pending
+    // tick adds a ms: the core's clock reads the next whole ms, so it loses 0.05-1.05 ms a show.
+    g_lost = g_now - (clock / 1000 + 1) * 1000;
     interrupts();
   }
 };

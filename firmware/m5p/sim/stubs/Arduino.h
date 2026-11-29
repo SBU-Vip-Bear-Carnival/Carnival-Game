@@ -56,8 +56,9 @@ inline void advance(unsigned long long us) {   // main-loop time passes (or an I
   }
   g_now = end;
 }
-inline unsigned long millis() { return (unsigned long)(g_now / 1000); }
-inline unsigned long micros() { return (unsigned long)g_now; }
+inline unsigned long long g_lost;   // us the core's clock has lost to NeoPixel's show(), which resets SysTick (see Adafruit_NeoPixel.h)
+inline unsigned long millis() { return (unsigned long)((g_now - g_lost) / 1000); }
+inline unsigned long micros() { return (unsigned long)(g_now - g_lost); }
 inline void delay(unsigned long ms) { g_delays++; advance(ms * 1000ULL); }
 inline void delayMicroseconds(unsigned us) { advance(us); }
 inline void noInterrupts() { g_irqOff++; }

@@ -63,14 +63,14 @@ static void rigWrite(int pin, int v) {
       if (state == ST_GAME) startLagMax = std::max(startLagMax, g_now - passStartUs);
     }
     rig.pulses[t]++;
-    if (trk::mode[t] == trk::MOVE && trk::stepUs(t) == trk::cruise[t] && lastEdge[t]) {
+    if (trk::mode[t] == trk::MOVE && trk::stepUs(t) == trk::cruise[t] && trk::steps[t] > 1) {   // not a move's first step
       unsigned long long gap = g_now - lastEdge[t];
       stepGapMax = std::max(stepGapMax, gap);
       cruiseSteps++;
       hiccups += gap > trk::cruise[t] + 400;
       CHECK(gap <= trk::cruise[t] + 1300);   // one 1.05 ms show() at most, never two in a row
     }
-    lastEdge[t] = trk::mode[t] == trk::MOVE ? g_now : 0;
+    lastEdge[t] = g_now;
     if (g_pin[EN[t]] != LOW) { rig.stepsEnOff++; continue; }   // driver off: the motor does not turn
     int d = rig.dirDead[t] || g_pin[DIR[t]] != rig.towardHome[t] ? 1 : -1;
     if (d > 0 && rig.carriage[t] >= rig.len) rig.grind[t]++;
@@ -105,7 +105,7 @@ static std::vector<int> screens;   // the game's states, in order
 static unsigned long long acceptMax = 0, countUs[2], lastFollowUs = 0, followGapMax = 0, popLagMax = 0;
 static unsigned long long passMax = 0;   // the longest single loop pass
 static int retargets = 0;
-static long followLagMax = 0, followPos = 0, lightsPresses[2];
+static long followLagMax = 0;
 static size_t popFrames[2] = {0, 0};   // frames on that strip when the press counted (0: none waiting)
 static std::set<long> finales;
 static const char *const STATES[] = {"BOOT", "SELFTEST", "CALIBRATE", "HOME", "MENU", "ATTRACT", "SLEEP", "GAME",
@@ -320,7 +320,7 @@ static void firstBoot(uint8_t *flash) {
   puts("--- Solo, Easy (the defaults): plate 1 starts it, ten presses (WIN_PRESSES), the END click wins");
   tap(0);
   CHECK(in(ST_GAME));
-  runS(1.7);   // READY, SET, GO
+  runS(1.9);   // READY, SET, GO
   for (int i = 0; i < cfg.winPresses; i++) { pressFor(0, 0); stopped(0); }
   CHECK(runUntil([] { return in(ST_WIN); }, 30));
   CHECK(winner == 1 && rig.carriage[0] >= rig.len && presses[0] == 10);   // 10 presses, the END clicked
@@ -339,7 +339,7 @@ static void firstBoot(uint8_t *flash) {
   CHECK(g_flashErases == 3);   // the menu pick (mode and level together): one more
   tap(1);
   CHECK(in(ST_GAME) && playingCount == 2);
-  runS(1.7);
+  runS(1.9);
   pressFor(0, 0);
   CHECK(tracks[0].running && !tracks[1].running);   // plate 1 moves track 1 only
   CHECK(runUntil([] { return gs[0] == GS_SLIDE; }, 10));
@@ -368,13 +368,16 @@ static void reboot(uint8_t *flash) {
   CHECK(g_flashErases == 0);   // nothing to save
 
   puts("--- 10 minutes in attract: sleep; a plate wakes it and starts no game");
-  CHECK(runUntil([] { return in(ST_SLEEP); }, 610));
+  double attractAt = secs();
+  CHECK(runUntil([] { return in(ST_SLEEP); }, 650));
+  printf("    SLEEP_MS is 600 s: %.0f s of real time (every show() costs the core's clock ~0.55 ms: it runs %.1f%% slow)\n",
+         secs() - attractAt, 100 * (secs() - attractAt - 600) / (secs() - attractAt));
   tap(0);
   CHECK(in(ST_ATTRACT));
 
   puts("--- staff: STOP + REVERSE 3 s opens the admin panel; Light test; Re-home, STOP while homing = E0, FORWARD");
   g_pin[STOP] = g_pin[REVERSE] = LOW;
-  runS(3.2);
+  runS(3.5);
   g_pin[STOP] = g_pin[REVERSE] = HIGH;
   runS(0.2);
   CHECK(in(ST_SETTINGS));
@@ -385,7 +388,7 @@ static void reboot(uint8_t *flash) {
   button(FASTER);
   button(FORWARD);
   CHECK(in(ST_HOME));
-  runS(0.1);   // homing from REST takes ~0.4 s
+  runS(0.02);   // homing from REST takes ~0.3 s
   button(STOP, 0.05);
   CHECK(in(ST_FAULT) && faultCode == 0);
   runS(3);
@@ -400,7 +403,7 @@ static void reboot(uint8_t *flash) {
   button(FORWARD);
   CHECK(in(ST_ATTRACT) && cfg.mode == MODE_SOLO && cfg.level == 3);
   tap(0);
-  runS(1.7);
+  runS(1.9);
   bool slid = false;
   for (int i = 0; in(ST_GAME) && gs[0] != GS_FINISH; i++) {
     CHECK(i < 40);
@@ -416,7 +419,7 @@ static void reboot(uint8_t *flash) {
 
   puts("--- lost count: the carriage is shoved to 1,000 steps from END; the next move hits END at speed = E7, re-home");
   tap(0);
-  runS(1.7);
+  runS(1.9);
   pressFor(0, 0);
   stopped(0);
   rig.carriage[0] = rig.len - 1000;
@@ -443,7 +446,7 @@ static void deadDirInGame(uint8_t *flash) {
   puts("--- T2's DIR dies mid-game (VS, Hard): its slide and return toward HOME drive it away; 200 past HOME by count = E3");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
   tap(1);
-  runS(1.7);
+  runS(1.9);
   pressFor(1, 1);
   stopped(1);
   rig.dirDead[1] = true;
@@ -474,7 +477,7 @@ static void oneTrack(uint8_t *flash) {
   CHECK(in(ST_ATTRACT) && cfg.mode == MODE_SOLO);
   puts("--- Solo on T1, either plate, pressing on while the carriage moves (each press a new target, no new ramp)");
   tap(1);
-  runS(1.7);
+  runS(1.9);
   for (int i = 0; i < cfg.winPresses; i++) { pressFor(i % 2, 0); runS(0.5); }
   CHECK(retargets >= 3);
   CHECK(runUntil([] { return in(ST_WIN); }, 30));
@@ -490,11 +493,11 @@ static void rapidFeet(uint8_t *flash) {   // a press re-pops at most every 333 m
   puts("--- Solo, alternating feet at full speed for 4 s: every press counts, the strip still flashes <= 3 times a second");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
   tap(0);
-  runS(1.7);
+  runS(1.9);
   int n = presses[0];
-  for (int i = 0; i < 26; i++) {   // each foot 110 ms down, then off 190 ms (its release needs 150)
+  for (int i = 0; i < 23; i++) {   // each foot 130 ms down (a press counts after 100 ms of the core's clock, ~107 real), then off 210 ms (its release needs 150)
     g_analog[PA1 + i % 2] = PLATE_FOOT;
-    runS(0.11);
+    runS(0.13);
     g_analog[PA1 + i % 2] = PLATE_IDLE;
     runS(0.04);
   }
@@ -518,7 +521,7 @@ static void finish() {
   CHECK(rig.stepsEnOff == 0);
   printf("    input: plate down -> counted <= %llu ms, a game move's first step <= %llu ms after the pass that counted it (the drivers' UART writes come first)\n",
          acceptMax / 1000, startLagMax / 1000);
-  CHECK(acceptMax <= 115000 && startLagMax <= 100000);   // 100 ms, plus the 5 ms reads and an LCD row write
+  CHECK(acceptMax <= (T2_ON ? 180000 : 150000) && startLagMax <= 100000);   // 100 ms of the core's clock (~107 real), plus a loop pass; the pass that starts a move writes the drivers' UART (19 ms a driver)
   printf("    steps: %ld at cruise, the longest gap %llu us (a show() stalls the ISR ~1.05 ms), %ld gaps > cruise + 0.4 ms; "
          "longest loop pass %llu us\n", cruiseSteps, stepGapMax, hiccups, passMax);
   printf("    strip: T1's carriage updated every <= %llu ms in a move, <= %ld steps behind; a press pops <= %llu ms after it counts\n",

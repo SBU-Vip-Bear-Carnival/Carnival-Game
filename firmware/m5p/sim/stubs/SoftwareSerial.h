@@ -1,5 +1,6 @@
 #pragma once
 #include "Arduino.h"
+#include <unistd.h>
 #include <vector>
 // The TMC2209 UART lines: write-only, one pin each (rx == tx: STM32duino's half-duplex mode), 19200 baud = 521 us a
 // byte. The core sends from the TIMER_SERIAL interrupt, so a write with interrupts off would hang: the sim fails it.
