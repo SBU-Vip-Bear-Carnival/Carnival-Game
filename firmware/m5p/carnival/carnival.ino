@@ -15,7 +15,7 @@
 #include <Adafruit_NeoPixel.h>
 
 #ifndef WIN_PRESSES
-#define WIN_PRESSES 10   // presses to win by default (Lionel, 2026-11-24: a hop is a tenth of the track); admin: 3-30
+#define WIN_PRESSES 10   // presses to win by default (a hop is a tenth of the track, 2026-11-24); admin: 3-30
 #endif
 #ifndef T2_ON
 #define T2_ON 0   // 0: track 1 only, Solo (track 2's DIR and END wires were dead on the Uno bench, 2026-11-24); 1: both, VS. One line after the day-1 port check.
@@ -117,7 +117,7 @@ void trackHome() {
   for (Track &k : tracks) { k.running = true; k.hitLimit = k.fastHit = false; }
 }
 
-// What the Track Uno's status line said: switches and positions, each carriage's motion (trk::status), the length.
+// The Track's state, as the Uno's status line gave it: switches and positions, each carriage's motion (trk::status), the length.
 void readTrack() {
   noInterrupts();   // one instant, as the line was
   long at[2] = {trk::pos[0], trk::pos[1]};

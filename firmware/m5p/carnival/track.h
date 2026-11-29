@@ -25,7 +25,7 @@ const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 1000;   // bench 2
 const unsigned long BACKOFF_STEPS = 100;
 const long LEN_MIN = 20000, LEN_MAX = 35000;   // the bench track is ~33,650 steps; LEN_MAX caps every seek
 const bool HAS_END[2] = {true, false};   // T2's END wire is open somewhere in the box (2026-11-24): soft END
-const unsigned long TICK_US = 50;   // a step goes out at the tick nearest its time (+-25 us); ~12% of the CPU in the ISR
+const unsigned long TICK_US = 50;   // a step goes out at the tick nearest its time (+-25 us). Est. 6-9 us an ISR: 12-18% of the CPU
 
 // The TMC2209 UART, one write-only pin each (the MCU's CS pin for that socket), as Marlin on this board: 19200 baud.
 SoftwareSerial tmc[2] = {SoftwareSerial(PD9, PD9), SoftwareSerial(PD8, PD8)};
@@ -227,6 +227,7 @@ void begin() {   // after eeprom_buffer_fill()
   eeGet(EE_LEN, &len, sizeof len);
   trackLen = len;
   if (trackLen < LEN_MIN || trackLen > LEN_MAX) trackLen = 0;   // blank flash reads -1
+  tmc[0].setInterruptPriority(2, 0);   // the UART's bit timer (TIM7) preempts the step timer (priority 3): clean bits
   configureDrivers();
   static HardwareTimer timer(TIM6);   // not TIMER_SERIAL (TIM7, the TMC UART); TIM6 has no pin outputs, so no PWM is lost
   timer.setOverflow(TICK_US, MICROSEC_FORMAT);

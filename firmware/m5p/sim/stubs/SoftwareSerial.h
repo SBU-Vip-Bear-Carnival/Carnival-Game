@@ -12,6 +12,7 @@ struct SoftwareSerial {
   SoftwareSerial(int rx, int tx) : rx(rx), tx(tx) {}
   void begin(long b) { baud = b; }
   void end() {}
+  void setInterruptPriority(uint32_t, uint32_t) {}
   size_t write(const uint8_t *d, size_t n) {
     if (g_irqOff || baud != 19200 || rx != tx) { printf("SoftwareSerial: write with interrupts off, or not 19200 baud / one pin\n"); _exit(1); }
     advance(521 * n);

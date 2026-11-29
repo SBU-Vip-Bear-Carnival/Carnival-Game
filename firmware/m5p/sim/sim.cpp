@@ -5,12 +5,13 @@
 //   2. a reboot on that flash: no measuring; sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
 //   3, 4. T2's DIR line dead (it always drives away from HOME), from power-up and from mid-game: the grinding is capped.
 //   build/sim1 (T2_ON 0): track 2 off; T1 measured, Solo won, T2 still; T1's END knocked off its mount in the first-boot
-//   measure: the grinding is capped.
+//   measure: the grinding is capped; plate calibration on the 12-bit range (a foot at boot, an unplugged plate = E8).
 // Every boot is checked to run LED test, checks, homing, then attract; the plates read as the M5P's 4.7k pull-up makes them
 // (12-bit); every move from rest is preceded by the TMC2209 settings on that driver's pin (valid CRC); a retarget while
 // moving never drops back to a slower step; in a game the strip's carriage follows T1's real position and a press pops
 // within ~80 ms. New for one chip: while a track moves, a loop pass writes at most one strip, and no step comes later than
-// the cruise period plus one 1.05 ms show(); a flash save is one page erase.   make -C firmware/m5p/sim
+// its period plus one 1.05 ms show(); a flash save is one page erase. The core's clock loses time to every show() (the
+// library resets SysTick), so game timers run ~6% slow: the sim's waits allow for it.   make -C firmware/m5p/sim
 #include "Arduino.h"
 #include "Adafruit_NeoPixel.h"
 #include "EEPROM.h"
@@ -48,7 +49,8 @@ struct Rig {
   long maxCarriage[2] = {0, 0}, grind[2] = {0, 0}, t2OutNoLen = 0, stepsEnOff = 0;   // grind: steps into the far end
   long pulses[2] = {0, 0}, enOn[2] = {0, 0};   // STEP pulses sent, EN switched on
 } rig;
-static unsigned long long lastEdge[2], stepGapMax = 0;   // the longest gap between steps at cruise
+static unsigned long long lastEdge[2];
+static long long stepLateMax = 0;   // the latest a step came, beyond its cruise period
 static long hiccups = 0, cruiseSteps = 0;
 static bool needCfg[2], cfgSeen[2];   // a move from rest needs the driver's settings first
 static unsigned long long passStartUs, startLagMax = 0;   // a game move's first step, from the start of the pass that began it
@@ -64,11 +66,11 @@ static void rigWrite(int pin, int v) {
     }
     rig.pulses[t]++;
     if (trk::mode[t] == trk::MOVE && trk::stepUs(t) == trk::cruise[t] && trk::steps[t] > 1) {   // not a move's first step
-      unsigned long long gap = g_now - lastEdge[t];
-      stepGapMax = std::max(stepGapMax, gap);
+      long long late = (long long)(g_now - lastEdge[t]) - trk::cruise[t];   // beyond the cruise period
+      stepLateMax = std::max(stepLateMax, late);
       cruiseSteps++;
-      hiccups += gap > trk::cruise[t] + 400;
-      CHECK(gap <= trk::cruise[t] + 1300);   // one 1.05 ms show() at most, never two in a row
+      hiccups += late > 400;
+      CHECK(late <= 1300);   // one 1.05 ms show() (plus the core's clock losing a ms of it), never two in a row
     }
     lastEdge[t] = g_now;
     if (g_pin[EN[t]] != LOW) { rig.stepsEnOff++; continue; }   // driver off: the motor does not turn
@@ -505,6 +507,24 @@ static void rapidFeet(uint8_t *flash) {   // a press re-pops at most every 333 m
   CHECK(in(ST_GAME) && presses[0] - n >= 12);
 }
 
+static void plateRange(uint8_t *flash) {   // calibration on the 12-bit range
+  memcpy(g_flash, flash, sizeof g_flash);
+  boot();
+  g_analog[PA1] = 120;    // a foot on plate 1 at boot
+  g_analog[PA2] = 4095;   // plate 2 unplugged: the pin reads the pull-up
+  puts("--- calibration, 12-bit: a foot on plate 1 (asked to step off), plate 2 unplugged (E8, fallback threshold)");
+  CHECK(runUntil([] { return in(ST_CALIBRATE); }, 20));
+  runS(3);
+  CHECK(strncmp(lcdHave[0], "Step off plate 1", 16) == 0);
+  g_analog[PA1] = PLATE_IDLE;   // above PLATE_IDLE_MAX: the idle is capped there
+  CHECK(runUntil([] { return in(ST_HOME); }, 20));
+  printf("    plate 1 idle %d, press below %d; plate 2 threshold %d; LCD |%s|%s|\n", plates[0].idle, plates[0].threshold,
+         plates[1].threshold, lcdHave[0], lcdHave[1]);
+  CHECK(plates[0].idle == PLATE_IDLE_MAX && plates[0].threshold == PLATE_IDLE_MAX * cfg.pressPercent / 100);
+  CHECK(plates[1].threshold == PLATE_FALLBACK_THRESHOLD && strncmp(lcdHave[1], "E8 check plate 2", 16) == 0);
+  CHECK(PLATE_FOOT < plates[0].threshold && PLATE_IDLE > plates[0].threshold);   // the rig's foot counts, its idle does not
+}
+
 static void endNeverClicks(uint8_t *) {
   rig.towardHome[0] = LOW;   // the blank-flash guess is right: homing finds HOME, then measures toward END
   rig.endDead = true;
@@ -522,8 +542,8 @@ static void finish() {
   printf("    input: plate down -> counted <= %llu ms, a game move's first step <= %llu ms after the pass that counted it (the drivers' UART writes come first)\n",
          acceptMax / 1000, startLagMax / 1000);
   CHECK(acceptMax <= (T2_ON ? 180000 : 150000) && startLagMax <= 100000);   // 100 ms of the core's clock (~107 real), plus a loop pass; the pass that starts a move writes the drivers' UART (19 ms a driver)
-  printf("    steps: %ld at cruise, the longest gap %llu us (a show() stalls the ISR ~1.05 ms), %ld gaps > cruise + 0.4 ms; "
-         "longest loop pass %llu us\n", cruiseSteps, stepGapMax, hiccups, passMax);
+  printf("    steps: %ld at cruise, the latest %lld us beyond its period (a show() stalls the ISR ~1.05 ms), %ld of them > 0.4 ms late; "
+         "longest loop pass %llu us\n", cruiseSteps, stepLateMax, hiccups, passMax);
   printf("    strip: T1's carriage updated every <= %llu ms in a move, <= %ld steps behind; a press pops <= %llu ms after it counts\n",
          followGapMax / 1000, followLagMax, popLagMax / 1000);
   CHECK(followGapMax <= 110000 && followLagMax <= 300 && popLagMax <= 80000);
@@ -538,7 +558,7 @@ int main() {
   memset(g_flash, 0xFF, sizeof g_flash);   // blank
   int fails = 0;
   using Fn = void (*)(uint8_t *);
-  std::vector<Fn> both = {firstBoot, reboot, deadDirAtBoot, deadDirInGame}, one = {oneTrack, rapidFeet, endNeverClicks};
+  std::vector<Fn> both = {firstBoot, reboot, deadDirAtBoot, deadDirInGame}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks};
   for (Fn fn : T2_ON ? both : one) {   // one process each: a reboot starts from scratch
     fflush(stdout);
     pid_t pid = fork();
