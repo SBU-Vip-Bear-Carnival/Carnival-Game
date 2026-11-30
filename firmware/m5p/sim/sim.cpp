@@ -594,6 +594,7 @@ static void console(uint8_t *flash) {
   CHECK(said("attract") && said(want));
   snprintf(want, sizeof want, "T1 HOME - END - pos %ld/%ld homed 1 mode -", tracks[0].pos, tracks[0].maxPos);
   CHECK(said(want));
+  CHECK(!T2_ON || said("T2 HOME "));   // every track's line, not just the first 128 bytes
   rig.carriage[0] = rig.len;   // END clicks; the count is untouched
   runS(0.05);
   Serial.out.clear();

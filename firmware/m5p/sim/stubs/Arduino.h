@@ -100,7 +100,6 @@ struct FakeSerial {
   void begin(unsigned long) {}
   int available() { return (int)in.size(); }
   int read() { int c = (uint8_t)in[0]; in.erase(0, 1); return c; }
-  int availableForWrite() { return 4096; }   // room for any reply
   void println(const char *s) { out += s; out += '\n'; }
 };
 inline FakeSerial Serial;

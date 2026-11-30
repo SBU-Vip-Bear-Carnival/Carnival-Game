@@ -194,8 +194,8 @@ void onStop() {   // STOP: back to the menu (the admin panel and its tests go ba
 }
 
 // ---------------------------------------------------------------- the USB console (Serial, 115200)
-// The GIGA's keys, and m<track> <steps> + Enter. It only ever answers a key, and only into free buffer space: a closed or
-// unread USB port cannot stall the game.
+// The GIGA's keys, and m<track> <steps> + Enter. It only ever answers a key: with no host a reply returns at once, on an
+// open port nobody reads it waits at most 3 ms.
 const char *const STATE_NAMES[] = {"boot", "self-test", "calibrate", "home", "menu", "attract", "sleep", "game", "win",
                                    "return", "settings", "light test", "fault"};
 
@@ -203,9 +203,9 @@ void sayf(const char *fmt, ...) {
   char l[128];
   va_list ap;
   va_start(ap, fmt);
-  int n = vsnprintf(l, sizeof l, fmt, ap);
+  vsnprintf(l, sizeof l, fmt, ap);
   va_end(ap);
-  if (Serial.availableForWrite() > n + 2) Serial.println(l);
+  Serial.println(l);   // core 3.1.0: returns at once with no host, gives up after 3 ms on an open port nobody reads
 }
 
 void dump() {
