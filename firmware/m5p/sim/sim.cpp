@@ -549,6 +549,74 @@ static void endNeverClicks(uint8_t *) {
   CHECK(faultCode == 3 && rig.grind[0] <= 1500 && trk::failed[0] && !trk::trackLen && rig.pulses[1] == 0);
 }
 
+// The USB console: type keys, read the replies. Every `say` waits a bit for the loop to act on them.
+static void say(const char *keys, double s = 0.3) { Serial.in += keys; runS(s); }
+static bool said(const char *s) { return Serial.out.find(s) != std::string::npos; }
+static void console(uint8_t *flash) {
+  memcpy(g_flash, flash, sizeof g_flash);
+  boot();
+  puts("--- USB console: d, r, m1 (idle only), x stops like STOP, a Solo game after a long m move is still won");
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
+  cfg.mode = savedCfg.mode = MODE_SOLO;   // whatever the flash says
+  cfg.level = savedCfg.level = 0;
+  CHECK(Serial.out.empty());   // nothing printed unasked: boot, checks, homing
+  char want[80];
+  say("d\n");
+  printf("    d: %s", Serial.out.c_str());
+  snprintf(want, sizeof want, "track %ld steps", trackLen);
+  CHECK(said("attract") && said(want));
+  snprintf(want, sizeof want, "T1 HOME - END - pos 0/%ld homed 1 mode -", tracks[0].maxPos);
+  CHECK(said(want));
+  rig.carriage[0] = rig.len;   // END clicks; the count is untouched
+  runS(0.05);
+  Serial.out.clear();
+  say("d\n");
+  CHECK(said("T1 HOME - END hit pos 0/"));
+  rig.carriage[0] = 5000;      // shoved off the start: r finds HOME again
+  say("r\n", 0.05);
+  CHECK(in(ST_HOME));
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 60) && near(rig.carriage[0], REST, 10));
+  say("m1 20000\n");
+  CHECK(tracks[0].running);
+  stopped(0);
+  printf("    m1 20000: T1 pos %ld, carriage %ld\n", tracks[0].pos, rig.carriage[0]);
+  CHECK(tracks[0].pos == 20000 && near(rig.carriage[0], 20000 + REST, 10));
+  say("m1 0\n", 2);
+  CHECK(tracks[0].running);
+  say("x\n", 0.2);   // the STOP button's path: it stops, and attract goes to the menu
+  CHECK(!tracks[0].running && in(ST_MENU));
+  long at = rig.carriage[0];
+  runS(1);
+  CHECK(rig.carriage[0] == at && at > REST + 1000 && at < 20000);
+  say("ff");   // FORWARD twice: the saved game, Solo Easy
+  CHECK(in(ST_ATTRACT));
+  say("af", 0.1);   // admin, edit the first setting
+  CHECK(in(ST_SETTINGS) && editing);
+  say("m1 0\n", 1);
+  CHECK(tracks[0].running);
+  say("x\n", 0.2);   // STOP while editing: the edit goes back, the carriage stops
+  CHECK(!tracks[0].running && in(ST_SETTINGS) && !editing);
+  say("x\n");
+  CHECK(in(ST_ATTRACT));
+  cfg.speed = 0;      // slow: the longest return, from the far end (~34 s)
+  say("m1 99999\n");
+  stopped(0);
+  CHECK(tracks[0].pos == tracks[0].maxPos);
+  tap(0);
+  CHECK(in(ST_GAME));
+  Serial.out.clear();
+  say("m1 5000\n");
+  printf("    m1 in a game: %s", Serial.out.c_str());
+  CHECK(said("only when idle") && trk::target[0] == REST);   // refused: the return to 0 goes on
+  Serial.out.clear();
+  CHECK(runUntil([] { return gs[0] == GS_IDLE; }, 60));
+  for (int i = 0; i < cfg.winPresses; i++) { pressFor(0, 0); stopped(0); }
+  CHECK(runUntil([] { return in(ST_WIN); }, 60));
+  CHECK(winner == 1 && rig.carriage[0] >= rig.len);
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 90));
+  CHECK(Serial.out.empty());   // a whole game, and not a byte unasked
+}
+
 static void finish() {
   for (int s = 0; s < 2; s++) checkFlashSafe(strips[s], s);
   CHECK(rig.stepsEnOff == 0);
@@ -571,7 +639,7 @@ int main() {
   memset(g_flash, 0xFF, sizeof g_flash);   // blank
   int fails = 0;
   using Fn = void (*)(uint8_t *);
-  std::vector<Fn> both = {firstBoot, reboot, newUpload, deadDirAtBoot, deadDirInGame}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks};
+  std::vector<Fn> both = {firstBoot, reboot, newUpload, deadDirAtBoot, deadDirInGame, console}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks, console};
   for (Fn fn : T2_ON ? both : one) {   // one process each: a reboot starts from scratch
     fflush(stdout);
     pid_t pid = fork();
