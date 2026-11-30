@@ -7,7 +7,8 @@
 //   pull-up to 3.3 V is the divider).   Strips: RGB1 PC11, RGB2 PC14.   Tracks: M1 and M2 (track.h).
 // Settings and the Track's learned HOME direction and length live in the chip's flash-emulated EEPROM: one page, one erase a
 // save. Nothing calls delay() but the TMC2209 setup before a move.
-// Not ported from the GIGA: the Serial console and the lights.html tuning, LED align and the jog test, VIRTUAL_TRACK
+// Serial (USB, 115200): the GIGA's console keys and m<track> <steps> (admin.h; h lists them). Not ported from the GIGA: the
+// lights.html tuning, LED align and the jog test, VIRTUAL_TRACK
 // (TRACK_COUNT is T2_ON), the double-tap homing (the Track homes; E2/E4/E5 -> E3).
 #include <LiquidCrystal.h>
 #include <SoftwareSerial.h>

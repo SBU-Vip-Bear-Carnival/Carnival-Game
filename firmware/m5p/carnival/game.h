@@ -188,6 +188,7 @@ void runGame(unsigned long now) {
     if (k.mode == 'E') { fault(3); return; }   // the Track gave up a move (T2: HOME never clicked)
     switch (gs[t]) {
       case GS_RETURN:
+        if (go) lastPressMs = now;   // the idle 30 s start when the return ends (a console m move can make it ~34 s)
         if (!k.running) { gs[t] = GS_IDLE; graceMs[t] = now; }
         break;
       case GS_IDLE:   // the difficulty: after its grace the track slides back (never past 0)

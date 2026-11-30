@@ -93,3 +93,14 @@ inline int digitalRead(int pin) {
 }
 inline void analogReadResolution(int bits) { g_adcBits = bits; }
 inline int analogRead(int pin) { advance(25); return g_analog[pin] >> (12 - g_adcBits); }   // a conversion on the G0 ADC
+
+// The USB serial: a test types into `in` and reads what the sketch answered from `out` (one "\n" a println).
+struct FakeSerial {
+  std::string in, out;
+  void begin(unsigned long) {}
+  int available() { return (int)in.size(); }
+  int read() { int c = (uint8_t)in[0]; in.erase(0, 1); return c; }
+  int availableForWrite() { return 4096; }   // room for any reply
+  void println(const char *s) { out += s; out += '\n'; }
+};
+inline FakeSerial Serial;
