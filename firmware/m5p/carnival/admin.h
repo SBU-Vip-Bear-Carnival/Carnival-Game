@@ -203,9 +203,9 @@ void sayf(const char *fmt, ...) {
   char l[128];
   va_list ap;
   va_start(ap, fmt);
-  int n = vsnprintf(l, sizeof l, fmt, ap);
+  vsnprintf(l, sizeof l, fmt, ap);
   va_end(ap);
-  if (Serial.availableForWrite() > n + 2) Serial.println(l);
+  Serial.println(l);   // core 3.1.0: returns at once with no host, gives up after 3 ms on an open port nobody reads
 }
 
 void dump() {
