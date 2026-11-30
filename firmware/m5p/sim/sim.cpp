@@ -52,7 +52,7 @@ struct Rig {
 static unsigned long long lastEdge[2];
 static long long stepLateMax = 0;   // the latest a step came, beyond its cruise period
 static long hiccups = 0, cruiseSteps = 0;
-static std::vector<unsigned> touchUs[2];   // the step period (us) each time a carriage reached HOME
+static std::vector<unsigned> touchUs[2], releaseUs[2];   // the step period (us) each time a carriage reached / left HOME
 static bool needCfg[2], cfgSeen[2];   // a move from rest needs the driver's settings first
 static unsigned long long passStartUs, startLagMax = 0;   // a game move's first step, from the start of the pass that began it
 
@@ -80,6 +80,7 @@ static void rigWrite(int pin, int v) {
     long was = rig.carriage[t];
     rig.carriage[t] = std::min(std::max(rig.carriage[t] + d, -50L), rig.len + 50);
     if (was > 0 && rig.carriage[t] <= 0) touchUs[t].push_back(trk::stepUs(t));
+    if (was <= 0 && rig.carriage[t] > 0) releaseUs[t].push_back(trk::stepUs(t));
     if (t == 1 && d > 0 && !trk::trackLen) rig.t2OutNoLen++;
     rig.maxCarriage[t] = std::max(rig.maxCarriage[t], rig.carriage[t]);
   }
@@ -304,19 +305,23 @@ static void checkFlashSafe(const Adafruit_NeoPixel &s, int strip) {
 
 
 // ---------------------------------------------------------------- scenarios
-// Homing: fast into HOME (700 us/step), back off, then the slow touch (START_US) that sets zero. n1, n2: how many times each
-// carriage reached HOME since power-up (T1 twice more after a measure; a track that starts on HOME has only the slow touch).
+// Homing: fast into HOME (700 us/step), then the back-off at START_US, where HOME's release sets zero. n1, n2: how many times
+// each carriage reached HOME since power-up (T1 once more after a measure; a track that starts on HOME has none).
 static void checkTouches(size_t n1, size_t n2) {
-  printf("    HOME reached at (us/step): T1");
+  printf("    HOME reached / left at (us/step): T1");
   for (int t = 0; t < 2; t++) {
     if (t) printf("  T2");
     for (unsigned us : touchUs[t]) printf(" %u", us);
+    printf(" /");
+    for (unsigned us : releaseUs[t]) printf(" %u", us);
   }
   puts("");
   for (int t = 0; t < 2; t++) {
     size_t n = t ? n2 : n1;
     CHECK(touchUs[t].size() == n);
-    for (size_t i = 0; i < n; i++) CHECK(touchUs[t][i] == ((n - i) % 2 ? START_US : 700));
+    for (unsigned us : touchUs[t]) CHECK(us == 700);
+    CHECK(!releaseUs[t].empty());
+    for (unsigned us : releaseUs[t]) CHECK(us == START_US);
   }
 }
 
@@ -326,7 +331,7 @@ static void firstBoot(uint8_t *flash) {
   puts("--- first boot, blank flash: self-test, plate calibration, homing; T1 measures the track");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
   bootOrder();
-  checkTouches(4, 2);   // T1: seek, measure, seek again
+  checkTouches(2, 1);   // T1: seek, measure, seek again
   long len = trk::trackLen;
   int32_t stored = 0;
   memcpy(&stored, g_flash + EE_LEN, sizeof stored);
@@ -386,7 +391,7 @@ static void reboot(uint8_t *flash) {
   boot();
   puts("--- reboot on that flash: homing only (the stored length), the last game picked (VS, Hard)");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
-  checkTouches(2, 1);
+  checkTouches(1, 0);
   CHECK(trk::trackLen == len && rig.maxCarriage[0] < rig.len / 2);   // T1 never drove to END
   CHECK(cfg.mode == MODE_VS && cfg.level == 2);
   CHECK(g_flashErases == 0);   // nothing to save

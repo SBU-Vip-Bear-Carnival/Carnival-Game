@@ -7,8 +7,8 @@
 // the ISR, so it flags (eeDirty) and the main loop saves (saveTrack).
 // moveTo(t, <steps>, <us>): move track t to <steps> from HOME at <us> per step (400 at the fastest), ramped from START_US at
 // both ends; a new target while moving the same way keeps the ramp going. Stops on any switch.
-// Homing seeks HOME at SEEK_US, backs off 100 steps and touches HOME again at START_US (Marlin's double bump): the slow touch
-// is the zero. Hitting END first means the direction guess was wrong: it flips,
+// Homing seeks HOME at SEEK_US, then backs off at START_US: the zero is where HOME releases on that slow back-off (isr()
+// zeroes pos while it is pressed), as repeatable as Marlin's slow second touch. Hitting END first means the direction guess was wrong: it flips,
 // saves the learned direction and keeps seeking. END again after the turn = fault (never drive
 // into END). No HOME within the length + 200 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
 // by 100 steps. A move past the length + 200 by count = fault too: END never clicked (a switch knocked off its mount).
@@ -34,7 +34,7 @@ SoftwareSerial tmc[2] = {SoftwareSerial(PD9, PD9), SoftwareSerial(PD8, PD8)};
 enum Mode : byte { IDLE, MOVE, SEEK, BACKOFF, MEASURE };
 Mode mode[2];
 int dir[2], blocked[2];              // +1 away from HOME, -1 toward HOME
-bool failed[2], flipped[2], fastHit[2], slow[2];   // slow: the second, slow touch of HOME
+bool failed[2], flipped[2], fastHit[2];
 byte homeLevel[2];                   // DIR pin level that moves toward HOME (learned, saved)
 long pos[2], target[2], trackLen;    // pos: steps from HOME, valid once homed. trackLen 0 = not measured
 bool homed[2];
@@ -110,7 +110,7 @@ void homeAll() {
   configureDrivers();
   noInterrupts();
   for (byte t = 0; t < 1 + T2_ON; t++) {
-    failed[t] = flipped[t] = slow[t] = false; blocked[t] = 0;
+    failed[t] = flipped[t] = false; blocked[t] = 0;
     grace[t] = endHit(t) ? 6 * BACKOFF_STEPS : 0;   // parked on END: it must release within 600 steps
     if (homeHit(t)) go(t, BACKOFF, 1);
     else go(t, SEEK, -1);
@@ -129,7 +129,7 @@ void fail(byte t) { stopTrack(t); failed[t] = true; }
 
 // START_US at both ends of a move, the cruise in the middle (the GIGA's rampUs); homing ramps up only.
 unsigned int stepUs(byte t) {
-  unsigned int us = mode[t] == MOVE ? cruise[t] : mode[t] == BACKOFF || slow[t] ? START_US : SEEK_US;
+  unsigned int us = mode[t] == MOVE ? cruise[t] : mode[t] == BACKOFF ? START_US : SEEK_US;
   unsigned long edge = steps[t];
   if (mode[t] == MOVE && (unsigned long)labs(target[t] - pos[t]) < edge) edge = labs(target[t] - pos[t]);
   if (us >= START_US || edge >= RAMP_STEPS) return us;
@@ -163,9 +163,7 @@ void runTrack(byte t, unsigned long now) {
       break;
     case BACKOFF:
       if (steps[t] >= BACKOFF_STEPS) {
-        slow[t] = !slow[t];
-        if (slow[t]) go(t, SEEK, -1);   // the fast touch is done: now the slow one
-        else if (t == 0 && !trackLen) go(t, MEASURE, 1);
+        if (t == 0 && !trackLen) go(t, MEASURE, 1);
         else stopTrack(t);
         return;
       }
