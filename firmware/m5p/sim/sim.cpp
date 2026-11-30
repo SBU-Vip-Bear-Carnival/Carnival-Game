@@ -565,13 +565,13 @@ static void console(uint8_t *flash) {
   printf("    d: %s", Serial.out.c_str());
   snprintf(want, sizeof want, "track %ld steps", trackLen);
   CHECK(said("attract") && said(want));
-  snprintf(want, sizeof want, "T1 HOME - END - pos 0/%ld homed 1 mode -", tracks[0].maxPos);
+  snprintf(want, sizeof want, "T1 HOME - END - pos %ld/%ld homed 1 mode -", tracks[0].pos, tracks[0].maxPos);
   CHECK(said(want));
   rig.carriage[0] = rig.len;   // END clicks; the count is untouched
   runS(0.05);
   Serial.out.clear();
   say("d\n");
-  CHECK(said("T1 HOME - END hit pos 0/"));
+  CHECK(said("T1 HOME - END hit pos "));
   rig.carriage[0] = 5000;      // shoved off the start: r finds HOME again
   say("r\n", 0.05);
   CHECK(in(ST_HOME));

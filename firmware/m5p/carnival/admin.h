@@ -1,6 +1,6 @@
 #pragma once
 // What staff use: the menu, the admin panel (settings and tests), the boot checks (self-test, plate calibration),
-// and the setup()/loop() glue. The GIGA's game/admin.h, without its Serial console. Nothing here calls delay() either.
+// and the setup()/loop() glue. The GIGA's game/admin.h, with its Serial console. Nothing here calls delay() either.
 
 const char *const SPEED_NAMES[] = {"slow", "normal", "fast"};
 const char *const LIGHT_NAMES[] = {"Party", "Calm"};
@@ -142,7 +142,7 @@ void runSettings(unsigned long now) {
     int v = *it.v + dir * it.step;
     if (v >= it.lo && v <= it.hi) *it.v = v;
     if (takeButton(BTN_FORWARD)) { saveSettings(); editing = false; }
-    if (takeButton(BTN_STOP)) { cfg = savedCfg; editing = false; }
+    if (takeButton(BTN_STOP)) { stopTracks(); cfg = savedCfg; editing = false; }
   } else {
     if (takeButton(BTN_STOP)) { cfg = savedCfg; enterAttract(); return; }   // back to the saved game
     if (takeButton(BTN_FORWARD)) {
@@ -193,8 +193,71 @@ void onStop() {   // STOP: back to the menu (the admin panel and its tests go ba
   else if (state != ST_MENU && state != ST_FAULT) enterMenu();
 }
 
+// ---------------------------------------------------------------- the USB console (Serial, 115200)
+// The GIGA's keys, and m<track> <steps> + Enter. It only ever answers a key, and only into free buffer space: a closed or
+// unread USB port cannot stall the game.
+const char *const STATE_NAMES[] = {"boot", "self-test", "calibrate", "home", "menu", "attract", "sleep", "game", "win",
+                                   "return", "settings", "light test", "fault"};
+
+void sayf(const char *fmt, ...) {
+  char l[128];
+  va_list ap;
+  va_start(ap, fmt);
+  int n = vsnprintf(l, sizeof l, fmt, ap);
+  va_end(ap);
+  if (Serial.availableForWrite() > n + 2) Serial.println(l);
+}
+
+void dump() {
+  sayf("%s  %s - %s  track %ld steps", STATE_NAMES[state], MODE_SHORT[cfg.mode], LEVEL_NAMES[cfg.level], trackLen);
+  for (int t = 0; t < NUM_TRACKS; t++) {
+    const Track &k = tracks[t];
+    sayf("T%d HOME %s END %s pos %ld/%ld homed %d mode %c", t + 1, k.home ? "hit" : "-", k.end ? "hit" : "-", k.pos, k.maxPos,
+         trk::homed[t], k.mode);
+  }
+}
+
+void handleSerial(unsigned long now) {   // one char a pass, before the STOP button is read
+  static char ln[16];   // "m1 20000", up to Enter
+  static int n = 0;
+  static unsigned long lastCharMs = 0;
+  if (n && now - lastCharMs >= 1000) n = 0;   // a stray m with no Enter is forgotten
+  if (!Serial.available()) return;
+  int c = Serial.read();
+  bool idle = state == ST_MENU || state == ST_ATTRACT || state == ST_SLEEP || state == ST_SETTINGS;   // these come after homing
+  if (n || c == 'm') {
+    lastCharMs = now;
+    if (c != '\r' && c != '\n') { if (n < (int)sizeof ln - 1) ln[n++] = c; return; }
+    ln[n] = 0, n = 0;
+    int t;
+    long to;
+    if (sscanf(ln, "m%d %ld", &t, &to) != 2 || t < 1 || t > NUM_TRACKS) sayf("usage: m<track> <steps>, e.g. m1 20000");
+    else if (!idle || tracks[t - 1].running) sayf("m: only when idle and the carriage is still");
+    else {
+      trackMoveTo(t - 1, to, CRUISE_US[cfg.speed]);   // clamps to 0..maxPos; the Track refuses an unsafe move
+      sayf(trk::mode[t - 1] == trk::MOVE ? "T%d moving" : "T%d not moving", t);
+    }
+    return;
+  }
+  switch (c) {
+    case '1': case '2': { Plate &p = plates[c - '1']; p.stepConsumed = false; p.stepReady = true; p.pressStart = now; break; }
+    case 'f': btns[BTN_FORWARD].event = true; break;
+    case 'x': btns[BTN_STOP].event = true; break;   // the button's own path: onStop() or the admin panel, below
+    case 'w': btns[BTN_SLOWER].event = true; break;
+    case 'e': btns[BTN_FASTER].event = true; break;
+    case 'a': if (idle) enterSettings(); else sayf("a: only when idle"); break;
+    case 't': if (idle) { bootChecks = false; setState(ST_LIGHTTEST); } else sayf("t: only when idle"); break;
+    case 'r': if (idle) reHome(); else sayf("r: only when idle"); break;
+    case 'd': dump(); break;
+    case 'h': sayf("1/2 plate  f FORWARD  x STOP  w/e SLOWER/FASTER  a admin  t light test  r re-home  m<track> <steps> move  d state"); break;
+    case '\r': case '\n': case ' ': break;
+    default: sayf("unknown '%c' - h for help", c);
+  }
+}
+
 // ---------------------------------------------------------------- setup / loop
 void gameSetup() {
+  Serial.begin(115200);   // never while(!Serial): the cabinet runs without a laptop
   analogReadResolution(12);   // the plate numbers are 12-bit; the core's default is 10
   eeprom_buffer_fill();
   trk::begin();   // first: the drivers off, then their settings
@@ -211,6 +274,7 @@ void gameLoop() {
   unsigned long now = millis();
   readButtons(now);
   readPlates(now);
+  handleSerial(now);
   if (state != ST_SETTINGS && takeButton(BTN_STOP)) onStop();
   switch (state) {
     case ST_BOOT: if (now - stateEnteredMs >= SPLASH_MS) setState(ST_LIGHTTEST); break;   // then self-test, plates, homing
