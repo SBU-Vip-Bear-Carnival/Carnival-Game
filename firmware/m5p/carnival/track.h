@@ -7,7 +7,8 @@
 // the ISR, so it flags (eeDirty) and the main loop saves (saveTrack).
 // moveTo(t, <steps>, <us>): move track t to <steps> from HOME at <us> per step (400 at the fastest), ramped from START_US at
 // both ends; a new target while moving the same way keeps the ramp going. Stops on any switch.
-// Homing seeks HOME at 1000 us/step. Hitting END first means the direction guess was wrong: it flips,
+// Homing seeks HOME at SEEK_US, then backs off at START_US: the zero is where HOME releases on that slow back-off (isr()
+// zeroes pos while it is pressed), as repeatable as Marlin's slow second touch. Hitting END first means the direction guess was wrong: it flips,
 // saves the learned direction and keeps seeking. END again after the turn = fault (never drive
 // into END). No HOME within the length + 200 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
 // by 100 steps. A move past the length + 200 by count = fault too: END never clicked (a switch knocked off its mount).
@@ -21,7 +22,7 @@ namespace trk {
 
 const int STEP_PIN[2] = {PC8, PA10}, DIR_PIN[2] = {PC9, PA14}, EN_PIN[2] = {PA15, PA13};   // M1, M2
 const int HOME_PIN[2] = {PD3, PC3}, END_PIN[2] = {PD2, PC2};   // MIN1 / MIN2, MIN3 / MIN4
-const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 1000;   // bench 2026-10-02: ramp up from 1500 us
+const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 700;   // = the fast game cruise; goes up with spreadCycle/accel (Uno bench: steps lost at 400 stealthChop, none at 1000)
 const unsigned long BACKOFF_STEPS = 100;
 const long LEN_MIN = 20000, LEN_MAX = 35000;   // the bench track is ~33,650 steps; LEN_MAX caps every seek
 const bool HAS_END[2] = {true, false};   // T2's END wire is open somewhere in the box (2026-11-24): soft END
