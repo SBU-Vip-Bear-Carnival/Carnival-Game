@@ -2,7 +2,7 @@
 // loop's time. A fake rig turns the STEP pulses into two carriages between their switches (T2's END wire dead) and wires
 // every pin as the E10 pin table does, so a wrong pin in the sketch fails a scenario. Same scenarios as firmware/uno/sim:
 //   1. first boot, blank flash: homing, T1 measures the track; a Solo game, then a VS game on Hard, each to a win.
-//   2. a reboot on that flash: no measuring; sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
+//   2. a reboot on that flash: no measuring (a new upload on it measures again); sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
 //   3, 4. T2's DIR line dead (it always drives away from HOME), from power-up and from mid-game: the grinding is capped.
 //   build/sim1 (T2_ON 0): track 2 off; T1 measured, Solo won, T2 still; T1's END knocked off its mount in the first-boot
 //   measure: the grinding is capped; plate calibration on the 12-bit range (a foot at boot, an unplugged plate = E8).
@@ -430,6 +430,19 @@ static void reboot(uint8_t *flash) {
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 120) && near(rig.carriage[0], 100, 10));
 }
 
+static void newUpload(uint8_t *flash) {
+  memcpy(g_flash, flash, sizeof g_flash);
+  g_flash[EE_BUILD] ^= 1;   // the stamp an older build left
+  boot();
+  puts("--- a new upload on that flash: the old length is dropped, homing measures the track again");
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
+  int32_t stored = 0;
+  memcpy(&stored, g_flash + EE_LEN, sizeof stored);
+  printf("    T1 drove %ld of %ld steps, measured %ld, flash holds %d\n", rig.maxCarriage[0], rig.len, trk::trackLen, stored);
+  CHECK(rig.maxCarriage[0] > rig.len / 2 && near(trk::trackLen, rig.len, 20) && stored == trk::trackLen);
+  CHECK(!memcmp(g_flash + EE_BUILD, BUILD, sizeof BUILD));   // this build's stamp: its reboots keep the length
+}
+
 static void deadDirAtBoot(uint8_t *flash) {
   memcpy(g_flash, flash, sizeof g_flash);
   rig.carriage[1] = 100;   // parked at the start, where every game leaves it
@@ -558,7 +571,7 @@ int main() {
   memset(g_flash, 0xFF, sizeof g_flash);   // blank
   int fails = 0;
   using Fn = void (*)(uint8_t *);
-  std::vector<Fn> both = {firstBoot, reboot, deadDirAtBoot, deadDirInGame}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks};
+  std::vector<Fn> both = {firstBoot, reboot, newUpload, deadDirAtBoot, deadDirInGame}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks};
   for (Fn fn : T2_ON ? both : one) {   // one process each: a reboot starts from scratch
     fflush(stdout);
     pid_t pid = fork();
