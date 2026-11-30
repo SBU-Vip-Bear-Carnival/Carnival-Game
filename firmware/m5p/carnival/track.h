@@ -12,7 +12,7 @@
 // into END). No HOME within the length + 200 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
 // by 100 steps. A move past the length + 200 by count = fault too: END never clicked (a switch knocked off its mount).
 // A limit hit during a move blocks that direction until the switch releases.
-// Position counts steps from HOME (zeroed whenever HOME is pressed). The track length is learned once: with none saved,
+// Position counts steps from HOME (zeroed whenever HOME is pressed). The track length is learned once an upload: with none saved,
 // homing drives T1 HOME -> END -> HOME and keeps END's position (no END by LEN_MAX = a fault). A track without
 // a working END (HAS_END) gets a soft END at length - SOFT_MARGIN, won't move forward until it has seen HOME and a
 // length exists, and gives up (E) on a move 200 past HOME without its click: with a dead DIR line it drives into its
@@ -223,7 +223,13 @@ void begin() {   // after eeprom_buffer_fill()
     homeLevel[t] = eeprom_buffered_read_byte(EE_HOME + t) == HIGH ? HIGH : LOW;   // blank flash (0xFF) = LOW
     tmc[t].begin(19200);
   }
-  int32_t len;
+  char built[sizeof BUILD];
+  eeGet(EE_BUILD, built, sizeof built);
+  int32_t len = -1;
+  if (memcmp(built, BUILD, sizeof built)) {   // flashed since the length was learned: drop it (the direction fixes itself)
+    eePut(EE_LEN, &len, sizeof len);
+    eePut(EE_BUILD, BUILD, sizeof BUILD);   // saved by the next flash write, the measure's
+  }
   eeGet(EE_LEN, &len, sizeof len);
   trackLen = len;
   if (trackLen < LEN_MIN || trackLen > LEN_MAX) trackLen = 0;   // blank flash reads -1
