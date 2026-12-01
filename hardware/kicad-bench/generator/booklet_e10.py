@@ -137,7 +137,7 @@ def exp_header(name, stubs):         # stubs = {pin: (wire colour, tag)}: odd pi
         if n > 8 and n in stubs: o.append(line((x, y), (820, y), c))
         elif tg: o += [line((x, y + 30 * s), (x, y + 70 * s), c), tag(x, y + 94 * s, tg)]
         o.append(badge(x, y, str(n), c, 28))
-        if n > 8: o.append(txt(x, y + (-36 if s < 0 else 52), "GND" if n == 9 else "5V", 22, "bold", "#fff", "middle"))
+        if n > 8 and n in stubs: o.append(txt(x, y + (-36 if s < 0 else 52), "GND" if n == 9 else "5V", 22, "bold", "#fff", "middle"))
     return "".join(o)
 
 def rail(y, col, name, n):           # a rail bar (breadboard rail or solder splice): label and n holes
@@ -357,8 +357,8 @@ def build_pages():
     steps(STEPS[3:])
     P.append(page("Step 11 · First power-up checks", len(P) + 1, board_scene(3, [S("DCIN", "above", "DCIN polarity"), S("EXP1", "above", "EXP1 5 V"), S("RGB1", "below", "RGB 5 V"), S("M1", "left", "M1 / M2")]),
                   ["# Before the wall plug", "1. Every plug fully seated, drivers EN-to-EN, no loose strands.", "2. Meter on beep, DCIN + to DCIN -: a short chirp that stops is the capacitors; a steady beep is a short. Diode band toward the board.",
-                   "# Power on (LCD and strips still unplugged)", "3. Brick in. Board LED on, nothing warm, no smell. Anything odd: unplug.", "4. Meter: EXP1 pin 10 = 5 V, pin 9 = GND, RGB 5V pin = 5.0 V."],
-                  ["# Then, one at a time", "5. Test each driver port: motor on M1, then M2 (dead ports are reported), before the rest.", "6. Plug the LCD, turn the pot. Then the strips. Press every switch and button (not RESET).",
+                   "# Power on (EXP1 pin 9/10 jumpers and the strips still off)", "3. Brick in. Board LED on, nothing warm, no smell. Anything odd: unplug.", "4. Meter: EXP1 pin 10 = 5 V, pin 9 = GND, RGB 5V pin = 5.0 V."],
+                  ["# Then, one at a time", "5. Test each driver port: motor on M1, then M2 (dead ports are reported), before the rest.", "6. Put the EXP1 pin 9/10 jumpers on, turn the pot. Then the strips. Press every switch and button (not RESET).",
                    "# If something is wrong", "LED off: diode backwards or fuse blown. LCD blank: pot, 5 V. Motor only buzzes: swap middle two wires."], None))
     return P
 
