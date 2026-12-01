@@ -6,6 +6,7 @@
 Run from this folder:  python3 -m unittest -v test_e10     (the netlist tests need kicad-cli; skipped without it)
 Pins are REF.NUMBER. M5P (A1) numbers are the MCU pin (PD3) or PORT-PIN (M1-2B, EXP1-9, DCIN+); the sheet prints "MIN1 PD3", "M1 2B".
 """
+import html
 import json
 import os
 import re
@@ -127,6 +128,19 @@ class BookletPlugs(unittest.TestCase):
         self.assertEqual(b.crimp_order("switch"), ["signal", "GND", "5V"])     # board: signal top, ribs toward the drivers (right)
         self.assertEqual(b.crimp_order("strip"), ["GND", "DIN", "5V"])         # board: 5V left, ribs toward the CPU (down)
         self.assertEqual(b.crimp_order("plate"), ["GND", "signal"])            # board: GND left, ribs toward TH0/TH1 (up)
+
+
+class BookletDupont(unittest.TestCase):
+    """No ribbon cable and no breakout board on the bench: the LCD and button pages wire Dupont jumpers straight onto the EXP header pins."""
+
+    def test_no_ribbon_and_lcd_map(self):
+        import booklet_e10 as b
+        pages = [html.unescape(" ".join(re.findall(r"<text[^>]*>(.*?)</text>", svg))) for svg in b.build_pages()]
+        left = re.sub(r"(?i)\bno (ribbon|breakout)", "", " ".join(pages))
+        self.assertIsNone(re.search(r"(?i)ribbon|breakout|\bIDC\b", left))
+        lcd = next(p for p in pages if "LCD on EXP1" in p)
+        for pin, sig, lcdpin in ((3, "E", 6), (4, "RS", 4), (5, "D4", 11), (6, "D5", 12), (7, "D6", 13), (8, "D7", 14)):
+            self.assertIn(f"{pin} {sig} -> {lcdpin}", lcd)
 
 
 if __name__ == "__main__":
