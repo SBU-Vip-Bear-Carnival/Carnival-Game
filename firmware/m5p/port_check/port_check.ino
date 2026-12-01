@@ -12,10 +12,13 @@
 const int STEP[5] = {PC8, PA10, PC6, PB12, PB0}, DIR[5] = {PC9, PA14, PC7, PB11, PB1}, EN[5] = {PA15, PA13, PA9, PA8, PC4};
 const int MIN_PIN[4] = {PD3, PD2, PC3, PC2}, TH[2] = {PA1, PA2}, BTN[5] = {PB8, PC10, PB9, PB15, PC12};   // BTN: FORWARD STOP SLOWER FASTER REVERSE
 #include <LiquidCrystal.h>
+#include <SoftwareSerial.h>
+SoftwareSerial uno(PD4, PD5);   // TX on EXP1-1 (unused by the game): into an Uno held in RESET, its D1, 38400, no LCD needed
 LiquidCrystal lcd(PD6, PB3, PB5, PB4, PB7, PB6);   // RS, E, D4-D7 on EXP1, as carnival.ino
 
 void setup() {
   Serial.begin(115200);
+  uno.begin(38400);
   lcd.begin(16, 2);
   analogReadResolution(12);
   for (int i = 0; i < 5; i++) {
@@ -45,6 +48,7 @@ void loop() {
              digitalRead(MIN_PIN[1]), digitalRead(MIN_PIN[2]), digitalRead(MIN_PIN[3]), analogRead(TH[0]), analogRead(TH[1]),
              !digitalRead(BTN[0]), !digitalRead(BTN[1]), !digitalRead(BTN[2]), !digitalRead(BTN[3]), !digitalRead(BTN[4]));
     Serial.println(b);
+    uno.println(b);
     snprintf(b, sizeof b, "MIN%d%d%d%d BTN%d%d%d%d%d", digitalRead(MIN_PIN[0]), digitalRead(MIN_PIN[1]), digitalRead(MIN_PIN[2]),
              digitalRead(MIN_PIN[3]), !digitalRead(BTN[0]), !digitalRead(BTN[1]), !digitalRead(BTN[2]), !digitalRead(BTN[3]),
              !digitalRead(BTN[4]));
