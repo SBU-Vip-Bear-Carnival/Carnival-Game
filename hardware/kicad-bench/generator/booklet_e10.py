@@ -23,8 +23,8 @@ for m, yc in (("MIN1", 90), ("MIN2", 238), ("MIN3", 386), ("MIN4", 530)): PORTS[
 PARTS = [dict(id="psu", step=4, title="12 V brick", sub="5 A, plug cut off", icon="psu", box=(30, 1112, 330, 140), side="t", wires=[("DCIN", [None, BLK], "b")]),
          dict(id="fuse", step=4, title="3 A fuse", sub="in the + wire", icon="fuse", box=(420, 1112, 300, 140), side="t", wires=[]),
          dict(id="dio", step=4, title="1N5822 diode", sub="band to the board", icon="diode", box=(810, 1112, 300, 140), side="t", wires=[("DCIN", [RED], "b")]),
-         dict(id="lcd", step=7, title="16x2 LCD", sub="ribbon -> EXP1", icon="lcd", box=(1130, 112, 300, 100), side="b", wires=[("EXP1", [GRY], "t")]),
-         dict(id="btn", step=8, title="5 buttons", sub="ribbon -> EXP2", icon="btn", box=(800, 112, 300, 100), side="b", wires=[("EXP2", [GRY], "t")]),
+         dict(id="lcd", step=7, title="16x2 LCD", sub="Dupont -> EXP1", icon="lcd", box=(1130, 112, 300, 100), side="b", wires=[("EXP1", [GRY], "t")]),
+         dict(id="btn", step=8, title="5 buttons", sub="Dupont -> EXP2", icon="btn", box=(800, 112, 300, 100), side="b", wires=[("EXP2", [GRY], "t")]),
          dict(id="st1", step=9, title="LED strip 1", sub="-> RGB1", icon="strip", box=(1470, 112, 300, 100), side="b", wires=[("RGB1", [RED, CYN, BLK], "t")]),
          dict(id="st2", step=9, title="LED strip 2", sub="-> RGB2", icon="strip", box=(440, 112, 300, 100), side="b", wires=[("RGB2", [RED, CYN, BLK], "t")]),
          dict(id="pl1", step=10, title="Plate 1", sub="-> TH0", icon="plate", box=(1150, 1112, 300, 140), side="t", wires=[("TH0", [GRN, BLK], "b")]),
@@ -41,7 +41,7 @@ def esc(t): return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&g
 def txt(x, y, t, size=28, w="normal", fill="#1b1b1b", anchor="start", rot=0):
     r = f' transform="rotate({rot} {x} {y})"' if rot else ""
     return f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="{w}" fill="{fill}" text-anchor="{anchor}"{r}>{esc(t)}</text>'
-def badge(x, y, t, col, r=24): return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{col}" stroke="#fff" stroke-width="4"/>' + txt(x, y + 9, t, 26 if len(t) < 3 else 20, "bold", "#fff", "middle")
+def badge(x, y, t, col, r=24): return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{col}" stroke="#fff" stroke-width="4"/>' + txt(x, y + 9, t, 26 if len(t) < 3 else 17, "bold", "#fff", "middle")
 def line(a, b, col, w=8): return f'<path d="M{a[0]} {a[1]} L{b[0]} {b[1]}" stroke="#fff" stroke-width="{w + 6}" stroke-linecap="round"/><path d="M{a[0]} {a[1]} L{b[0]} {b[1]}" stroke="{col}" stroke-width="{w}" stroke-linecap="round"/>'
 
 def icon(kind, x, y):
@@ -128,56 +128,52 @@ def page(title, n, body, left, right, warn=None):
 LCDC = {4: "#783c00", 3: "#e67800", 5: "#aa003c", 6: "#6e6e00", 7: "#00785a", 8: "#6e28aa", 9: BLK, 10: RED}       # EXP1 pin -> wire colour
 BTNS = [("FORWARD", "#009696"), ("SLOWER", "#00a03c"), ("STOP", "#0050be"), ("FASTER", "#3c3c78"), ("REVERSE", "#00bee6")]   # EXP2 pins 3-7
 
-# ---------------------------------------------------------------- the two ribbon pages: mini board, ribbon, 2x5 breakout (10 screw terminals), then the parts
-TX = lambda n: 130 + 104 * (n - 1)        # x of breakout terminal n
-def ribbon_top(port, x0=1380, s=0.55):
-    bx, by, bw, bh = PORTS[port][0]; ex, ey = x0 + PORTS[port][1][0][0] * s, 130 + PORTS[port][1][0][1] * s; b = (60 + 1120 + 150, 350)
-    d = f"M{ex:.0f} {ey + 20:.0f} C{ex:.0f} {ey + 260:.0f} {b[0] + 240} {b[1]} {b[0]} {b[1]}"
-    o = [f'<g transform="translate({x0} 130) scale({s})"><image href="{b64("board.jpg")}" width="1200" height="840"/>'
-         f'<rect x="{bx - 6}" y="{by - 6}" width="{bw + 12}" height="{bh + 12}" rx="14" fill="#ffd400" fill-opacity="0.25" stroke="#ffd400" stroke-width="12"/></g>',
-         f'<path d="{d}" stroke="#7d848c" stroke-width="34" fill="none"/><path d="{d}" stroke="#d4d8dc" stroke-width="26" fill="none"/><path d="{d}" stroke="{RED}" stroke-width="5" fill="none" stroke-dasharray="2 0" transform="translate(0 -9)"/>',
-         txt(x0 + 20, 118, f"Board plug {port} (2x5 header)", 30, "bold"), txt(x0 + 330, 640, "ribbon: red stripe = pin 1", 26, "normal", "#555", "middle")]
+# ---------------------------------------------------------------- the two Dupont pages: the EXP header, loose jumpers straight onto its pins, a rail, then the parts
+HX = lambda c: 940 + 190 * c; RH = lambda i: 250 + 120 * i        # x of header column c (pins 9 / 10 in column 0, same view as page 9), x of rail hole i
+def exp_header(name, stubs):         # stubs = {pin: (wire colour, tag)}: odd pins (top row) wire up, even pins down; 9 and 10 (tag None) run left to the rail
+    o = [f'<rect x="{HX(0) - 80}" y="190" width="990" height="240" rx="16" fill="#3a3f45"/>', txt(HX(0) - 80, 560, f"{name} header from above, same view as page 9 (pin 9 = the corner that beeps)", 28, "bold")]
+    for n in range(1, 11):
+        x, y = HX((10 - n) // 2), 250 + 120 * (n % 2 == 0); s = -1 if n % 2 else 1; c, tg = stubs.get(n, (GRY, 0))
+        if n > 8 and n in stubs: o.append(line((x, y), (820, y), c))
+        elif tg: o += [line((x, y + 30 * s), (x, y + 70 * s), c), tag(x, y + 94 * s, tg)]
+        o.append(badge(x, y, str(n), c, 28))
+        if n > 8: o.append(txt(x, y + (-36 if s < 0 else 52), "GND" if n == 9 else "5V", 22, "bold", "#fff", "middle"))
     return "".join(o)
 
-def breakout(used, x=60, y=280):
-    o = [f'<rect x="{x}" y="{y}" width="1120" height="140" rx="14" fill="#1f6fd0" stroke="#124a91" stroke-width="4"/><rect x="{x + 1090}" y="{y + 25}" width="150" height="90" rx="8" fill="#222"/>',
-         txt(x + 1165, y + 78, "IDC", 26, "bold", "#ddd", "middle")]
-    for n in range(1, 11):
-        t = TX(n); on = n in used
-        o += [f'<rect x="{t - 34}" y="{y + 62}" width="68" height="62" rx="6" fill="{"#2fa84f" if on else "#7a8a7e"}"/><circle cx="{t}" cy="{y + 93}" r="20" fill="#d9dde2" stroke="#777" stroke-width="3"/><path d="M{t - 12} {y + 93} h24" stroke="#555" stroke-width="5"/>',
-              txt(t, y + 46, str(n), 38, "bold", "#fff", "middle")]
-    return "".join(o) + txt(x, y - 16, "2x5 breakout board: 10 screw terminals, numbered like the ribbon pins", 28, "bold")
+def rail(y, col, name, n):           # a rail bar (breadboard rail or solder splice): label and n holes
+    return f'<rect x="60" y="{y - 22}" width="760" height="44" rx="10" fill="{col}"/>' + txt(78, y + 9, name, 26, "bold", "#fff") + "".join(f'<circle cx="{RH(i)}" cy="{y}" r="10" fill="#d9dde2"/>' for i in range(n))
 
 def lcd_scene():
     X = lambda i: 300 + 56 * i                                  # LCD header pin i (0-based) -> x
     names = "VSS VDD V0 RS RW E D0 D1 D2 D3 D4 D5 D6 D7 A K".split()
-    lcdpin = {3: 6, 4: 4, 5: 11, 6: 12, 7: 13, 8: 14}           # breakout terminal -> LCD pin
-    o = [ribbon_top("EXP1"), breakout(set(LCDC) | {9, 10})]
-    for t, p in lcdpin.items(): o.append(line((TX(t), 424), (TX(t), 520), LCDC[t])); o.append(badge(TX(t), 556, str(p), LCDC[t]))
-    o += [line((TX(9), 424), (TX(9), 520), BLK), badge(TX(9), 556, "1 5 16", BLK, 38), line((TX(10), 424), (TX(10), 520), RED), badge(TX(10), 556, "2 15", RED, 38)]
-    o += [txt(60, 640, "The number in the circle is the LCD pin that wire ends on. Same colour on the LCD below.", 28, "normal", "#555")]
+    lcdpin = {3: 6, 4: 4, 5: 11, 6: 12, 7: 13, 8: 14}           # EXP1 pin -> LCD pin
+    o = [exp_header("EXP1", {**{t: (LCDC[t], f"LCD {p}") for t, p in lcdpin.items()}, 9: (BLK, None), 10: (RED, None)})]
+    for y, col, s, name, outs in ((250, BLK, -1, "GND rail", "1 5 16 pot"), (370, RED, 1, "5V rail", "2 15 pot")):       # rail hole -> LCD pin, stubs up (GND) or down (5V)
+        o.append(rail(y, col, name, len(outs.split())))
+        for i, t in enumerate(outs.split()): o += [line((RH(i), y + 22 * s), (RH(i), y + 70 * s), col), badge(RH(i), y + 94 * s, t, col)]
+    o += [txt(60, 640, "The tag or circle at a wire's end says where its other end goes. Same colour at both ends.", 28, "normal", "#555")]
     o.append(f'<rect x="250" y="800" width="{56 * 15 + 100}" height="330" rx="16" fill="#2b5fd6" stroke="#173d96" stroke-width="5"/><rect x="262" y="812" width="{56 * 15 + 76}" height="44" fill="#222"/>')
     o.append(f'<rect x="330" y="960" width="{56 * 13}" height="130" fill="#b6e3a6" stroke="#333" stroke-width="3"/>' + txt(330 + 56 * 6.5, 1040, "16 x 2 LCD", 40, "normal", "#335", "middle"))
     for i, nm in enumerate(names):
         o += [f'<circle cx="{X(i)}" cy="834" r="12" fill="#d9b44a" stroke="#555" stroke-width="2"/>', txt(X(i), 893, str(i + 1), 26, "bold", "#fff", "middle"), txt(X(i) + 8, 930, nm, 22, "normal", "#dde", "start", 90)]
-    tied = {3: ("pot", "#8a8a8a"), 1: (9, BLK), 2: (10, RED), 4: (4, "#783c00"), 5: (9, BLK), 6: (3, "#e67800"), 11: (5, "#aa003c"), 12: (6, "#6e6e00"), 13: (7, "#00785a"), 14: (8, "#6e28aa"), 16: (9, BLK)}
+    tied = {1: ("GND", BLK), 2: ("5V", RED), 3: ("pot", "#8a8a8a"), 5: ("GND", BLK), 16: ("GND", BLK), **{p: (str(t), LCDC[t]) for t, p in lcdpin.items()}}
     for p, (t, c) in tied.items(): o += [line((X(p - 1), 822), (X(p - 1), 770), c), badge(X(p - 1), 746, str(t), c)]
     o += [line((X(14), 822), (X(14), 790), BLK, 6), f'<rect x="{X(14) - 26}" y="715" width="52" height="70" rx="6" fill="#d9c9a8" stroke="#555" stroke-width="3"/>', txt(X(14), 745, "330", 20, "bold", "#333", "middle"), txt(X(14), 770, "ohm", 18, "normal", "#333", "middle"),
-          line((X(14), 715), (X(14), 690), RED, 6), badge(X(14), 666, "10", RED)]
+          line((X(14), 715), (X(14), 690), RED, 6), badge(X(14), 666, "5V", RED)]
     o.append(f'<circle cx="130" cy="880" r="56" fill="#2b6fd6" stroke="#123" stroke-width="4"/><path d="M130 880 l28 -28" stroke="#ddd" stroke-width="8"/>' + txt(130, 800, "10k contrast pot", 24, "bold", "#1b1b1b", "middle"))
-    for dx, p, c in ((-46, "1", BLK), (0, "3", "#8a8a8a"), (46, "2", RED)): o += [line((130 + dx, 930), (130 + dx, 985), c), badge(130 + dx, 1020, p, c)]
-    o.append(txt(130, 1085, "legs: LCD pin 1, 3, 2", 22, "normal", "#555", "middle"))
+    for dx, p, c in ((-46, "GND", BLK), (0, "3", "#8a8a8a"), (46, "5V", RED)): o += [line((130 + dx, 930), (130 + dx, 985), c), badge(130 + dx, 1020, p, c)]
+    o.append(txt(130, 1085, "legs: GND, LCD 3, 5V", 22, "normal", "#555", "middle"))
     return "".join(o)
 
 def buttons_scene():
-    o = [ribbon_top("EXP2"), breakout({3, 4, 5, 6, 7, 9})]
+    o = [exp_header("EXP2", {**{3 + k: (c, nm) for k, (nm, c) in enumerate(BTNS)}, 9: (BLK, None)}), rail(250, BLK, "GND rail", 5)]
     for k, (nm, c) in enumerate(BTNS):
-        t = TX(3 + k)
-        o += [line((t, 424), (t, 640), c), f'<rect x="{t - 48}" y="640" width="96" height="124" rx="12" fill="#e9e9e9" stroke="#333" stroke-width="4"/><circle cx="{t}" cy="702" r="28" fill="{RED}" stroke="#222" stroke-width="4"/>',
-              txt(t, 744, nm, 18, "bold", "#1b1b1b", "middle"), line((t, 764), (t, 860), BLK)]
-    o += [line((TX(3), 860), (TX(9), 860), BLK, 10), line((TX(9), 424), (TX(9), 860), BLK), txt(TX(3), 920, "all the other legs share one black wire to terminal 9 (GND)", 28, "normal", "#555"),
-          f'<path d="M{TX(8) - 40} 440 L{TX(8) + 40} 540 M{TX(8) + 40} 440 L{TX(8) - 40} 540" stroke="{RED}" stroke-width="14" stroke-linecap="round"/>',
-          txt(TX(8), 590, "8 = RESET", 32, "bold", RED, "middle"), txt(TX(8), 628, "NOTHING here", 28, "bold", RED, "middle")]
+        x = RH(k)
+        o += [line((x, 272), (x, 480), BLK), f'<rect x="{x - 48}" y="480" width="96" height="124" rx="12" fill="#e9e9e9" stroke="#333" stroke-width="4"/><circle cx="{x}" cy="542" r="28" fill="{RED}" stroke="#222" stroke-width="4"/>',
+              txt(x, 584, nm, 18, "bold", "#1b1b1b", "middle"), line((x, 604), (x, 700), c), badge(x, 730, str(3 + k), c)]
+    o += [f'<path d="M{HX(1) - 34} 336 L{HX(1) + 34} 404 M{HX(1) + 34} 336 L{HX(1) - 34} 404" stroke="{RED}" stroke-width="12" stroke-linecap="round"/>',
+          txt(HX(1), 462, "8 = RESET", 32, "bold", RED, "middle"), txt(HX(1), 500, "NOTHING here", 28, "bold", RED, "middle"),
+          txt(60, 840, "Each button: one leg to its EXP2 pin (coloured wire, the circle is the pin), the other leg to the GND rail (black).", 28, "normal", "#555")]
     return "".join(o)
 
 # ---------------------------------------------------------------- plug close-ups: the header from above on the zoomed render, the plug from its wire end, the far end
@@ -269,7 +265,7 @@ def jumpers_scene():
 def parts_scene():
     parts = ["Manta M5P V1.0 (have it) + 2x TMC2209 (BTT V1.3) with heatsinks", "12 V brick, 5 A (plug cut off) + 18 AWG solid wire, red and black", "Inline ATO fuse holder + 3 A fuse",
              "1N5822 Schottky diode (3 A)", "2x NEMA17 motor + 4x lever limit switch + 5x push button", "16x2 LCD (HD44780), 10k pot, 3x 330 ohm resistor",
-             "2x WS2812B strip (35 LEDs) + 2x 1000 uF 10 V capacitor", "2x pressure plate", "EXP1/EXP2: Dupont jumpers (or 2x IDC ribbon + breakout)",
+             "2x WS2812B strip (35 LEDs) + 2x 1000 uF 10 V capacitor", "2x pressure plate", "Female-female Dupont jumpers (EXP1/EXP2)", "Small breadboard or solder splice (GND/5V rails)",
              "JST-XH housings + crimps (SN-28B): 4-pin x2, 3-pin x6, 2-pin x2", "22 AWG solid wire for everything except the 12 V", "Heat-shrink tube, small tie wraps"]
     tools = ["Multimeter (volts, beep)", "Small flat screwdriver (DCIN screws)", "Wire stripper + side cutters", "SN-28B crimper; soldering iron (12 V joins)", "Laptop for the firmware upload (DFU)"]
     rules = ["1. Brick unplugged while you wire.", "2. Nothing plugged or unplugged on the board", "    while the brick is plugged in.", "3. Solid core wire only (18 AWG for the 12 V,",
@@ -345,23 +341,23 @@ def build_pages():
     P.append(page("Step 7 first · EXP1 + EXP2 pin map (loose Dupont wires)", len(P) + 1, exp_scene(),
                   ["# Find pin 9 first (board unpowered)", "1. Meter on beep, one probe on DCIN - (4th screw).", "2. Touch the four corner pins of EXP1. Only one beeps: pin 9 (GND). Pin 10 (5 V) is next to it in the other row.",
                    "3. Not top-left? The header is turned round: turn this map 180 degrees. Same check on EXP2."],
-                  ["# No ribbon: one Dupont wire per pin", "'Breakout N' on the next two pages = header pin N.", "EXP1 = LCD, EXP2 = buttons."],
+                  ["# No ribbon: one Dupont wire per pin", "'Pin N' on the next two pages = EXP header pin N.", "EXP1 = LCD, EXP2 = buttons."],
                   "Docs disagree on which way round this header sits, so trust the beep. EXP2 pin 8 is the MCU reset: nothing on it."))
-    P.append(page("Step 7 · LCD on EXP1 (ribbon + breakout)", len(P) + 1, lcd_scene(),
-                  ["# Do this", "1. Ribbon EXP1 -> breakout, red stripe on pin 1. BEFORE the LCD: meter breakout 10 = 5 V, 9 = GND (BTT keys the header the other way round from some breakouts).",
-                   "2. Same colour, same number: breakout 3 -> LCD 6, 4 -> 4, 5 -> 11, 6 -> 12, 7 -> 13, 8 -> 14.",
-                   "3. Breakout 9 (GND) -> LCD 1, 5, 16. Breakout 10 (5 V) -> LCD 2, and via the 330 ohm resistor -> LCD 15.", "4. 10k pot: outer legs to LCD 1 and 2, middle leg to LCD 3. Turn it until text shows."],
-                  ["# Breakout -> LCD pin", "3 E -> 6   4 RS -> 4   5 D4 -> 11   6 D5 -> 12", "7 D6 -> 13   8 D7 -> 14   9 GND -> 1, 5, 16", "10 5V -> 2 and (330 ohm) 15.  LCD 7-10 unused"],
+    P.append(page("Step 7 · LCD on EXP1 (Dupont wires)", len(P) + 1, lcd_scene(),
+                  ["# Do this", "1. BEFORE the LCD: board on USB (VUSB cap on), meter EXP1 pin 10 = 5 V against pin 9.",
+                   "2. One Dupont from pin 9 to a GND rail, one from pin 10 to a 5 V rail (small breadboard rail or a soldered splice).", "3. Pins 3-8: one Dupont each to its LCD pin (list on the right), same colours as the picture.",
+                   "4. GND rail -> LCD 1, 5, 16 and one outer leg of the 10k pot. 5 V rail -> LCD 2, the other outer leg, and through the 330 ohm resistor -> LCD 15. Pot middle leg -> LCD 3. Turn it until text shows."],
+                  ["# EXP1 pin -> LCD pin", "3 E -> 6,  4 RS -> 4,  5 D4 -> 11,  6 D5 -> 12", "7 D6 -> 13,  8 D7 -> 14  (LCD 7-10 unused)", "9 GND -> GND rail,  10 5V -> 5V rail  (1, 2 unused)", "Dupont doesn't latch: hot-glue each row once it tests good."],
                   "Check the contrast on day 1: a 3.3 V controller driving a 5 V LCD works on BTT boards, but only just."))
-    P.append(page("Step 8 · Buttons on EXP2 (ribbon + breakout)", len(P) + 1, buttons_scene(),
-                  ["# Do this", "1. Ribbon EXP2 -> second breakout. Breakout 3 FORWARD, 4 SLOWER, 5 STOP, 6 FASTER, 7 REVERSE: one wire each to one leg of its button.",
-                   "2. The other leg of all five buttons: one black wire to breakout 9 (GND). No polarity.", "3. Breakout 8 stays EMPTY."],
-                  ["# Breakout -> button", "3 FORWARD (PB8)   4 SLOWER (PB9)   5 STOP (PC10)", "6 FASTER (PB15)   7 REVERSE (PC12)", "9 GND -> all five buttons"],
+    P.append(page("Step 8 · Buttons on EXP2 (Dupont wires)", len(P) + 1, buttons_scene(),
+                  ["# Do this", "1. One Dupont from each pin to one leg of its button: pin 3 FORWARD, 4 SLOWER, 5 STOP, 6 FASTER, 7 REVERSE.",
+                   "2. The other leg of all five buttons to one GND rail (breadboard rail or soldered splice), and one Dupont from pin 9 to that rail. No polarity.", "3. Pin 8 stays EMPTY."],
+                  ["# EXP2 pin -> button", "3 FORWARD (PB8),  4 SLOWER (PB9),  5 STOP (PC10)", "6 FASTER (PB15),  7 REVERSE (PC12)", "9 GND -> GND rail -> all five buttons", "Dupont doesn't latch: hot-glue each row once it tests good."],
                   "NEVER a button on EXP2 pin 8: it is the MCU reset."))
     steps(STEPS[3:])
     P.append(page("Step 11 · First power-up checks", len(P) + 1, board_scene(3, [S("DCIN", "above", "DCIN polarity"), S("EXP1", "above", "EXP1 5 V"), S("RGB1", "below", "RGB 5 V"), S("M1", "left", "M1 / M2")]),
                   ["# Before the wall plug", "1. Every plug fully seated, drivers EN-to-EN, no loose strands.", "2. Meter on beep, DCIN + to DCIN -: a short chirp that stops is the capacitors; a steady beep is a short. Diode band toward the board.",
-                   "# Power on (LCD and strips still unplugged)", "3. Brick in. Board LED on, nothing warm, no smell. Anything odd: unplug.", "4. Meter: breakout 10 = 5 V, 9 = GND, RGB 5V pin = 5.0 V."],
+                   "# Power on (LCD and strips still unplugged)", "3. Brick in. Board LED on, nothing warm, no smell. Anything odd: unplug.", "4. Meter: EXP1 pin 10 = 5 V, pin 9 = GND, RGB 5V pin = 5.0 V."],
                   ["# Then, one at a time", "5. Test each driver port: motor on M1, then M2 (dead ports are reported), before the rest.", "6. Plug the LCD, turn the pot. Then the strips. Press every switch and button (not RESET).",
                    "# If something is wrong", "LED off: diode backwards or fuse blown. LCD blank: pot, 5 V. Motor only buzzes: swap middle two wires."], None))
     return P
