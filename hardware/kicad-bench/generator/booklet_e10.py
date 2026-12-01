@@ -21,7 +21,7 @@ for m, yc in (("MIN1", 90), ("MIN2", 238), ("MIN3", 386), ("MIN4", 530)): PORTS[
 
 # Parts: step, title, subtitle, icon, box (x, y, w, h on the 2200x1700 page), side the wires leave from, wires = (port, colour per landing point or None, side the wire enters from)
 PARTS = [dict(id="psu", step=4, title="12 V brick", sub="5 A, plug cut off", icon="psu", box=(30, 1112, 330, 140), side="t", wires=[("DCIN", [None, BLK], "b")]),
-         dict(id="fuse", step=4, title="4 A fuse", sub="in the + wire", icon="fuse", box=(420, 1112, 300, 140), side="t", wires=[]),
+         dict(id="fuse", step=4, title="3 A fuse", sub="in the + wire", icon="fuse", box=(420, 1112, 300, 140), side="t", wires=[]),
          dict(id="dio", step=4, title="1N5822 diode", sub="band to the board", icon="diode", box=(810, 1112, 300, 140), side="t", wires=[("DCIN", [RED], "b")]),
          dict(id="lcd", step=7, title="16x2 LCD", sub="ribbon -> EXP1", icon="lcd", box=(1130, 112, 300, 100), side="b", wires=[("EXP1", [GRY], "t")]),
          dict(id="btn", step=8, title="5 buttons", sub="ribbon -> EXP2", icon="btn", box=(800, 112, 300, 100), side="b", wires=[("EXP2", [GRY], "t")]),
@@ -260,14 +260,14 @@ def jumpers_scene():
             f'<rect x="270" y="215" width="430" height="115" fill="#fbfaf7" opacity="0.85"/><text x="480" y="285" font-family="{FONT}" font-size="26" font-weight="bold" text-anchor="middle" fill="#777">Motor3-5: no driver, no jumper</text></svg>')
     vbb = (txt(60, 650, "B · Driver power jumper on VBB (Motor1 and Motor2)", 32, "bold") + f'<svg x="60" y="670" width="980" height="395" viewBox="0 318 700 282"><image href="{b64("vbb.jpg")}" width="700" height="600"/></svg>'
            + txt(60, 1110, "Red boxes = where BTT puts the cap. Never the HV position (HV-IN stays empty).", 26, "normal", "#555"))
-    usb = (txt(1140, 160, "C · VUSB jumper stays OFF", 32, "bold") + f'<svg x="1140" y="180" width="900" height="450" viewBox="440 0 180 90"><image href="{b64("board.jpg")}" width="1200" height="840"/></svg>'
+    usb = (txt(1140, 160, "C · VUSB: cap ON only on USB alone", 32, "bold") + f'<svg x="1140" y="180" width="900" height="450" viewBox="440 0 180 90"><image href="{b64("board.jpg")}" width="1200" height="840"/></svg>'
            + f'<rect x="1140" y="180" width="900" height="450" fill="none" stroke="#999" stroke-width="3"/><circle cx="{1140 + (495 - 440) * 5}" cy="{180 + 50 * 5}" r="58" fill="none" stroke="{RED}" stroke-width="8"/>'
-           + txt(1140, 690, "The 2-pin header next to the USB-A / HDMI parts, marked VUSB.", 26, "normal", "#555") + txt(1140, 728, "No cap on it: USB must never feed the board's 5 V rail.", 26, "normal", "#555")
+           + txt(1140, 690, "The 2-pin header next to the USB-A / HDMI parts, marked VUSB.", 26, "normal", "#555") + txt(1140, 728, "Cap on only while USB alone powers it (manual p.10). Pull it before the brick goes in.", 26, "normal", "#555")
            + txt(1140, 790, "Also leave off: every DIAG jumper (real limit switches).", 26, "normal", "#555"))
     return uart + vbb + usb
 
 def parts_scene():
-    parts = ["Manta M5P V1.0 (have it) + 2x TMC2209 (BTT V1.3) with heatsinks", "12 V brick, 5 A (plug cut off) + 18 AWG solid wire, red and black", "Inline 4 A fuse (holder or resettable PTC)",
+    parts = ["Manta M5P V1.0 (have it) + 2x TMC2209 (BTT V1.3) with heatsinks", "12 V brick, 5 A (plug cut off) + 18 AWG solid wire, red and black", "Inline ATO fuse holder + 3 A fuse",
              "1N5822 Schottky diode (3 A)", "2x NEMA17 motor + 4x lever limit switch + 5x push button", "16x2 LCD (HD44780), 10k pot, 3x 330 ohm resistor",
              "2x WS2812B strip (35 LEDs) + 2x 1000 uF 10 V capacitor", "2x pressure plate", "EXP1/EXP2: Dupont jumpers (or 2x IDC ribbon + breakout)",
              "JST-XH housings + crimps (SN-28B): 4-pin x2, 3-pin x6, 2-pin x2", "22 AWG solid wire for everything except the 12 V", "Heat-shrink tube, small tie wraps"]
@@ -279,10 +279,10 @@ def parts_scene():
 
 STEPS = [
  ("Step 4 · Power in: fuse + diode", 4, [S("DCIN", "above", "DCIN + / -")],
-  ["# Do this (brick unplugged from the wall)", "1. Brick + goes through the 4 A fuse and the 1N5822 to DCIN + (3rd screw from the left). 18 AWG solid, short runs. The silver band on the diode points at the board.",
-   "2. Brick - goes straight to DCIN - (4th screw). Tighten both screws, then tug each wire.", "3. Still unplugged, meter on beep: brick + to DCIN + must beep through fuse and diode."],
+  ["# Do this (brick unplugged from the wall)", "1. Brick + goes through the 3 A fuse and the 1N5822 to DCIN + (3rd screw from the left). 18-20 AWG solid, short runs. The silver band on the diode points at the board.",
+   "2. Brick - goes straight to DCIN - (4th screw). Tighten both screws, then tug each wire.", "3. Still unplugged, meter on diode mode: red on brick +, black on DCIN +: about 0.2-0.4 V. Swap the probes: high or OL. (Beep mode won't beep through the diode.)"],
   ["# Plug -> where", "Brick + (red) -> fuse -> diode -> DCIN +", "Brick - (black) -> DCIN -", "Screws 1-2 are HB: leave empty."],
-  "The M5P has no reverse protection: the diode is it. Band toward the board, always."),
+  "BTT's manual claims no reverse-polarity protection: the diode is it. Band toward the board, always."),
  ("Step 5 · Motors", 5, [S("M1", "left"), S("M2", "left")],
   ["# Do this", "1. The two TMC2209 are already in Motor1 and Motor2 (page 3). Motor3-5 stay empty.", "2. The motor's own cable, cut to length, XH crimped on (next page).",
    "3. Plug order, top to bottom in this picture: 2B blue, 2A red, 1A black, 1B green.", "4. Only buzzes? Swap the middle two wires (red and black).", "5. Wrong direction? Fix it in the firmware, not the wiring."],
@@ -294,7 +294,7 @@ STEPS = [
   "Top pin = signal (pink), MIDDLE = GND (black), bottom 5V stays empty. Signal + 5V together shorts the rail."),
  ("Step 9 · LED strips", 9, [S("RGB1"), S("RGB2")],
   ["# Do this", "1. Wire the INPUT end of each strip (arrows point away from it). 22 AWG solid + a 3-pin XH plug (next page).", "2. Left to right in this picture: 5V red, DIN cyan, GND black. 330 ohm resistor in the DIN wire, close to the strip.",
-   "3. 1000 uF capacitor across 5V and GND at the strip input (stripe = GND). The board's own 5 V rail (5 A) feeds both strips: no buck."],
+   "3. 1000 uF capacitor across 5V and GND at the strip input (stripe = GND). The board's 5 V rail feeds both strips (the firmware caps brightness at 120/255, about 2 A worst case): no buck."],
   ["# Plug -> where", "Strip 1 -> RGB1 (PC11)", "Strip 2 -> RGB2 (PC14)"],
   "Before the first strip, meter 5.0 V on the red pin vs the black pin (step 11). A strip plugged in backwards dies."),
  ("Step 10 · Pressure plates", 10, [S("TH0"), S("TH1")],
@@ -335,7 +335,7 @@ def build_pages():
                   ["# Where things go", "Every port, pin and MCU pin: the plan note's pin table.", "Schematic: hardware/kicad-bench/e10/carnival_e10.kicad_sch."]))
     P.append(page("Step 1 · Jumpers (board on the bench)", len(P) + 1, jumpers_scene(),
                   ["# Do this before anything is plugged in", "A. One UART cap under Motor1 and Motor2, exactly where BTT marks it red. The drivers (TMC2209) go in Motor1 and Motor2 now, EN on EN.",
-                   "B. Driver power cap on VBB, never HV. HV-IN stays empty.", "C. VUSB stays off."], ["# Leave these OFF", "DIAG jumpers", "VUSB", "Motor3-5: nothing plugged in"],
+                   "B. Driver power cap on VBB, never HV. HV-IN stays empty.", "C. VUSB cap ON only while running on USB alone; OFF before the brick goes in."], ["# Leave these OFF", "DIAG jumpers", "VUSB whenever the brick is in", "Motor3-5: nothing plugged in"],
                   "Picture source: BTT Manta M5P V1.0 user manual, pages 12-14. A driver in backwards burns out at power-on."))
     def steps(lst):
         for title, st, spots, left, right, warn in lst:
@@ -360,7 +360,7 @@ def build_pages():
                   "NEVER a button on EXP2 pin 8: it is the MCU reset."))
     steps(STEPS[3:])
     P.append(page("Step 11 · First power-up checks", len(P) + 1, board_scene(3, [S("DCIN", "above", "DCIN polarity"), S("EXP1", "above", "EXP1 5 V"), S("RGB1", "below", "RGB 5 V"), S("M1", "left", "M1 / M2")]),
-                  ["# Before the wall plug", "1. Every plug fully seated, drivers EN-to-EN, no loose strands.", "2. Meter on beep, DCIN + to DCIN -: must NOT beep (no short). Diode band toward the board.",
+                  ["# Before the wall plug", "1. Every plug fully seated, drivers EN-to-EN, no loose strands.", "2. Meter on beep, DCIN + to DCIN -: a short chirp that stops is the capacitors; a steady beep is a short. Diode band toward the board.",
                    "# Power on (LCD and strips still unplugged)", "3. Brick in. Board LED on, nothing warm, no smell. Anything odd: unplug.", "4. Meter: breakout 10 = 5 V, 9 = GND, RGB 5V pin = 5.0 V."],
                   ["# Then, one at a time", "5. Test each driver port: motor on M1, then M2 (dead ports are reported), before the rest.", "6. Plug the LCD, turn the pot. Then the strips. Press every switch and button (not RESET).",
                    "# If something is wrong", "LED off: diode backwards or fuse blown. LCD blank: pot, 5 V. Motor only buzzes: swap middle two wires."], None))
