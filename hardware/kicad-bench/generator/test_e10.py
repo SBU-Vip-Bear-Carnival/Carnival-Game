@@ -118,5 +118,16 @@ class Files(unittest.TestCase):
             self.assertGreater(os.path.getsize(os.path.join(EXPORTS, f)), 10000, f)
 
 
+class BookletPlugs(unittest.TestCase):
+    """Close-up pages: the plug from its wire end, ribs up, left to right. Flipped, MIN shorts 5 V to GND and RGB kills the strip."""
+
+    def test_crimp_order(self):
+        import booklet_e10 as b
+        self.assertEqual(b.crimp_order("motor"), ["1B", "1A", "2A", "2B"])     # board: 2B..1B top to bottom, ribs toward the drivers (left)
+        self.assertEqual(b.crimp_order("switch"), ["signal", "GND", "5V"])     # board: signal top, ribs toward the drivers (right)
+        self.assertEqual(b.crimp_order("strip"), ["GND", "DIN", "5V"])         # board: 5V left, ribs toward the CPU (down)
+        self.assertEqual(b.crimp_order("plate"), ["GND", "signal"])            # board: GND left, ribs toward TH0/TH1 (up)
+
+
 if __name__ == "__main__":
     unittest.main()
