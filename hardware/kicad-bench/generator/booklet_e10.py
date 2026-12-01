@@ -151,10 +151,9 @@ def breakout(used, x=60, y=280):
 def lcd_scene():
     X = lambda i: 300 + 56 * i                                  # LCD header pin i (0-based) -> x
     names = "VSS VDD V0 RS RW E D0 D1 D2 D3 D4 D5 D6 D7 A K".split()
-    cols = LCDC
     lcdpin = {3: 6, 4: 4, 5: 11, 6: 12, 7: 13, 8: 14}           # breakout terminal -> LCD pin
-    o = [ribbon_top("EXP1"), breakout(set(cols) | {9, 10})]
-    for t, p in lcdpin.items(): o.append(line((TX(t), 424), (TX(t), 520), cols[t])); o.append(badge(TX(t), 556, str(p), cols[t]))
+    o = [ribbon_top("EXP1"), breakout(set(LCDC) | {9, 10})]
+    for t, p in lcdpin.items(): o.append(line((TX(t), 424), (TX(t), 520), LCDC[t])); o.append(badge(TX(t), 556, str(p), LCDC[t]))
     o += [line((TX(9), 424), (TX(9), 520), BLK), badge(TX(9), 556, "1 5 16", BLK, 38), line((TX(10), 424), (TX(10), 520), RED), badge(TX(10), 556, "2 15", RED, 38)]
     o += [txt(60, 640, "The number in the circle is the LCD pin that wire ends on. Same colour on the LCD below.", 28, "normal", "#555")]
     o.append(f'<rect x="250" y="800" width="{56 * 15 + 100}" height="330" rx="16" fill="#2b5fd6" stroke="#173d96" stroke-width="5"/><rect x="262" y="812" width="{56 * 15 + 76}" height="44" fill="#222"/>')
@@ -171,9 +170,8 @@ def lcd_scene():
     return "".join(o)
 
 def buttons_scene():
-    names = BTNS
     o = [ribbon_top("EXP2"), breakout({3, 4, 5, 6, 7, 9})]
-    for k, (nm, c) in enumerate(names):
+    for k, (nm, c) in enumerate(BTNS):
         t = TX(3 + k)
         o += [line((t, 424), (t, 640), c), f'<rect x="{t - 48}" y="640" width="96" height="124" rx="12" fill="#e9e9e9" stroke="#333" stroke-width="4"/><circle cx="{t}" cy="702" r="28" fill="{RED}" stroke="#222" stroke-width="4"/>',
               txt(t, 744, nm, 18, "bold", "#1b1b1b", "middle"), line((t, 764), (t, 860), BLK)]
@@ -313,7 +311,7 @@ CLOSE = {  # step -> its plug close-up: title, PLUGS kind, far end (wire colour,
  6: ("Step 6 close-up · Limit switch plug (MIN1-MIN4)", "switch",
      [(PNK, "pink -> the switch's NC tab"), (BLK, "black -> the C tab"), (None, "NO tab: nothing. Read the letters on the switch. Meter check: C to NC beeps, pressing the lever stops it.")],
      ["# Crimp it (no board needed)", "1. Two wires per switch: pink on NC, black on C.", "2. 3-pin plug, ribs up, wire end facing you: pink, black, empty (picture 2). No crimp in the third hole.", "3. Make all four the same: MIN2-4 sit the same way round as MIN1."],
-     ["# Check it on the board", "Ribs toward the drivers (yellow bar). Looking down: pink at the top, black in the middle, bottom hole empty.", "Day 1 on USB: the MIN pin that reads 5.0 V to DCIN - is the empty one."],
+     ["# Check it on the board", "Ribs toward the drivers (yellow bar). Looking down: pink at the top, black in the middle, bottom hole empty.", "Board powered (brick, or USB with the VUSB cap on), switch plug out: the MIN pin that reads 5.0 V to DCIN - is the empty one."],
      "Flipped, the closed switch shorts 5 V to GND. Check the colours against picture 1 before any power."),
  9: ("Step 9 close-up · LED strip plug (RGB1, RGB2)", "strip",
      [(RED, "red -> strip 5V pad, input end"), (CYN, "cyan -> 330 ohm -> strip DIN (the arrows point away from it)"), (BLK, "black -> strip GND pad"), (None, "1000 uF across red and black at the strip, stripe on black.")],
@@ -323,7 +321,7 @@ CLOSE = {  # step -> its plug close-up: title, PLUGS kind, far end (wire colour,
  10: ("Step 10 close-up · Plate plug (TH0, TH1)", "plate",
      [(GRN, "either wire -> either foil of the plate (no polarity)"), (None, "Plate 1 -> TH0, plate 2 -> TH1: tag the leads so they don't swap.")],
      ["# Crimp it (no board needed)", "1. Two wires per plate, either way round, in a 2-pin plug.", "2. Strain-relieve at the plug and tie the run down: a kick must not pull it."],
-     ["# Check it on the board", "Ribs toward the TH0/TH1 labels (yellow bar), away from the big screw terminals.", "Leave the PT1000 jumpers J1/J3 off."],
+     ["# Check it on the board", "Ribs toward the TH0/TH1 labels (yellow bar), away from the big screw terminals.", "The small 2-pin jumper headers beside the TH0/TH1 labels stay empty (PT1000 mode, changes the pull-up)."],
      "TH pins are 3.3 V inputs: nothing but the plate on them."),
 }
 
@@ -348,7 +346,7 @@ def build_pages():
                   ["# Find pin 9 first (board unpowered)", "1. Meter on beep, one probe on DCIN - (4th screw).", "2. Touch the four corner pins of EXP1. Only one beeps: pin 9 (GND). Pin 10 (5 V) is next to it in the other row.",
                    "3. Not top-left? The header is turned round: turn this map 180 degrees. Same check on EXP2."],
                   ["# No ribbon: one Dupont wire per pin", "'Breakout N' on the next two pages = header pin N.", "EXP1 = LCD, EXP2 = buttons."],
-                  "Marlin's M5P drawing has this header turned round from BTT's, so trust the beep. EXP2 pin 8 is the MCU reset: nothing on it."))
+                  "Docs disagree on which way round this header sits, so trust the beep. EXP2 pin 8 is the MCU reset: nothing on it."))
     P.append(page("Step 7 · LCD on EXP1 (ribbon + breakout)", len(P) + 1, lcd_scene(),
                   ["# Do this", "1. Ribbon EXP1 -> breakout, red stripe on pin 1. BEFORE the LCD: meter breakout 10 = 5 V, 9 = GND (BTT keys the header the other way round from some breakouts).",
                    "2. Same colour, same number: breakout 3 -> LCD 6, 4 -> 4, 5 -> 11, 6 -> 12, 7 -> 13, 8 -> 14.",
