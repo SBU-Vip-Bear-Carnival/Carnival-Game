@@ -2,7 +2,7 @@
 // loop's time. A fake rig turns the STEP pulses into two carriages between their switches and wires
 // every pin as the E10 pin table does, so a wrong pin in the sketch fails a scenario. Same scenarios as firmware/uno/sim:
 //   1. first boot, blank flash: homing, both tracks measure their length at once; a Solo game, then a VS game on Hard, each to a win.
-//   2. a reboot on that flash: no measuring (a new upload on it measures again); sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
+//   2. a reboot on that flash, carriages moved by hand: both tracks measure again; sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
 //   3, 4. T2's DIR line dead (it always drives away from HOME), from power-up and from mid-game: the grinding is capped.
 //   build/sim1 (T2_ON 0): track 2 off; T1 measured, Solo won, T2 still; T1's END knocked off its mount in the first-boot
 //   measure: the grinding is capped; plate calibration on the 12-bit range (a foot at boot, an unplugged plate = E8).
@@ -344,7 +344,7 @@ static void firstBoot(uint8_t *flash) {
   CHECK(g_flash[EE_HOME] == HIGH);   // T1 hit END first (homing): flipped its HOME direction, length not taken
   CHECK(g_flashErases == 1);         // T1's flipped direction: the lengths are not saved
   CHECK(tracks[0].maxPos == len - 200 && near(tracks[1].maxPos, tracks[0].maxPos, 5));   // both tracks run the same distance to END
-  for (int t = 0; t < 2; t++) CHECK(near(rig.carriage[t], 100, 10));
+  for (int t = 0; t < 2; t++) CHECK(near(rig.carriage[t], 100, 15));   // the back-off counts from the touch: ~11 steps shy of REST at 550 us
 
   puts("--- Solo, Easy (the defaults): plate 1 starts it, ten presses (WIN_PRESSES), the END click wins");
   tap(0);
@@ -454,20 +454,7 @@ static void reboot(uint8_t *flash) {
   rig.carriage[0] = rig.len - 1000;
   pressFor(0, 0);
   CHECK(runUntil([] { return in(ST_HOME); }, 30) && lcdHave[1] == std::string("E7: re-homing   "));
-  CHECK(runUntil([] { return in(ST_ATTRACT); }, 120) && near(rig.carriage[0], 100, 10));
-}
-
-static void newUpload(uint8_t *flash) {
-  memcpy(g_flash, flash, sizeof g_flash);
-  g_flash[EE_BUILD] ^= 1;   // the stamp an older build left
-  boot();
-  puts("--- a new upload on that flash: the old length is dropped, homing measures the tracks again");
-  CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
-  int32_t stored = 0;
-  memcpy(&stored, g_flash + EE_LEN, sizeof stored);
-  printf("    T1 drove %ld of %ld steps, measured %ld, flash holds %d\n", rig.maxCarriage[0], rig.len, trk::trackLen[0], stored);
-  CHECK(rig.maxCarriage[0] > rig.len / 2 && near(trk::trackLen[0], rig.len, 20) && stored == trk::trackLen[0]);
-  CHECK(!memcmp(g_flash + EE_BUILD, BUILD, sizeof BUILD));   // this build's stamp: its reboots keep the length
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 120) && near(rig.carriage[0], 100, 15));
 }
 
 static void deadDirAtBoot(uint8_t *flash) {
@@ -475,7 +462,7 @@ static void deadDirAtBoot(uint8_t *flash) {
   rig.carriage[1] = 100;   // parked at the start, where every game leaves it
   rig.dirDead[1] = true;
   boot();
-  puts("--- T2's DIR dead from power-up: homing drives it away from HOME; the seek gives up a track length later (E3)");
+  puts("--- T2's DIR dead from power-up: homing drives it into END, the turn changes nothing, END again = E3");
   CHECK(runUntil([] { return in(ST_FAULT); }, 120));
   runS(5);
   printf("    T2 ground %ld steps into its far end, then stopped; LCD |%s|%s|\n", rig.grind[1], lcdHave[0], lcdHave[1]);
@@ -620,7 +607,7 @@ static void console(uint8_t *flash) {
   rig.carriage[0] = 5000;      // shoved off the start: r finds HOME again
   say("r\n", 0.05);
   CHECK(in(ST_HOME));
-  CHECK(runUntil([] { return in(ST_ATTRACT); }, 60) && near(rig.carriage[0], REST, 10));
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 60) && near(rig.carriage[0], REST, 15));
   say("m1 20000\n");
   CHECK(tracks[0].running);
   stopped(0);
@@ -684,7 +671,7 @@ int main() {
   memset(g_flash, 0xFF, sizeof g_flash);   // blank
   int fails = 0;
   using Fn = void (*)(uint8_t *);
-  std::vector<Fn> both = {firstBoot, reboot, newUpload, deadDirAtBoot, deadDirInGame, shortT2, console}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks, console};
+  std::vector<Fn> both = {firstBoot, reboot, deadDirAtBoot, deadDirInGame, shortT2, console}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks, console};
   for (Fn fn : T2_ON ? both : one) {   // one process each: a reboot starts from scratch
     fflush(stdout);
     pid_t pid = fork();

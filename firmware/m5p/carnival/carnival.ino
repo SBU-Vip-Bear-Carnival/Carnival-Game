@@ -46,8 +46,7 @@ const unsigned long SPLASH_MS = 1000, CHECK_MS = 700, WARN_MS = 2000;
 const unsigned long BUTTON_DEBOUNCE_MS = 20, LCD_MIN_INTERVAL_MS = 100;
 
 // --- flash: one page, held in RAM; eePut() fills it, eeprom_buffer_flush() is the one erase ---
-const int EE_CFG = 0, EE_HOME = 16, EE_LEN = 20, EE_BUILD = 28;   // the Settings; the Track's HOME levels (2 bytes), lengths (2 x 4 bytes); the build that measured them
-const char BUILD[] = __DATE__ " " __TIME__;   // a new upload is a new stamp: the Track measures again (track.h begin)
+const int EE_CFG = 0, EE_HOME = 16;   // the Settings; the Track's HOME levels (2 bytes). The lengths are measured at every boot
 void eeGet(int a, void *p, size_t n) { for (size_t i = 0; i < n; i++) ((uint8_t *)p)[i] = eeprom_buffered_read_byte(a + i); }
 void eePut(int a, const void *p, size_t n) { for (size_t i = 0; i < n; i++) eeprom_buffered_write_byte(a + i, ((const uint8_t *)p)[i]); }
 

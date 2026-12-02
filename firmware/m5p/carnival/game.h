@@ -75,7 +75,7 @@ void reHome() {
   setState(ST_HOME);
 }
 
-void runHome(unsigned long now) {   // a track with no length stored measures it (HOME -> END -> HOME)
+void runHome(unsigned long now) {   // every boot each track measures its length (HOME -> END -> HOME)
   for (int t = 0; t < NUM_TRACKS; t++)
     if (tracks[t].mode == 'E') { fault(3); return; }
   if (tracks[0].running || tracks[1].running || !measured()) return;

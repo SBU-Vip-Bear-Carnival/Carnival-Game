@@ -10,10 +10,10 @@
 // Homing seeks HOME at SEEK_US, then backs off at START_US: the zero is where HOME releases on that slow back-off (isr()
 // zeroes pos while it is pressed), as repeatable as Marlin's slow second touch. Hitting END first means the direction guess was wrong: it flips,
 // saves the learned direction and keeps seeking. END again after the turn = fault (never drive
-// into END). No HOME within the length + 200 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
+// into END). No HOME within the length + 1500 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
 // by 100 steps. A move past the length + 1500 by count = fault too: END never clicked (a switch knocked off its mount).
 // A limit hit during a move blocks that direction until the switch releases.
-// Position counts steps from HOME (zeroed whenever HOME is pressed). Each track's length is learned once an upload: with none saved,
+// Position counts steps from HOME (zeroed whenever HOME is pressed). Each track's length is learned at every boot:
 // homing drives it HOME -> END -> HOME and keeps END's position (no END by LEN_MAX = a fault). Once homed, a track
 // gives up (E) on a move 200 past HOME without its click: with a dead DIR line it drives into its far end, and that caps
 // the grinding.
@@ -21,7 +21,7 @@ namespace trk {
 
 const int STEP_PIN[2] = {PC8, PA10}, DIR_PIN[2] = {PC9, PA14}, EN_PIN[2] = {PA15, PA13};   // M1, M2
 const int HOME_PIN[2] = {PD3, PC3}, END_PIN[2] = {PD2, PC2};   // MIN1 / MIN2, MIN3 / MIN4
-const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 700;   // = the fast game cruise; goes up with spreadCycle/accel (Uno bench: steps lost at 400 stealthChop, none at 1000)
+const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 550, MEASURE_US = 700;   // MEASURE_US = the fast game cruise; goes up with spreadCycle/accel (Uno bench: steps lost at 400 stealthChop, none at 1000)
 const unsigned long BACKOFF_STEPS = 100;
 const long LEN_MIN = 20000, LEN_MAX = 35000;   // the bench track is ~33,650 steps; LEN_MAX caps every seek
 const unsigned long TICK_US = 50;   // a step goes out at the tick nearest its time (+-25 us). Est. 6-9 us an ISR: 12-18% of the CPU
@@ -39,7 +39,7 @@ bool homed[2];
 unsigned long lastStep[2], steps[2], grace[2];   // grace: steps at the start of homing that END may stay pressed
 unsigned int cruise[2];
 unsigned long highSince[4];          // when each switch started reading open; 0 = closed
-volatile bool eeDirty;               // homeLevel or a trackLen changed: saveTrack() writes them
+volatile bool eeDirty;               // homeLevel changed: saveTrack() writes it
 
 // TMC2209 UART write datagram: sync, address 0, register | 0x80, 32-bit value MSB first, CRC8.
 void tmcWrite(SoftwareSerial &s, byte reg, unsigned long v) {
@@ -126,7 +126,7 @@ void fail(byte t) { stopTrack(t); failed[t] = true; }
 
 // START_US at both ends of a move, the cruise in the middle (the GIGA's rampUs); homing ramps up only.
 unsigned int stepUs(byte t) {
-  unsigned int us = mode[t] == MOVE ? cruise[t] : mode[t] == BACKOFF ? START_US : SEEK_US;
+  unsigned int us = mode[t] == MOVE ? cruise[t] : mode[t] == BACKOFF ? START_US : mode[t] == SEEK ? SEEK_US : MEASURE_US;
   unsigned long edge = steps[t];
   if (mode[t] == MOVE && (unsigned long)labs(target[t] - pos[t]) < edge) edge = labs(target[t] - pos[t]);
   if (us >= START_US || edge >= RAMP_STEPS) return us;
@@ -156,7 +156,7 @@ void runTrack(byte t, unsigned long now) {
         go(t, SEEK, -1);
         return;
       }
-      if (steps[t] > (trackLen[t] ? trackLen[t] + 2 * BACKOFF_STEPS : (unsigned long)LEN_MAX)) { fail(t); return; }
+      if (steps[t] > (unsigned long)(trackLen[t] ? trackLen[t] + 1500 : LEN_MAX)) { fail(t); return; }   // HOME never clicked (1500: slack for steps lost at speed)
       break;
     case BACKOFF:
       if (steps[t] >= BACKOFF_STEPS) {
@@ -168,7 +168,7 @@ void runTrack(byte t, unsigned long now) {
     case MEASURE:   // HOME -> END once, the only place the length is learned, then back to HOME
       if (endHit(t)) {
         if (pos[t] < LEN_MIN || pos[t] > LEN_MAX) { fail(t); return; }
-        trackLen[t] = pos[t]; eeDirty = true;
+        trackLen[t] = pos[t];
         flipped[t] = true; grace[t] = 6 * BACKOFF_STEPS;
         go(t, SEEK, -1);
         return;
@@ -207,9 +207,7 @@ char status(byte t) {   // F R moving · H homing · - stopped · X stopped on a
 void saveTrack() {   // main loop: one page erase for whatever the ISR changed
   if (!eeDirty) return;
   eeDirty = false;
-  int32_t len[2] = {(int32_t)trackLen[0], (int32_t)trackLen[1]};
   eePut(EE_HOME, homeLevel, sizeof homeLevel);
-  eePut(EE_LEN, len, sizeof len);
   eeprom_buffer_flush();
 }
 
@@ -221,15 +219,6 @@ void begin() {   // after eeprom_buffer_fill()
     homeLevel[t] = eeprom_buffered_read_byte(EE_HOME + t) == HIGH ? HIGH : LOW;   // blank flash (0xFF) = LOW
     tmc[t].begin(19200);
   }
-  char built[sizeof BUILD];
-  eeGet(EE_BUILD, built, sizeof built);
-  int32_t len[2] = {-1, -1};
-  if (memcmp(built, BUILD, sizeof built)) {   // flashed since the lengths were learned: drop them (the direction fixes itself)
-    eePut(EE_LEN, len, sizeof len);
-    eePut(EE_BUILD, BUILD, sizeof BUILD);   // saved by the next flash write, the measure's
-  }
-  eeGet(EE_LEN, len, sizeof len);
-  for (byte t = 0; t < 2; t++) trackLen[t] = len[t] < LEN_MIN || len[t] > LEN_MAX ? 0 : len[t];   // blank flash reads -1
   tmc[0].setInterruptPriority(2, 0);   // the UART's bit timer (TIM7) preempts the step timer (priority 3): clean bits
   configureDrivers();
   static HardwareTimer timer(TIM6);   // not TIMER_SERIAL (TIM7, the TMC UART); TIM6 has no pin outputs, so no PWM is lost
