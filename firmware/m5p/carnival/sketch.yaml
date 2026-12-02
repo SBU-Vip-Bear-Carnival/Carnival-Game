@@ -1,0 +1,17 @@
+# Pinned toolchain for the M5P sketch (same rule as firmware/carnival/sketch.yaml: core and libraries at exact versions).
+#
+#   arduino-cli compile --profile m5p firmware/m5p/carnival
+#   arduino-cli compile --fqbn STMicroelectronics:stm32:GenG0:pnum=GENERIC_G0B1RETX,usb=CDCgen firmware/m5p/carnival   # the installed core
+#
+# No default_profile: the second line works without the profile download.
+
+profiles:
+  m5p:
+    notes: BIGTREETECH Manta M5P V1.0 (STM32G0B1RET6), Generic G0B1RETx, USB CDC as Serial
+    fqbn: STMicroelectronics:stm32:GenG0:pnum=GENERIC_G0B1RETX,usb=CDCgen
+    platforms:
+      - platform: STMicroelectronics:stm32 (3.1.0)
+        platform_index_url: https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
+    libraries:
+      - Adafruit NeoPixel (1.15.5)
+      - LiquidCrystal (1.0.7)

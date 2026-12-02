@@ -26,7 +26,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.arduino15
-          key: arduino-${{ hashFiles('firmware/carnival/sketch.yaml') }}
+          key: arduino-${{ hashFiles('firmware/carnival/sketch.yaml', 'tests/*/sketch.yaml') }}
           restore-keys: arduino-
 
       # A personal pin override must never reach the repo -- if one does, the
@@ -43,7 +43,8 @@ jobs:
         run: arduino-cli compile --profile mega firmware/carnival
 
       # Bring-up sketches under tests/ build too, but only those carrying their
-      # own sketch.yaml -- otherwise there is no pinned toolchain to build with.
+      # own sketch.yaml; each is built with its own default_profile (mega for the
+      # cabinet, giga for the GIGA bench).
       - name: Compile test sketches
         run: |
           shopt -s nullglob
@@ -51,7 +52,7 @@ jobs:
           for d in tests/*/; do
             if [ -f "$d/sketch.yaml" ]; then
               echo "--- compiling $d"
-              arduino-cli compile --profile mega "$d"
+              arduino-cli compile "$d"
               found=1
             else
               echo "--- skipping $d (no sketch.yaml -- add one to get it built)"
