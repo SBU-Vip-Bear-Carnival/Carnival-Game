@@ -46,9 +46,11 @@ struct Rig {
   int towardHome[2] = {HIGH, LOW};      // the DIR level that drives toward HOME: T1's is not the blank-flash guess
   bool dirDead[2] = {false, false};     // the DIR wire is cut: the track always drives away from HOME
   bool endDead = false;                 // T1's END switch knocked off its mount: it never clicks
+  long t2Short = 0;                     // T2's END sits this many steps nearer than T1's (only T1's track is measured)
   long maxCarriage[2] = {0, 0}, grind[2] = {0, 0}, t2OutNoLen = 0, stepsEnOff = 0;   // grind: steps into the far end
   long pulses[2] = {0, 0}, enOn[2] = {0, 0};   // STEP pulses sent, EN switched on
 } rig;
+static long lenOf(int t) { return rig.len - (t ? rig.t2Short : 0); }   // where that track's END is
 static unsigned long long lastEdge[2];
 static long long stepLateMax = 0;   // the latest a step came, beyond its cruise period
 static long hiccups = 0, cruiseSteps = 0;
@@ -76,9 +78,9 @@ static void rigWrite(int pin, int v) {
     lastEdge[t] = g_now;
     if (g_pin[EN[t]] != LOW) { rig.stepsEnOff++; continue; }   // driver off: the motor does not turn
     int d = rig.dirDead[t] || g_pin[DIR[t]] != rig.towardHome[t] ? 1 : -1;
-    if (d > 0 && rig.carriage[t] >= rig.len) rig.grind[t]++;
+    if (d > 0 && rig.carriage[t] >= lenOf(t)) rig.grind[t]++;
     long was = rig.carriage[t];
-    rig.carriage[t] = std::min(std::max(rig.carriage[t] + d, -50L), rig.len + 50);
+    rig.carriage[t] = std::min(std::max(rig.carriage[t] + d, -50L), lenOf(t) + 50);
     if (was > 0 && rig.carriage[t] <= 0) touchUs[t].push_back(trk::stepUs(t));
     if (was <= 0 && rig.carriage[t] > 0) releaseUs[t].push_back(trk::stepUs(t));
     if (t == 1 && d > 0 && !trk::trackLen) rig.t2OutNoLen++;
@@ -88,7 +90,7 @@ static void rigWrite(int pin, int v) {
 static int rigRead(int pin) {   // NC switches: pressed (or a dead wire) reads HIGH
   for (int t = 0; t < 2; t++) if (pin == HOME_SW[t]) return rig.carriage[t] <= 0;
   if (pin == END_SW[0]) return !rig.endDead && rig.carriage[0] >= rig.len;
-  if (pin == END_SW[1]) return rig.carriage[1] >= rig.len;
+  if (pin == END_SW[1]) return rig.carriage[1] >= lenOf(1);
   return -1;
 }
 static void rigTmc(int pin, const uint8_t *d) {   // one TMC2209 write datagram: the Uno's settings, a valid CRC8
@@ -497,6 +499,21 @@ static void deadDirInGame(uint8_t *flash) {
   CHECK(faultCode == 3 && rig.grind[1] <= 1500 && trk::pos[1] >= -2 * 100 - 1 && trk::mode[1] == trk::IDLE);
 }
 
+static void shortT2(uint8_t *flash) {
+  memcpy(g_flash, flash, sizeof g_flash);
+  rig.t2Short = 300;
+  boot();
+  puts("--- T2's END 300 steps nearer than T1's (VS, Hard): its END click is the end of its track, P2 still wins");
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
+  tap(1);
+  CHECK(in(ST_GAME) && playingCount == 2);
+  runS(1.9);
+  for (int i = 0; i < cfg.winPresses; i++) pressFor(1, 1);
+  CHECK(runUntil([] { return in(ST_WIN); }, 60));
+  printf("    P2 won at T2 = %ld steps (its END at %ld)\n", rig.carriage[1], lenOf(1));
+  CHECK(winner == 2 && rig.carriage[1] >= lenOf(1));
+}
+
 static void oneTrack(uint8_t *flash) {
   boot();
   puts("--- T2 off (T2_ON 0): first boot homes and measures T1");
@@ -665,7 +682,7 @@ int main() {
   memset(g_flash, 0xFF, sizeof g_flash);   // blank
   int fails = 0;
   using Fn = void (*)(uint8_t *);
-  std::vector<Fn> both = {firstBoot, reboot, newUpload, deadDirAtBoot, deadDirInGame, console}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks, console};
+  std::vector<Fn> both = {firstBoot, reboot, newUpload, deadDirAtBoot, deadDirInGame, shortT2, console}, one = {oneTrack, rapidFeet, plateRange, endNeverClicks, console};
   for (Fn fn : T2_ON ? both : one) {   // one process each: a reboot starts from scratch
     fflush(stdout);
     pid_t pid = fork();
