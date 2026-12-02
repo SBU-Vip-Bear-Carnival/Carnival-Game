@@ -341,7 +341,7 @@ static void firstBoot(uint8_t *flash) {
   CHECK(g_flash[EE_HOME] == HIGH);   // T1 hit END first (homing): flipped its HOME direction, length not taken
   CHECK(g_flashErases == 2);         // the flipped direction, the length: one page erase each, not one per byte
   CHECK(rig.t2OutNoLen <= 2 * 100);  // before a length existed, T2 only backed off HOME
-  CHECK(tracks[0].maxPos == len - 200 && tracks[1].maxPos == len - 700);
+  CHECK(tracks[0].maxPos == len - 200 && tracks[1].maxPos == tracks[0].maxPos);   // both tracks run the same distance to END
   for (int t = 0; t < 2; t++) CHECK(near(rig.carriage[t], 100, 10));
 
   puts("--- Solo, Easy (the defaults): plate 1 starts it, ten presses (WIN_PRESSES), the END click wins");
