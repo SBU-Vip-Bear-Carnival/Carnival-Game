@@ -47,7 +47,7 @@ struct Rig {
   bool dirDead[2] = {false, false};     // the DIR wire is cut: the track always drives away from HOME
   bool endDead = false;                 // T1's END switch knocked off its mount: it never clicks
   long t2Short = 0;                     // T2's END sits this many steps nearer than T1's (only T1's track is measured)
-  long maxCarriage[2] = {0, 0}, grind[2] = {0, 0}, t2OutNoLen = 0, stepsEnOff = 0;   // grind: steps into the far end
+  long maxCarriage[2] = {0, 0}, grind[2] = {0, 0}, stepsEnOff = 0;   // grind: steps into the far end
   long pulses[2] = {0, 0}, enOn[2] = {0, 0};   // STEP pulses sent, EN switched on
 } rig;
 static long lenOf(int t) { return rig.len - (t ? rig.t2Short : 0); }   // where that track's END is
@@ -83,7 +83,6 @@ static void rigWrite(int pin, int v) {
     rig.carriage[t] = std::min(std::max(rig.carriage[t] + d, -50L), lenOf(t) + 50);
     if (was > 0 && rig.carriage[t] <= 0) touchUs[t].push_back(trk::stepUs(t));
     if (was <= 0 && rig.carriage[t] > 0) releaseUs[t].push_back(trk::stepUs(t));
-    if (t == 1 && d > 0 && !trk::trackLen) rig.t2OutNoLen++;
     rig.maxCarriage[t] = std::max(rig.maxCarriage[t], rig.carriage[t]);
   }
 }
@@ -330,10 +329,12 @@ static void checkTouches(size_t n1, size_t n2) {
 static void firstBoot(uint8_t *flash) {
   srand(8);   // random(2): this boot's two wins show finales 1 and 0, the reboot's shows 2
   boot();
-  puts("--- first boot, blank flash: self-test, plate calibration, homing; T1 measures the track");
+  puts("--- first boot, blank flash: self-test, plate calibration, homing; both tracks measure at once");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
   bootOrder();
-  checkTouches(2, 1);   // T1: seek, measure, seek again
+  printf("    boot to attract: %.0f s\n", secs());
+  CHECK(secs() < 115);   // T1 alone measured in 106 s: T2 measuring at the same time adds nothing
+  checkTouches(2, 2);   // each track: seek, measure, seek again (T2 started on the HOME side, so no turn)
   long len = trk::trackLen;
   int32_t stored = 0;
   memcpy(&stored, g_flash + EE_LEN, sizeof stored);
@@ -341,9 +342,8 @@ static void firstBoot(uint8_t *flash) {
          rig.len, stored, g_flashErases);
   CHECK(near(len, rig.len, 20) && stored == len);
   CHECK(g_flash[EE_HOME] == HIGH);   // T1 hit END first (homing): flipped its HOME direction, length not taken
-  CHECK(g_flashErases == 2);         // the flipped direction, the length: one page erase each, not one per byte
-  CHECK(rig.t2OutNoLen <= 2 * 100);  // before a length existed, T2 only backed off HOME
-  CHECK(tracks[0].maxPos == len - 200 && tracks[1].maxPos == tracks[0].maxPos);   // both tracks run the same distance to END
+  CHECK(g_flashErases == 3);         // T1's flipped direction, T2's length, T1's length: one page erase each, not one per byte
+  CHECK(tracks[0].maxPos == len - 200 && near(tracks[1].maxPos, tracks[0].maxPos, 5));   // both tracks run the same distance to END
   for (int t = 0; t < 2; t++) CHECK(near(rig.carriage[t], 100, 10));
 
   puts("--- Solo, Easy (the defaults): plate 1 starts it, ten presses (WIN_PRESSES), the END click wins");
@@ -365,7 +365,7 @@ static void firstBoot(uint8_t *flash) {
   button(FASTER);
   button(FORWARD);
   CHECK(in(ST_ATTRACT) && cfg.mode == MODE_VS && cfg.level == 2);
-  CHECK(g_flashErases == 3);   // the menu pick (mode and level together): one more
+  CHECK(g_flashErases == 4);   // the menu pick (mode and level together): one more
   tap(1);
   CHECK(in(ST_GAME) && playingCount == 2);
   runS(1.9);
@@ -501,17 +501,22 @@ static void deadDirInGame(uint8_t *flash) {
 
 static void shortT2(uint8_t *flash) {
   memcpy(g_flash, flash, sizeof g_flash);
+  g_flash[EE_BUILD] ^= 1;   // a new upload: both tracks measure
   rig.t2Short = 300;
   boot();
-  puts("--- T2's END 300 steps nearer than T1's (VS, Hard): its END click is the end of its track, P2 still wins");
-  CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
+  puts("--- T2's END 300 steps nearer than T1's, a new upload (VS, Hard): T2 measures its own length and P2 wins at its END");
+  CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
+  int32_t stored = 0;
+  memcpy(&stored, g_flash + EE_LEN + 4, sizeof stored);   // T2's length, after T1's
+  printf("    T2 measured: flash holds %d (its END at %ld), maxPos %ld\n", stored, lenOf(1), tracks[1].maxPos);
+  CHECK(near(stored, lenOf(1), 20) && near(tracks[1].maxPos, lenOf(1) - 2 * REST, 25));
   tap(1);
   CHECK(in(ST_GAME) && playingCount == 2);
   runS(1.9);
   for (int i = 0; i < cfg.winPresses; i++) pressFor(1, 1);
   CHECK(runUntil([] { return in(ST_WIN); }, 60));
   printf("    P2 won at T2 = %ld steps (its END at %ld)\n", rig.carriage[1], lenOf(1));
-  CHECK(winner == 2 && rig.carriage[1] >= lenOf(1));
+  CHECK(winner == 2 && near(rig.carriage[1], lenOf(1), 10));   // its own END click, not past it
 }
 
 static void oneTrack(uint8_t *flash) {
