@@ -25,7 +25,7 @@ const int HOME_PIN[2] = {PD3, PC3}, END_PIN[2] = {PD2, PC2};   // MIN1 / MIN2, M
 const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 700;   // = the fast game cruise; goes up with spreadCycle/accel (Uno bench: steps lost at 400 stealthChop, none at 1000)
 const unsigned long BACKOFF_STEPS = 100;
 const long LEN_MIN = 20000, LEN_MAX = 35000;   // the bench track is ~33,650 steps; LEN_MAX caps every seek
-const bool HAS_END[2] = {true, false};   // T2's END wire is open somewhere in the box (2026-11-24): soft END
+const bool HAS_END[2] = {true, true};   // both ENDs work on the M5P (checked 2026-12-02); false: a soft END for that track, the field fallback
 const unsigned long TICK_US = 50;   // a step goes out at the tick nearest its time (+-25 us). Est. 6-9 us an ISR: 12-18% of the CPU
 
 // The TMC2209 UART, one write-only pin each (the MCU's CS pin for that socket), as Marlin on this board: 19200 baud.

@@ -1,5 +1,5 @@
 // Host sim of the merged M5P sketch (firmware/m5p/carnival): one board, one clock, the step ISR running inside the main
-// loop's time. A fake rig turns the STEP pulses into two carriages between their switches (T2's END wire dead) and wires
+// loop's time. A fake rig turns the STEP pulses into two carriages between their switches and wires
 // every pin as the E10 pin table does, so a wrong pin in the sketch fails a scenario. Same scenarios as firmware/uno/sim:
 //   1. first boot, blank flash: homing, T1 measures the track; a Solo game, then a VS game on Hard, each to a win.
 //   2. a reboot on that flash: no measuring (a new upload on it measures again); sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
@@ -88,7 +88,7 @@ static void rigWrite(int pin, int v) {
 static int rigRead(int pin) {   // NC switches: pressed (or a dead wire) reads HIGH
   for (int t = 0; t < 2; t++) if (pin == HOME_SW[t]) return rig.carriage[t] <= 0;
   if (pin == END_SW[0]) return !rig.endDead && rig.carriage[0] >= rig.len;
-  if (pin == END_SW[1]) return HIGH;   // T2's END wire is dead
+  if (pin == END_SW[1]) return rig.carriage[1] >= rig.len;
   return -1;
 }
 static void rigTmc(int pin, const uint8_t *d) {   // one TMC2209 write datagram: the Uno's settings, a valid CRC8
@@ -335,8 +335,8 @@ static void firstBoot(uint8_t *flash) {
   long len = trk::trackLen;
   int32_t stored = 0;
   memcpy(&stored, g_flash + EE_LEN, sizeof stored);
-  printf("    T1 measured %ld steps HOME to END (rig: %ld), flash holds %d; T2's soft END = %ld; %d page erases\n", len,
-         rig.len, stored, len - 500, g_flashErases);
+  printf("    T1 measured %ld steps HOME to END (rig: %ld), flash holds %d; %d page erases\n", len,
+         rig.len, stored, g_flashErases);
   CHECK(near(len, rig.len, 20) && stored == len);
   CHECK(g_flash[EE_HOME] == HIGH);   // T1 hit END first (homing): flipped its HOME direction, length not taken
   CHECK(g_flashErases == 2);         // the flipped direction, the length: one page erase each, not one per byte
@@ -354,7 +354,7 @@ static void firstBoot(uint8_t *flash) {
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 60));
   CHECK(near(rig.carriage[0], 100, 10) && tracks[0].pos == 0);   // crept into HOME, backed off, re-zeroed
 
-  puts("--- VS, Hard: STOP, the menu, VS, Hard; P1's track slides back while P2 races to T2's soft END");
+  puts("--- VS, Hard: STOP, the menu, VS, Hard; P1's track slides back while P2 races to T2's END");
   button(STOP);
   CHECK(in(ST_MENU));
   button(FASTER);
@@ -373,10 +373,8 @@ static void firstBoot(uint8_t *flash) {
   for (int i = 0; i < cfg.winPresses; i++) pressFor(1, 1);   // P2 presses on while T2 moves: each extends the move
   CHECK(runUntil([] { return in(ST_WIN); }, 60));
   CHECK(retargets >= 3);
-  long softEnd = trk::trackLen - 500;
-  printf("    P2 won at T2 = %ld steps (soft END %ld, rig END %ld); T1 slid back to %ld\n", rig.carriage[1], softEnd,
-         rig.len, rig.carriage[0]);
-  CHECK(winner == 2 && near(rig.carriage[1], softEnd, 10) && rig.maxCarriage[1] < rig.len - 400);
+  printf("    P2 won at T2 = %ld steps (rig END %ld); T1 slid back to %ld\n", rig.carriage[1], rig.len, rig.carriage[0]);
+  CHECK(winner == 2 && rig.carriage[1] >= rig.len);   // the END click
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 60));
   for (int t = 0; t < 2; t++) CHECK(near(rig.carriage[t], 100, 10) && tracks[t].pos == 0);
   memcpy(flash, g_flash, sizeof g_flash);

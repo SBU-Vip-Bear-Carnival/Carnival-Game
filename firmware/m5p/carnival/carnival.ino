@@ -19,7 +19,7 @@
 #define WIN_PRESSES 10   // presses to win by default (a hop is a tenth of the track, 2026-11-24); admin: 3-30
 #endif
 #ifndef T2_ON
-#define T2_ON 0   // 0: track 1 only, Solo (track 2's DIR and END wires were dead on the Uno bench, 2026-11-24); 1: both, VS. One line after the day-1 port check.
+#define T2_ON 1   // 1: both tracks, VS (all four switches and M2 checked on the M5P, 2026-12-02); 0: track 1 only, Solo
 #endif
 
 // --- pins ---

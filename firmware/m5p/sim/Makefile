@@ -21,7 +21,7 @@ build/sim: $(DEPS)
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) -DT2_ON=1 -o $@ sim.cpp
 
-# Track 2 off (the shipped default): one track, Solo
+# Track 2 off (the field fallback): one track, Solo
 build/sim1: $(DEPS)
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) -DT2_ON=0 -o $@ sim.cpp
