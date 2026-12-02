@@ -11,13 +11,12 @@
 // zeroes pos while it is pressed), as repeatable as Marlin's slow second touch. Hitting END first means the direction guess was wrong: it flips,
 // saves the learned direction and keeps seeking. END again after the turn = fault (never drive
 // into END). No HOME within the length + 200 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
-// by 100 steps. A move past the length + 200 by count = fault too: END never clicked (a switch knocked off its mount).
+// by 100 steps. A move past the length + 1500 by count = fault too: END never clicked (a switch knocked off its mount).
 // A limit hit during a move blocks that direction until the switch releases.
 // Position counts steps from HOME (zeroed whenever HOME is pressed). The track length is learned once an upload: with none saved,
-// homing drives T1 HOME -> END -> HOME and keeps END's position (no END by LEN_MAX = a fault). A track without
-// a working END (HAS_END) gets a soft END at length - SOFT_MARGIN, won't move forward until it has seen HOME and a
-// length exists, and gives up (E) on a move 200 past HOME without its click: with a dead DIR line it drives into its
-// far end, and that caps the grinding.
+// homing drives T1 HOME -> END -> HOME and keeps END's position (no END by LEN_MAX = a fault). Once homed, a track
+// gives up (E) on a move 200 past HOME without its click: with a dead DIR line it drives into its far end, and that caps
+// the grinding.
 namespace trk {
 
 const int STEP_PIN[2] = {PC8, PA10}, DIR_PIN[2] = {PC9, PA14}, EN_PIN[2] = {PA15, PA13};   // M1, M2
@@ -25,7 +24,6 @@ const int HOME_PIN[2] = {PD3, PC3}, END_PIN[2] = {PD2, PC2};   // MIN1 / MIN2, M
 const unsigned int MIN_US = 400, RAMP_STEPS = 2000, SEEK_US = 700;   // = the fast game cruise; goes up with spreadCycle/accel (Uno bench: steps lost at 400 stealthChop, none at 1000)
 const unsigned long BACKOFF_STEPS = 100;
 const long LEN_MIN = 20000, LEN_MAX = 35000;   // the bench track is ~33,650 steps; LEN_MAX caps every seek
-const bool HAS_END[2] = {true, true};   // both ENDs work on the M5P (checked 2026-12-02); false: a soft END for that track, the field fallback
 const unsigned long TICK_US = 50;   // a step goes out at the tick nearest its time (+-25 us). Est. 6-9 us an ISR: 12-18% of the CPU
 
 // The TMC2209 UART, one write-only pin each (the MCU's CS pin for that socket), as Marlin on this board: 19200 baud.
@@ -68,7 +66,7 @@ void configureDrivers() {
 // (millis() | 1) can be 1 ms ahead, and unsigned that read as pressed at once.
 bool pressed(byte i) { return highSince[i] && (long)(millis() - highSince[i]) >= 5; }
 bool homeHit(byte t) { return pressed(t * 2); }
-bool endHit(byte t) { return HAS_END[t] ? pressed(t * 2 + 1) : homed[t] && trackLen && pos[t] >= trackLen - SOFT_MARGIN; }
+bool endHit(byte t) { return pressed(t * 2 + 1); }
 
 void go(byte t, Mode m, int d) {
   mode[t] = m; dir[t] = d; steps[t] = 0; lastStep[t] = micros(); fastHit[t] = false;
@@ -85,8 +83,7 @@ void move(byte t, long to, unsigned int us) {
   int d = to > pos[t] ? 1 : -1;
   bool onSwitch = homeHit(t) || endHit(t);
   if (!onSwitch) blocked[t] = 0;
-  if (to == pos[t] || (t && !T2_ON) || (onSwitch && blocked[t] != -d)   // on a switch: only back away from it
-      || (d > 0 && !HAS_END[t] && !(homed[t] && trackLen))) {     // nothing would stop it at the far end
+  if (to == pos[t] || (t && !T2_ON) || (onSwitch && blocked[t] != -d)) {   // on a switch: only back away from it
     stopTrack(t);
     return;
   }
@@ -147,8 +144,8 @@ void runTrack(byte t, unsigned long now) {
         return;
       }
       if (pos[t] == target[t]) { stopTrack(t); return; }
-      if (pos[t] > (trackLen ? trackLen + (HAS_END[t] ? 1500L : 2 * (long)BACKOFF_STEPS) : LEN_MAX)) { fail(t); return; }   // END never clicked (1500: slack for steps lost at speed)
-      if ((homed[t] || !HAS_END[t]) && pos[t] < -2 * (long)BACKOFF_STEPS) { fail(t); return; }   // HOME never clicked: switch off or dead DIR
+      if (pos[t] > (trackLen ? trackLen + 1500L : LEN_MAX)) { fail(t); return; }   // END never clicked (1500: slack for steps lost at speed)
+      if (homed[t] && pos[t] < -2 * (long)BACKOFF_STEPS) { fail(t); return; }   // HOME never clicked: switch off or dead DIR
       break;
     case SEEK:
       if (homeHit(t)) { go(t, BACKOFF, 1); return; }

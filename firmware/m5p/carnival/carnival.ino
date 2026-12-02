@@ -30,7 +30,6 @@
 // --- tuning (the GIGA's config/tuning.h; the plate numbers are its 12-bit ones: analogReadResolution(12)) ---
 const int NUM_TRACKS = 1 + T2_ON, TRACK_LEDS = 30;
 const long REST = 100;          // the game's 0: the Track's HOME back-off. maxPos stops REST short of END, then creeps
-const long SOFT_MARGIN = 500;   // track.h: a track without a working END has its soft END this short of T1's length
 const unsigned long START_US = 1500;              // track.h: creeps into a switch at this
 const unsigned long CRUISE_US[3] = {1000, 850, 700};   // game speed slow, normal, fast. Bench 2026-11-24: 400 lost
                                                        // >1,600 steps a race (stealthChop, 0.61 A); 1000 (the measure) none
@@ -131,7 +130,7 @@ void readTrack() {
     Track &k = tracks[t];
     if (at[t] - REST != k.pos) k.towardHome = at[t] - REST < k.pos;
     k.pos = at[t] - REST;
-    k.maxPos = trackLen ? trackLen - (trk::HAS_END[t] ? 0 : SOFT_MARGIN) - 2 * REST : 0;
+    k.maxPos = trackLen ? trackLen - 2 * REST : 0;
     k.home = home[t];
     k.end = end[t];
     k.mode = mode[t];
