@@ -46,6 +46,7 @@ struct Rig {
   int towardHome[2] = {HIGH, LOW};      // the DIR level that drives toward HOME: T1's is not the blank-flash guess
   bool dirDead[2] = {false, false};     // the DIR wire is cut: the track always drives away from HOME
   bool endDead = false;                 // T1's END switch knocked off its mount: it never clicks
+  long lose[2] = {0, 0};                // steps to drop on a seek once the track is measured (the return to HOME at speed)
   long t2Short = 0;                     // T2's END sits this many steps nearer than T1's
   long maxCarriage[2] = {0, 0}, grind[2] = {0, 0}, stepsEnOff = 0;   // grind: steps into the far end
   long pulses[2] = {0, 0}, enOn[2] = {0, 0};   // STEP pulses sent, EN switched on
@@ -68,6 +69,7 @@ static void rigWrite(int pin, int v) {
       if (state == ST_GAME) startLagMax = std::max(startLagMax, g_now - passStartUs);
     }
     rig.pulses[t]++;
+    CHECK(trk::mode[t] != trk::MEASURE || trk::stepUs(t) >= 700);   // the measured leg never goes faster than the game's top cruise
     if (trk::mode[t] == trk::MOVE && trk::stepUs(t) == trk::cruise[t] && trk::steps[t] > 1) {   // not a move's first step
       long long late = (long long)(g_now - lastEdge[t]) - trk::cruise[t];   // beyond the cruise period
       stepLateMax = std::max(stepLateMax, late);
@@ -77,6 +79,7 @@ static void rigWrite(int pin, int v) {
     }
     lastEdge[t] = g_now;
     if (g_pin[EN[t]] != LOW) { rig.stepsEnOff++; continue; }   // driver off: the motor does not turn
+    if (rig.lose[t] > 0 && trk::mode[t] == trk::SEEK && trk::trackLen[t]) { rig.lose[t]--; continue; }   // a step lost
     int d = rig.dirDead[t] || g_pin[DIR[t]] != rig.towardHome[t] ? 1 : -1;
     if (d > 0 && rig.carriage[t] >= lenOf(t)) rig.grind[t]++;
     long was = rig.carriage[t];
@@ -306,7 +309,7 @@ static void checkFlashSafe(const Adafruit_NeoPixel &s, int strip) {
 
 
 // ---------------------------------------------------------------- scenarios
-// Homing: fast into HOME (700 us/step), then the back-off at START_US, where HOME's release sets zero. n1, n2: how many times
+// Homing: fast into HOME (550 us/step), then the back-off at START_US, where HOME's release sets zero. n1, n2: how many times
 // each carriage reached HOME since power-up (T1 once more after a measure; a track that starts on HOME has none).
 static void checkTouches(size_t n1, size_t n2) {
   printf("    HOME reached / left at (us/step): T1");
@@ -320,7 +323,7 @@ static void checkTouches(size_t n1, size_t n2) {
   for (int t = 0; t < 2; t++) {
     size_t n = t ? n2 : n1;
     CHECK(touchUs[t].size() == n);
-    for (unsigned us : touchUs[t]) CHECK(us == 700);
+    for (unsigned us : touchUs[t]) CHECK(us == 550);   // the seeks: faster than the measured leg
     CHECK(!releaseUs[t].empty());
     for (unsigned us : releaseUs[t]) CHECK(us == START_US);
   }
@@ -333,16 +336,13 @@ static void firstBoot(uint8_t *flash) {
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
   bootOrder();
   printf("    boot to attract: %.0f s\n", secs());
-  CHECK(secs() < 115);   // T1 alone measured in 106 s: T2 measuring at the same time adds nothing
+  CHECK(secs() < 100);   // 106 s with every seek at 700 us
   checkTouches(2, 2);   // each track: seek, measure, seek again (T2 started on the HOME side, so no turn)
   long len = trk::trackLen[0];
-  int32_t stored = 0;
-  memcpy(&stored, g_flash + EE_LEN, sizeof stored);
-  printf("    T1 measured %ld steps HOME to END (rig: %ld), flash holds %d; %d page erases\n", len,
-         rig.len, stored, g_flashErases);
-  CHECK(near(len, rig.len, 20) && stored == len);
+  printf("    T1 measured %ld steps HOME to END (rig: %ld); %d page erases\n", len, rig.len, g_flashErases);
+  CHECK(near(len, rig.len, 20));
   CHECK(g_flash[EE_HOME] == HIGH);   // T1 hit END first (homing): flipped its HOME direction, length not taken
-  CHECK(g_flashErases == 3);         // T1's flipped direction, T2's length, T1's length: one page erase each, not one per byte
+  CHECK(g_flashErases == 1);         // T1's flipped direction: the lengths are not saved
   CHECK(tracks[0].maxPos == len - 200 && near(tracks[1].maxPos, tracks[0].maxPos, 5));   // both tracks run the same distance to END
   for (int t = 0; t < 2; t++) CHECK(near(rig.carriage[t], 100, 10));
 
@@ -365,7 +365,7 @@ static void firstBoot(uint8_t *flash) {
   button(FASTER);
   button(FORWARD);
   CHECK(in(ST_ATTRACT) && cfg.mode == MODE_VS && cfg.level == 2);
-  CHECK(g_flashErases == 4);   // the menu pick (mode and level together): one more
+  CHECK(g_flashErases == 2);   // the menu pick (mode and level together): one more
   tap(1);
   CHECK(in(ST_GAME) && playingCount == 2);
   runS(1.9);
@@ -384,15 +384,15 @@ static void firstBoot(uint8_t *flash) {
 
 static void reboot(uint8_t *flash) {
   memcpy(g_flash, flash, sizeof g_flash);
-  int32_t len = 0;
-  memcpy(&len, g_flash + EE_LEN, sizeof len);
   srand(1);
-  rig.carriage[1] = 0;   // T2 parked on HOME
-  boot();
-  puts("--- reboot on that flash: homing only (the stored length), the last game picked (VS, Hard)");
+  rig.lose[0] = rig.lose[1] = 300;   // a few hundred steps lost on each return to HOME after the measure: no fault
+  boot();   // the carriages were moved by hand: T1 sits 12,000 steps from HOME, T2 20,000
+  puts("--- reboot on that flash, carriages moved by hand: both tracks measure again, the last game picked (VS, Hard)");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
-  checkTouches(1, 0);
-  CHECK(trk::trackLen[0] == len && rig.maxCarriage[0] < rig.len / 2);   // T1 never drove to END
+  printf("    boot to attract: %.0f s\n", secs());
+  CHECK(secs() < 100);
+  checkTouches(2, 2);
+  for (int t = 0; t < 2; t++) CHECK(near(trk::trackLen[t], rig.len, 20) && rig.maxCarriage[t] >= rig.len);   // each drove to its END
   CHECK(cfg.mode == MODE_VS && cfg.level == 2);
   CHECK(g_flashErases == 0);   // nothing to save
 
@@ -501,15 +501,12 @@ static void deadDirInGame(uint8_t *flash) {
 
 static void shortT2(uint8_t *flash) {
   memcpy(g_flash, flash, sizeof g_flash);
-  g_flash[EE_BUILD] ^= 1;   // a new upload: both tracks measure
   rig.t2Short = 300;
   boot();
-  puts("--- T2's END 300 steps nearer than T1's, a new upload (VS, Hard): T2 measures its own length and P2 wins at its END");
+  puts("--- T2's END 300 steps nearer than T1's (VS, Hard): T2 measures its own length and P2 wins at its END");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
-  int32_t stored = 0;
-  memcpy(&stored, g_flash + EE_LEN + 4, sizeof stored);   // T2's length, after T1's
-  printf("    T2 measured: flash holds %d (its END at %ld), maxPos %ld\n", stored, lenOf(1), tracks[1].maxPos);
-  CHECK(near(stored, lenOf(1), 20) && near(tracks[1].maxPos, lenOf(1) - 2 * REST, 25));
+  printf("    T2 measured %ld steps (its END at %ld), maxPos %ld\n", trk::trackLen[1], lenOf(1), tracks[1].maxPos);
+  CHECK(near(trk::trackLen[1], lenOf(1), 20) && near(tracks[1].maxPos, lenOf(1) - 2 * REST, 25));
   tap(1);
   CHECK(in(ST_GAME) && playingCount == 2);
   runS(1.9);
