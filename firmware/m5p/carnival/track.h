@@ -142,7 +142,7 @@ void runTrack(byte t, unsigned long now) {
     case MOVE:
       if (blocked[t] && !homeHit(t) && !endHit(t)) blocked[t] = 0;   // moved off the switch
       if ((homeHit(t) || endHit(t)) && blocked[t] != -dir[t]) {
-        fastHit[t] = stepUs(t) < START_US;
+        fastHit[t] = stepUs(t) < START_US && !(t && endHit(t));   // T2's length is not measured: its END at speed is the end, not a lost count
         blocked[t] = dir[t]; stopTrack(t);
         return;
       }

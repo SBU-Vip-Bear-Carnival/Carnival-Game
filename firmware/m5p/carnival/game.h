@@ -201,8 +201,8 @@ void runGame(unsigned long now) {
       case GS_FORWARD:
         if (stepEvent(t, now)) startForward(t, now);
         else if (!k.running) {
-          // At the end by count: creep on until END clicks (the count alone is not a win).
-          if (k.pos >= k.maxPos) { trackCreep(t, false); gs[t] = GS_FINISH; break; }
+          // At the end by count, or END clicked early (T2's length is never measured): creep on until END clicks.
+          if (k.pos >= k.maxPos || k.end) { trackCreep(t, false); gs[t] = GS_FINISH; break; }
           gs[t] = GS_IDLE;
           graceMs[t] = now;
         }
