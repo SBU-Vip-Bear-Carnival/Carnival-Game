@@ -46,7 +46,7 @@ const unsigned long SPLASH_MS = 1000, CHECK_MS = 700, WARN_MS = 2000;
 const unsigned long BUTTON_DEBOUNCE_MS = 20, LCD_MIN_INTERVAL_MS = 100;
 
 // --- flash: one page, held in RAM; eePut() fills it, eeprom_buffer_flush() is the one erase ---
-const int EE_CFG = 0, EE_HOME = 16, EE_LEN = 20, EE_BUILD = 24;   // the Settings; the Track's HOME levels (2 bytes), length (4 bytes); the build that measured it
+const int EE_CFG = 0, EE_HOME = 16, EE_LEN = 20, EE_BUILD = 28;   // the Settings; the Track's HOME levels (2 bytes), lengths (2 x 4 bytes); the build that measured them
 const char BUILD[] = __DATE__ " " __TIME__;   // a new upload is a new stamp: the Track measures again (track.h begin)
 void eeGet(int a, void *p, size_t n) { for (size_t i = 0; i < n; i++) ((uint8_t *)p)[i] = eeprom_buffered_read_byte(a + i); }
 void eePut(int a, const void *p, size_t n) { for (size_t i = 0; i < n; i++) eeprom_buffered_write_byte(a + i, ((const uint8_t *)p)[i]); }
@@ -93,7 +93,7 @@ struct Track {
   char mode;
   long legSteps() const { return labs(pos - startPos); }   // steps into this move
 } tracks[2];
-long trackLen = 0;   // T1 HOME to END, from trk:: (0 = not measured yet)
+bool measured() { return tracks[0].maxPos && tracks[NUM_TRACKS - 1].maxPos; }   // every track in use has its length
 
 void trackGo(int t, long target, unsigned long us) {   // the GIGA's trackMove; STOP held: nothing moves
   Track &k = tracks[t];
@@ -124,13 +124,13 @@ void readTrack() {
   long at[2] = {trk::pos[0], trk::pos[1]};
   char mode[2] = {trk::status(0), trk::status(1)};
   bool home[2] = {trk::homeHit(0), trk::homeHit(1)}, end[2] = {trk::endHit(0), trk::endHit(1)};
-  trackLen = trk::trackLen;
+  long len[2] = {trk::trackLen[0], trk::trackLen[1]};
   interrupts();
   for (int t = 0; t < 2; t++) {
     Track &k = tracks[t];
     if (at[t] - REST != k.pos) k.towardHome = at[t] - REST < k.pos;
     k.pos = at[t] - REST;
-    k.maxPos = trackLen ? trackLen - 2 * REST : 0;
+    k.maxPos = len[t] ? len[t] - 2 * REST : 0;
     k.home = home[t];
     k.end = end[t];
     k.mode = mode[t];

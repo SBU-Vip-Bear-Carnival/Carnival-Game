@@ -209,7 +209,7 @@ void sayf(const char *fmt, ...) {
 }
 
 void dump() {
-  sayf("%s  %s - %s  track %ld steps", STATE_NAMES[state], MODE_SHORT[cfg.mode], LEVEL_NAMES[cfg.level], trackLen);
+  sayf("%s  %s - %s  track %ld steps", STATE_NAMES[state], MODE_SHORT[cfg.mode], LEVEL_NAMES[cfg.level], trk::trackLen[0]);
   for (int t = 0; t < NUM_TRACKS; t++) {
     const Track &k = tracks[t];
     sayf("T%d HOME %s END %s pos %ld/%ld homed %d mode %c", t + 1, k.home ? "hit" : "-", k.end ? "hit" : "-", k.pos, k.maxPos,

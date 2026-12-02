@@ -1,7 +1,7 @@
 // Host sim of the merged M5P sketch (firmware/m5p/carnival): one board, one clock, the step ISR running inside the main
 // loop's time. A fake rig turns the STEP pulses into two carriages between their switches and wires
 // every pin as the E10 pin table does, so a wrong pin in the sketch fails a scenario. Same scenarios as firmware/uno/sim:
-//   1. first boot, blank flash: homing, T1 measures the track; a Solo game, then a VS game on Hard, each to a win.
+//   1. first boot, blank flash: homing, both tracks measure their length at once; a Solo game, then a VS game on Hard, each to a win.
 //   2. a reboot on that flash: no measuring (a new upload on it measures again); sleep, the admin light test, STOP while homing (E0), a Solo game on Super.
 //   3, 4. T2's DIR line dead (it always drives away from HOME), from power-up and from mid-game: the grinding is capped.
 //   build/sim1 (T2_ON 0): track 2 off; T1 measured, Solo won, T2 still; T1's END knocked off its mount in the first-boot
@@ -46,7 +46,7 @@ struct Rig {
   int towardHome[2] = {HIGH, LOW};      // the DIR level that drives toward HOME: T1's is not the blank-flash guess
   bool dirDead[2] = {false, false};     // the DIR wire is cut: the track always drives away from HOME
   bool endDead = false;                 // T1's END switch knocked off its mount: it never clicks
-  long t2Short = 0;                     // T2's END sits this many steps nearer than T1's (only T1's track is measured)
+  long t2Short = 0;                     // T2's END sits this many steps nearer than T1's
   long maxCarriage[2] = {0, 0}, grind[2] = {0, 0}, stepsEnOff = 0;   // grind: steps into the far end
   long pulses[2] = {0, 0}, enOn[2] = {0, 0};   // STEP pulses sent, EN switched on
 } rig;
@@ -335,7 +335,7 @@ static void firstBoot(uint8_t *flash) {
   printf("    boot to attract: %.0f s\n", secs());
   CHECK(secs() < 115);   // T1 alone measured in 106 s: T2 measuring at the same time adds nothing
   checkTouches(2, 2);   // each track: seek, measure, seek again (T2 started on the HOME side, so no turn)
-  long len = trk::trackLen;
+  long len = trk::trackLen[0];
   int32_t stored = 0;
   memcpy(&stored, g_flash + EE_LEN, sizeof stored);
   printf("    T1 measured %ld steps HOME to END (rig: %ld), flash holds %d; %d page erases\n", len,
@@ -392,7 +392,7 @@ static void reboot(uint8_t *flash) {
   puts("--- reboot on that flash: homing only (the stored length), the last game picked (VS, Hard)");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 120));
   checkTouches(1, 0);
-  CHECK(trk::trackLen == len && rig.maxCarriage[0] < rig.len / 2);   // T1 never drove to END
+  CHECK(trk::trackLen[0] == len && rig.maxCarriage[0] < rig.len / 2);   // T1 never drove to END
   CHECK(cfg.mode == MODE_VS && cfg.level == 2);
   CHECK(g_flashErases == 0);   // nothing to save
 
@@ -461,12 +461,12 @@ static void newUpload(uint8_t *flash) {
   memcpy(g_flash, flash, sizeof g_flash);
   g_flash[EE_BUILD] ^= 1;   // the stamp an older build left
   boot();
-  puts("--- a new upload on that flash: the old length is dropped, homing measures the track again");
+  puts("--- a new upload on that flash: the old length is dropped, homing measures the tracks again");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 400));
   int32_t stored = 0;
   memcpy(&stored, g_flash + EE_LEN, sizeof stored);
-  printf("    T1 drove %ld of %ld steps, measured %ld, flash holds %d\n", rig.maxCarriage[0], rig.len, trk::trackLen, stored);
-  CHECK(rig.maxCarriage[0] > rig.len / 2 && near(trk::trackLen, rig.len, 20) && stored == trk::trackLen);
+  printf("    T1 drove %ld of %ld steps, measured %ld, flash holds %d\n", rig.maxCarriage[0], rig.len, trk::trackLen[0], stored);
+  CHECK(rig.maxCarriage[0] > rig.len / 2 && near(trk::trackLen[0], rig.len, 20) && stored == trk::trackLen[0]);
   CHECK(!memcmp(g_flash + EE_BUILD, BUILD, sizeof BUILD));   // this build's stamp: its reboots keep the length
 }
 
@@ -524,8 +524,8 @@ static void oneTrack(uint8_t *flash) {
   puts("--- T2 off (T2_ON 0): first boot homes and measures T1");
   CHECK(runUntil([] { return in(ST_ATTRACT); }, 300));
   bootOrder();
-  printf("    T1 measured %ld steps (rig: %ld)\n", trk::trackLen, rig.len);
-  CHECK(near(trk::trackLen, rig.len, 20));
+  printf("    T1 measured %ld steps (rig: %ld)\n", trk::trackLen[0], rig.len);
+  CHECK(near(trk::trackLen[0], rig.len, 20));
   CHECK(rig.pulses[1] == 0 && rig.enOn[1] == 0);
   for (auto &w : g_tmcWrites) CHECK(w.first == PD9);   // T2's driver is never written either
   puts("--- the menu offers Solo and Settings only");
@@ -593,7 +593,7 @@ static void endNeverClicks(uint8_t *) {
   CHECK(runUntil([] { return in(ST_FAULT); }, 200));
   runS(5);
   printf("    T1 ground %ld steps past its real end, then stopped; LCD |%s|%s|\n", rig.grind[0], lcdHave[0], lcdHave[1]);
-  CHECK(faultCode == 3 && rig.grind[0] <= 1500 && trk::failed[0] && !trk::trackLen && rig.pulses[1] == 0);
+  CHECK(faultCode == 3 && rig.grind[0] <= 1500 && trk::failed[0] && !trk::trackLen[0] && rig.pulses[1] == 0);
 }
 
 // The USB console: type keys, read the replies. Every `say` waits a bit for the loop to act on them.
@@ -610,7 +610,7 @@ static void console(uint8_t *flash) {
   char want[80];
   say("d\n");
   printf("    d: %s", Serial.out.c_str());
-  snprintf(want, sizeof want, "track %ld steps", trackLen);
+  snprintf(want, sizeof want, "track %ld steps", trk::trackLen[0]);
   CHECK(said("attract") && said(want));
   snprintf(want, sizeof want, "T1 HOME - END - pos %ld/%ld homed 1 mode -", tracks[0].pos, tracks[0].maxPos);
   CHECK(said(want));
@@ -696,7 +696,7 @@ int main() {
     waitpid(pid, &st, 0);
     fails += !(WIFEXITED(st) && WEXITSTATUS(st) == 0);
   }
-  puts(fails ? "FAIL" : T2_ON ? "PASS: first boot measured the track; Solo, VS and Super games won; T2's dead DIR capped "
+  puts(fails ? "FAIL" : T2_ON ? "PASS: first boot measured both tracks; Solo, VS and Super games won; T2's dead DIR capped "
                                  "(E3); all light frames flash-safe"
                                : "PASS (T2 off): boot = LED test, checks, homing, attract; T1 measured, Solo won on T1, T2 "
                                  "took 0 steps; END never clicking capped (E3); all light frames flash-safe");

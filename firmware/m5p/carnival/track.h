@@ -13,8 +13,8 @@
 // into END). No HOME within the length + 200 steps (LEN_MAX before a length is known) = fault. Then it backs off HOME
 // by 100 steps. A move past the length + 1500 by count = fault too: END never clicked (a switch knocked off its mount).
 // A limit hit during a move blocks that direction until the switch releases.
-// Position counts steps from HOME (zeroed whenever HOME is pressed). The track length is learned once an upload: with none saved,
-// homing drives T1 HOME -> END -> HOME and keeps END's position (no END by LEN_MAX = a fault). Once homed, a track
+// Position counts steps from HOME (zeroed whenever HOME is pressed). Each track's length is learned once an upload: with none saved,
+// homing drives it HOME -> END -> HOME and keeps END's position (no END by LEN_MAX = a fault). Once homed, a track
 // gives up (E) on a move 200 past HOME without its click: with a dead DIR line it drives into its far end, and that caps
 // the grinding.
 namespace trk {
@@ -34,12 +34,12 @@ Mode mode[2];
 int dir[2], blocked[2];              // +1 away from HOME, -1 toward HOME
 bool failed[2], flipped[2], fastHit[2];
 byte homeLevel[2];                   // DIR pin level that moves toward HOME (learned, saved)
-long pos[2], target[2], trackLen;    // pos: steps from HOME, valid once homed. trackLen 0 = not measured
+long pos[2], target[2], trackLen[2];   // pos: steps from HOME, valid once homed. trackLen 0 = not measured
 bool homed[2];
 unsigned long lastStep[2], steps[2], grace[2];   // grace: steps at the start of homing that END may stay pressed
 unsigned int cruise[2];
 unsigned long highSince[4];          // when each switch started reading open; 0 = closed
-volatile bool eeDirty;               // homeLevel or trackLen changed: saveTrack() writes them
+volatile bool eeDirty;               // homeLevel or a trackLen changed: saveTrack() writes them
 
 // TMC2209 UART write datagram: sync, address 0, register | 0x80, 32-bit value MSB first, CRC8.
 void tmcWrite(SoftwareSerial &s, byte reg, unsigned long v) {
@@ -139,12 +139,12 @@ void runTrack(byte t, unsigned long now) {
     case MOVE:
       if (blocked[t] && !homeHit(t) && !endHit(t)) blocked[t] = 0;   // moved off the switch
       if ((homeHit(t) || endHit(t)) && blocked[t] != -dir[t]) {
-        fastHit[t] = stepUs(t) < START_US && !(t && endHit(t));   // T2's length is not measured: its END at speed is the end, not a lost count
+        fastHit[t] = stepUs(t) < START_US;
         blocked[t] = dir[t]; stopTrack(t);
         return;
       }
       if (pos[t] == target[t]) { stopTrack(t); return; }
-      if (pos[t] > (trackLen ? trackLen + 1500L : LEN_MAX)) { fail(t); return; }   // END never clicked (1500: slack for steps lost at speed)
+      if (pos[t] > (trackLen[t] ? trackLen[t] + 1500L : LEN_MAX)) { fail(t); return; }   // END never clicked (1500: slack for steps lost at speed)
       if (homed[t] && pos[t] < -2 * (long)BACKOFF_STEPS) { fail(t); return; }   // HOME never clicked: switch off or dead DIR
       break;
     case SEEK:
@@ -156,11 +156,11 @@ void runTrack(byte t, unsigned long now) {
         go(t, SEEK, -1);
         return;
       }
-      if (steps[t] > (trackLen ? trackLen + 2 * BACKOFF_STEPS : (unsigned long)LEN_MAX)) { fail(t); return; }
+      if (steps[t] > (trackLen[t] ? trackLen[t] + 2 * BACKOFF_STEPS : (unsigned long)LEN_MAX)) { fail(t); return; }
       break;
     case BACKOFF:
       if (steps[t] >= BACKOFF_STEPS) {
-        if (t == 0 && !trackLen) go(t, MEASURE, 1);
+        if (!trackLen[t]) go(t, MEASURE, 1);
         else stopTrack(t);
         return;
       }
@@ -168,7 +168,7 @@ void runTrack(byte t, unsigned long now) {
     case MEASURE:   // HOME -> END once, the only place the length is learned, then back to HOME
       if (endHit(t)) {
         if (pos[t] < LEN_MIN || pos[t] > LEN_MAX) { fail(t); return; }
-        trackLen = pos[t]; eeDirty = true;
+        trackLen[t] = pos[t]; eeDirty = true;
         flipped[t] = true; grace[t] = 6 * BACKOFF_STEPS;
         go(t, SEEK, -1);
         return;
@@ -207,9 +207,9 @@ char status(byte t) {   // F R moving · H homing · - stopped · X stopped on a
 void saveTrack() {   // main loop: one page erase for whatever the ISR changed
   if (!eeDirty) return;
   eeDirty = false;
-  int32_t len = trackLen;
+  int32_t len[2] = {(int32_t)trackLen[0], (int32_t)trackLen[1]};
   eePut(EE_HOME, homeLevel, sizeof homeLevel);
-  eePut(EE_LEN, &len, sizeof len);
+  eePut(EE_LEN, len, sizeof len);
   eeprom_buffer_flush();
 }
 
@@ -223,14 +223,13 @@ void begin() {   // after eeprom_buffer_fill()
   }
   char built[sizeof BUILD];
   eeGet(EE_BUILD, built, sizeof built);
-  int32_t len = -1;
-  if (memcmp(built, BUILD, sizeof built)) {   // flashed since the length was learned: drop it (the direction fixes itself)
-    eePut(EE_LEN, &len, sizeof len);
+  int32_t len[2] = {-1, -1};
+  if (memcmp(built, BUILD, sizeof built)) {   // flashed since the lengths were learned: drop them (the direction fixes itself)
+    eePut(EE_LEN, len, sizeof len);
     eePut(EE_BUILD, BUILD, sizeof BUILD);   // saved by the next flash write, the measure's
   }
-  eeGet(EE_LEN, &len, sizeof len);
-  trackLen = len;
-  if (trackLen < LEN_MIN || trackLen > LEN_MAX) trackLen = 0;   // blank flash reads -1
+  eeGet(EE_LEN, len, sizeof len);
+  for (byte t = 0; t < 2; t++) trackLen[t] = len[t] < LEN_MIN || len[t] > LEN_MAX ? 0 : len[t];   // blank flash reads -1
   tmc[0].setInterruptPriority(2, 0);   // the UART's bit timer (TIM7) preempts the step timer (priority 3): clean bits
   configureDrivers();
   static HardwareTimer timer(TIM6);   // not TIMER_SERIAL (TIM7, the TMC UART); TIM6 has no pin outputs, so no PWM is lost
